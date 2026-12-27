@@ -274,6 +274,7 @@ const blank = () => ({
   ...seaDefaults(),
   ...mallDefaults(),
   ...nationDefaults(),
+  ...standardDefaults(),
   ...clanDefaults(),
   ...disciplineDefaults(),
   ...companyDefaults(),
@@ -523,6 +524,7 @@ function readRealm(old) {
   }))
     r[k] = clamp(r[k], 0, max);
   checkNations(r, old);
+  readStandard(r,old);
   readClan(r);
   readDiscipline(r);
   readCompany(r);
@@ -594,6 +596,7 @@ function readRealm(old) {
     };
   return r;
 }
+backupStandard();
 p = recastCharacter(p, true);
 p.r = readRealm(p.r);
 scheduleSnapshot();
@@ -632,6 +635,7 @@ function today() {
   r.streak = 0;
   weekReset();
   familyBank();
+  standardDawn(r);
   save();
 }
 function currentStory() {
@@ -890,7 +894,7 @@ function improve(k, i = 0) {
     r.mounted = true;
   }
   if (k === "mount") {
-    if (!r.horse && !r.skinMount) return worldPanel("team");
+    if (!r.horse && !r.skinMount && !r.bRegalia) return worldPanel("team");
     r.mounted = !r.mounted;
     save();
     return;

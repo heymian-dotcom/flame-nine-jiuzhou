@@ -31,7 +31,7 @@ function musicChoice() {
 function mixScore() {
   if (!score.ready || !audioCtx) return;
   const volume =
-    document.hidden || game?.paused ? 0 : [0, 0.18, 0.4, 0.75][p.r?.music || 0];
+    document.hidden || game?.paused || window.fieldQuiet7 ? 0 : [0, 0.18, 0.4, 0.75][p.r?.music || 0];
   const active = volume ? musicChoice() : "";
   if (score.active === active && score.volume === volume) return;
   score.active = active;

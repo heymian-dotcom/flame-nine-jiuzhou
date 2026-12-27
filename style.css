@@ -6893,3 +6893,86 @@ article:has([data-type^="m21"]) {
     width: 2em;
   }
 }
+
+/* Three Bridges • camp, state register, regalia. */
+#threeFront,#stdLoader{position:fixed;inset:0;border:0;width:100%;height:100dvh;background:#110d0a;z-index:101}
+#stdLoader{z-index:103;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3rem;background:linear-gradient(#0c0a08c9,#130a06ef),url(moat.webp) center/cover}
+#stdLoader b{font:3em var(--brush)}
+article:has(#content:is([data-type="glory7"],[data-type="standard"])){width:min(760px,96vw)}
+.stdHero{height:clamp(132px,22dvh,208px);position:relative;isolation:isolate;border:1px solid #ae8044;background:linear-gradient(90deg,#180e08e8,#230e0961 75%,#32180752),var(--field) center 45%/cover;display:flex;align-items:center;padding:0 5.5%;line-height:1.33;text-shadow:1px 2px 4px #200b05;overflow:hidden}
+.stdHero:after,.regalStage:after{content:"";position:absolute;inset:5px;border:1px solid #f3c87e67;pointer-events:none;clip-path:polygon(0 0,16% 0,16% 100%,85% 100%,85% 0,100% 0,100% 100%,0 100%)}
+.stdHero b{display:block;font:clamp(42px,7.1dvh,76px)/1.3 var(--brush);color:#ffe49f;letter-spacing:.07em}
+.stdHero small{color:#ffdf9b;font-size:.98em}
+.stdAvatar{position:absolute;right:4%;height:94%;aspect-ratio:1;z-index:-1;filter:drop-shadow(0 0 11px #ff9b5266)}
+.glorySprite,.standardFace{display:block;height:100%;aspect-ratio:1;background-repeat:no-repeat}
+.glorySprite{animation:gleam7 3.1s ease-in-out infinite}
+.stdNews,.stdHint,.stdNote{padding:.55em .25em;font-size:.94em;text-align:center;color:#f1d3a1;line-height:1.54}
+.stdNews,.stdNote{background:linear-gradient(90deg,transparent,#59331a8a,transparent)}
+.stdPick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stdPick button{position:relative;display:grid;justify-items:center;padding:.76em .35em;line-height:1.45;border:1px solid #c29253;box-shadow:0 4px 13px #09050372}
+.stdPick button:after{content:"";position:absolute;inset:5px;border:1px solid #edce8e66}
+.stdPick b{font:clamp(24px,4.3dvh,40px)/1.4 var(--brush);color:#fff2cc;letter-spacing:.1em}
+.stdPick small{color:#ffe4b1;font-size:.91em}
+.red7{background:linear-gradient(125deg,#591910,#9f3d22,#592213)}
+.blue7{background:linear-gradient(125deg,#0e2c40,#255378,#0f2533)}
+.stdPills,.regalTabs{display:flex;gap:.48em;margin:.78em 0 .28em}
+.stdPills button,.regalTabs button{flex:1;padding:.56em .15em;font-size:1em;min-width:0}
+.stdMate{display:flex;align-items:center;gap:.95em}
+.standardFace{height:3.1em;border:1px solid #d7aa60;border-radius:50%}
+.gloryEntry{display:flex;gap:1em;width:100%;position:relative;align-items:center;border:1px solid #b47e3d;padding:3px 5%;background:linear-gradient(95deg,#1d0c05df,#350f03eb,#170c09da),url(court0.webp) center 10%/cover;text-align:left;margin-bottom:.65em}
+.gloryEntry .glorySprite{height:5em}
+.gloryEntry span{display:grid;font-size:.96em;color:#ffe7bd}
+.gloryEntry b{font:1.75em/1.3 var(--brush);color:#ffe097}
+.gloryEntry strong{margin-left:auto}
+.regalStage{--tint:#da5;position:relative;isolation:isolate;display:grid;grid-template-columns:17% 1fr 17%;padding:.6em .7em;gap:.15em;height:clamp(274px,48dvh,465px);border:1px solid #b9864e;background:linear-gradient(#180f09d9,transparent 30%,#0b090741 65%,#160c08ec),radial-gradient(circle at center,color-mix(in srgb,var(--tint) 16%,#270e0444),#150e0ceb 85%),var(--royalBG) center/cover}
+.regalStage>div{display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;min-height:0;min-width:0}
+.regalStage button{display:flex;flex-direction:column;align-items:center;height:32%;width:100%;gap:2px;}
+.sigilGear{display:block;height:calc(100% - 1.65em);aspect-ratio:1;background-repeat:no-repeat;background-size:300% 200%;border:1px solid #ffce77;box-shadow:inset 0 0 16px #fa9c2038,0 0 12px #ffab3655;background-color:#2c170e;clip-path:var(--cut)}
+.regalStage small{font-size:.84em;color:#fff0c0;white-space:nowrap;letter-spacing:.06em}
+.regalPreview b,.regalPreview strong{font-size:1.06em;color:#fff2c5;line-height:1.28;white-space:nowrap;text-shadow:0 1px 5px #0d0805}
+.regalPreview span{color:#ffe09f}
+#costume7{display:block;width:100%;height:calc(100% - 3em);min-height:0;object-fit:contain;filter:drop-shadow(0 3px 10px #0009)}
+.regalTabs{margin:0 0 .55em}
+.regalStage+.regalTabs{margin:.6em 0 0}
+.illustrious{position:relative;overflow:hidden}
+.illustrious:after{content:"";position:absolute;pointer-events:none;inset:0;background:linear-gradient(115deg,transparent 35%,#ffecc06e 49%,transparent 62%);transform:translateX(-110%);animation:gild7 5.3s infinite}
+.illustrious:nth-child(even):after{animation-delay:.32s}
+.illustrious .icon{filter:drop-shadow(0 0 3px var(--c))}
+.sigilGear.g2,.icon.g2{filter:hue-rotate(184deg) saturate(1.16) brightness(1.3)}
+.sigilGear.g3,.icon.g3{filter:hue-rotate(256deg) saturate(1.25) brightness(1.28)}
+@keyframes gleam7{0%,100%{filter:brightness(1.04)}50%{filter:brightness(1.26) drop-shadow(0 0 8px #ff972b88)}}
+@keyframes gild7{0%,55%{transform:translateX(-110%)}83%,100%{transform:translateX(110%)}}
+@media(max-width:550px){
+ #content:is([data-type=standard],[data-type=glory7]){padding:0 9px}
+ .stdHero{padding:0 4%;height:136px;font-size:.86em}.stdHero b{font-size:38px}
+ .stdAvatar{height:80%;right:1%}
+ .stdPick{gap:6px}.stdPills,.regalTabs{gap:.3em}
+ .stdPills button{font-size:.9em}
+ .stdPick button{font-size:.93em}
+ .stdPick b{font-size:24px}
+ .regalStage{height:280px;padding:.7em .44em}
+ .regalPreview b,.regalPreview strong{font-size:.86em}
+ .sigilGear{height:auto;width:100%;max-width:58px}
+ .regalStage button{justify-content:center}
+ .stdMate{gap:.4em}
+ .standardFace{height:2.5em}
+ .gloryEntry .glorySprite{height:4.6em}
+ #content[data-type=supply7] .row button,#content[data-type=family7] .row button{padding:.6em .5em}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #content:is([data-type=standard],[data-type=glory7]) h2{font-size:23px;margin:.26em 0}
+ #content:is([data-type=standard],[data-type=glory7]) .actions{padding:5px 0}
+ .stdHero{height:83px;font-size:.91em}.stdHero b{font-size:33px;line-height:1.18}
+ .stdAvatar{right:8%}.stdNews{padding:.32em}
+ .stdPick button{padding:.49em .35em;line-height:1.25}.stdPick b{font-size:23px}
+ .regalStage{height:clamp(164px,48dvh,246px);padding:.2em}
+ .regalTabs{font-size:.93em;margin-bottom:4px}.regalTabs button{padding:.24em .16em}
+ .regalStage+.regalTabs{margin-top:4px}
+ .regalStage button{flex-direction:row;gap:4px;justify-content:center}
+ .sigilGear{height:auto;width:43%}
+ .regalStage small{font-size:.77em;letter-spacing:0}
+}
+@media(prefers-reduced-motion:reduce){.glorySprite,.illustrious:after{animation:none}}
+
+
+.horseClip{clip-path:inset(0 4% 0 0)}

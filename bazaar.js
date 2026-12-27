@@ -622,7 +622,7 @@ function moneyLine() {
   );
 }
 function coinTag(a, quantity = 1) {
-  return a.price ? num(a.price * quantity) + " " + wallets[a.coin] : "免費領取";
+  return nationPrice(a) ? num(nationPrice(a) * quantity) + " " + wallets[a.coin] : "免費領取";
 }
 function balanceName(a) {
   return a.kind === "garb"
@@ -674,6 +674,8 @@ function mall(tab = 0) {
   today();
   let body =
     shopBanner() +
+    (fortune7().discount?"<div class=stdHint>"+country()+"國民優惠 · 已減 "+fortune7().discount+"%，結帳照標價。</div>":"")+
+    ((tab===3||tab===9)?gearLine7():"")+
     moneyLine() +
     atlasTabs(mallTabs, tab, "mall") +
     '<div class="shelf">' +
@@ -771,7 +773,7 @@ function orderItem(id, qty = 1) {
   const a = wares[id];
   if (!a || !Number.isInteger(qty) || qty < 1 || !mallStock(a)) return;
   const n = Math.min(qty, mallStock(a)),
-    cost = a.price * n,
+    cost = nationPrice(a) * n,
     m = wallet(a.coin),
     can = m >= cost;
   storeOrder = { id, n, cost, num: ++quoteNo, player: p, day: p.r.day };
@@ -811,7 +813,7 @@ function orderItem(id, qty = 1) {
         "orderItem(" +
           id +
           "," +
-          Math.max(1, Math.min(mallStock(a), Math.floor(m / a.price))) +
+          Math.max(1, Math.min(mallStock(a), Math.floor(m / nationPrice(a)))) +
           ")",
       ) +
       "</div>";
@@ -855,7 +857,7 @@ function confirmOrder(numRef) {
     n < 1 ||
     n > mallStock(a) ||
     wallet(a.coin) < q.cost ||
-    q.cost !== a.price * n
+    q.cost !== nationPrice(a) * n
   ) {
     mall(a.group);
     toast("貨單已更新，請重新揀選");
@@ -928,6 +930,7 @@ function isRidingGarb(n) {
 }
 function wearing(n) {
   const r = p.r;
+  if(r.bRegalia)return false;
   return isRidingGarb(n)
     ? r.mounted && r.skinMount === n - 3
     : !r.mounted && r.outfit === n;
@@ -938,6 +941,7 @@ function activeLook() {
 }
 function setLook(n) {
   const r = p.r;
+  if(!n||r.wardrobe[n-1])r.bRegalia=0;
   if (r.mirrorOpen && r.mirrorSide) r.echoShown = false;
   if (r.airEnabled) r.airEnabled = false;
   if (n === 0) {

@@ -252,7 +252,7 @@ function selectAnimal(i) {
       r.horse = Math.max(1, r.horse);
       r.stable = i - 5;
       r.mounted = true;
-      r.skinMount = 0;
+      r.skinMount = 0; r.bRegalia=0;
     }
   } else r.withBeast = r.withBeast === i + 1 ? 0 : i + 1;
   save();
@@ -499,7 +499,7 @@ function finishTaming(win) {
       r.horse = Math.max(r.horse, 1);
       r.stable = v.i - 5;
       r.mounted = true;
-      r.skinMount = 0;
+      r.skinMount = 0; r.bRegalia=0;
     }
     experience(Math.round(need() * 0.45));
     record("tame");

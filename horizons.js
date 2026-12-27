@@ -397,6 +397,7 @@ function gearTitle(a) {
               : grades[a.g] + slots[a.i];
 }
 function gearIcon(a) {
+  if(a.g>=3&&a.g<=6)return atlasSprite("heroicgear",a.i,"icon g"+(p.r?.bRegalia||1));
   return a.g >= 22
     ? labArt(labID(a))
     : a.g >= 18

@@ -1001,11 +1001,13 @@ function unit(u, dead = false) {
   ctx.save();
   ctx.translate(u.face * lunge * 11, 0);
   ctx.rotate(u.face * (lunge * 0.16 + drift * 0.05));
-  if (hero) {
+  if(hero&&!p.r.bRegalia)armorFX(ctx,w,g.t,u.face,u.swing,u.walk,0);
+  if (hero && !p.r.bRegalia) {
     paintPlume(ctx, w, g.t);
     paintCloak(ctx, w, u.face);
   }
   if (hero && echoHero()) paintEcho(ctx, g.job, u.face, w);
+  else if(hero&&p.r.bRegalia&&paintRegalia(ctx,p.r.mounted?w*1.38:w*1.19,g.t,u.face,u.swing,u.walk)){}
   else if (hero && activeLook())
     drawLook(
       ctx,
@@ -1426,6 +1428,7 @@ canvas.onpointerdown = (e) => {
   else g.to = to;
 };
 window.addEventListener("keydown", (e) => {
+  if(bridgeSession)return;
   let k = e.key.toLowerCase();
   if (k === "escape" && !e.repeat) {
     if (menu === "cupHelp" && W.type === "cup") {

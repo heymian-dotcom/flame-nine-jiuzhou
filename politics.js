@@ -115,6 +115,7 @@ function templeBonus() {
 function nationalAmp() {
   return (
     1 +
+    fortune7().boost/100 +
     templeBonus() +
     (edict(3) ? 0.1 : 0) +
     (p.r.palaceMaster === p.r.origin + 1 ? 0.04 : 0)
@@ -265,7 +266,7 @@ function nationalCredit(k, n) {
   const r = p.r,
     home = r.origin,
     opponent =
-      game?.enemy ??
+      bridgeSession?.foe ?? game?.enemy ??
       (W.citadel?.i < 10 ? W.citadel.i : null) ??
       (W.type === "brick" || W.type === "spy" ? W.foreign : null) ??
       r.enemies,
@@ -405,7 +406,7 @@ function nationPanel() {
     "十國天下",
     body,
     btn("敵境", "worldPanel('border')") +
-      btn("國戰", "camp(0)") +
+      btn("三橋國戰", "standardHub()") +
       btn("戰事", "warCouncil()", true),
   );
 }
@@ -487,7 +488,7 @@ function nationInfo(i) {
           (cost ? num(cost) + " 銅錢" : "首次免費") +
           "<br><small>保留等級、裝備、軍功同家族。官職跟國家記錄。</small>",
         btn("遷入", "migrate(" + i + ")", false, p.cash < cost),
-      );
+      )+row("叛國投敵 · 舊國會出兵追擊",btn("叛國","betray7("+i+")"));
   else body += row("本國兵力同政令", btn("國家大事", "courtPanel()"));
   modal(
     "nationInfo",
@@ -596,6 +597,7 @@ function courtPanel() {
     amt = r.nationalRep[i];
   let body =
     nationBanner() +
+    row("六族選王 · 贏得 55 票亦可登基",btn("家族選王","familyCouncil7()"))+
     row(
       "官階 · " +
         office() +

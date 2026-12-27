@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>烽火九州 · 三橋烽火</title>
+    <link rel="stylesheet" href="bridges.css?v=7.0" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas
+        id="land"
+        width="1672"
+        height="941"
+        aria-label="三橋戰場，點地面移動"
+      ></canvas>
+      <section id="hud" hidden>
+        <header>
+          <div class="self">
+            <i id="face"></i>
+            <div>
+              <b id="family"></b>
+              <div class="track"><i id="hp"></i></div>
+              <small id="reinforce"></small>
+            </div>
+          </div>
+          <div class="headline">
+            <div class="count">
+              <span id="n0"></span><strong id="clock"></strong
+              ><span id="n1"></span>
+            </div>
+            <div id="objective"></div>
+          </div>
+          <nav>
+            <button onclick="drive()" id="driver">代戰</button
+            ><button onclick="speed()" id="speed">一倍</button
+            ><button onclick="sound()" id="sound">聲音</button
+            ><button onclick="pause(true)">戰況 Ⅱ</button>
+          </nav>
+        </header>
+        <div id="news"></div>
+        <button id="rally" onclick="takeCall()" hidden></button>
+        <button id="decree" hidden onclick="kingCall()">國王令　G</button
+        ><button id="aid" onclick="seekHelp()"></button>
+        <div id="fall" hidden>
+          <b id="reviveClock"></b><small id="respot"></small
+          ><button id="rise" onclick="revive(b)"></button>
+        </div>
+        <footer>
+          <button
+            id="channel"
+            onclick="pause(true)"
+            aria-label="國家頻道及戰況"
+          ></button>
+          <div class="orders">
+            <div class="groupName" id="march"></div>
+            <div>
+              <button class="route" onclick="order(0)">
+                <b>北橋</b><small>搶驛營</small>
+              </button>
+              <button class="route" onclick="order(1)">
+                <b>中路</b><small id="mainGoal">護車破門</small>
+              </button>
+              <button class="route" onclick="order(2)">
+                <b>南橋</b><small>奪炮台</small>
+              </button>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="spell" onclick="use(0)">
+              <i></i><b>烈斬</b><small>Q</small></button
+            ><button class="spell" onclick="use(1)">
+              <i></i><b>救援</b><small>E</small></button
+            ><button class="spell" onclick="use(2)">
+              <i></i><b>拉族令</b><small>R</small>
+            </button>
+          </div>
+        </footer>
+      </section>
+      <section id="break" class="screen shade" hidden>
+        <div class="paper">
+          <h2>軍情簿</h2>
+          <div class="sideBy">
+            <div>
+              <h3 id="who"></h3>
+              <p id="brief"></p>
+              <p>
+                攻方搶到北橋驛營就可在城內復活。南橋炮台每十六秒炮擊中路。兩翼都可以搶返。<br /><strong
+                  id="campStats"
+                ></strong>
+              </p>
+              <p>
+                撳路線帶隊，點地面或 WASD
+                自由移動，近身自動攻擊。再撳路線歸隊。空格傳去元帥指定戰線。F
+                叫友軍離開原路支援 32 秒。
+              </p>
+              <p>
+                Q 烈斬附近敵軍　·　E 群體補血護盾<br />R
+                拉同族活人到身邊，強攻九秒。<br />每仗有兩次原地再起，亦可等十秒回營。
+              </p>
+            </div>
+            <div>
+              <h3>國家頻道　·　戰況已暫停</h3>
+              <div id="diary"></div>
+            </div>
+          </div>
+          <div class="choices">
+            <button onclick="askExit()" id="leave">撤離戰場</button
+            ><button class="bright" onclick="pause(false)">繼續作戰</button>
+          </div>
+        </div>
+      </section>
+      <section id="end" class="screen shade" hidden>
+        <div class="paper report">
+          <div class="kicker">三橋烽火　·　國戰捷報</div>
+          <h2 id="verdict"></h2>
+          <p id="reason"></p>
+          <div id="results"></div>
+          <div id="chronicle"></div>
+          <p id="payout"></p>
+          <div class="choices">
+            <button onclick="parent.exitBridge(1)">戰報俸祿</button
+            ><button class="bright" onclick="parent.exitBridge()">
+              返回國戰</button
+            ><button onclick="parent.exitBridge(2)">神裝殿</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      if (!window.parent.enlist7) location.replace("./?war=1");
+      const brief = parent.enlist7?.(window);
+      window.assets = brief?.art || {};
+    </script>
+    <script src="bridgebattle.js?v=7.0"></script>
+    <script src="bridgeview.js?v=7.0"></script>
+  </body>
+</html>

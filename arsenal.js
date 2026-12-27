@@ -76,7 +76,7 @@ function bagScreen(type, a, power) {
           btn("兩身裝備", "mirrorWardrobe()"),
         )
       : "") +
-    '<div class="note">橙裝以上 ' +
+    gearLine7()+'<div class="note">橙裝以上 ' +
     a.set +
     '/6　｜　三件攻血 +15% · 六件 +35%</div><div class="grid">' +
     p.gear

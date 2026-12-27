@@ -47,6 +47,7 @@ function warCouncil() {
       )
       .join("") +
     "</div>" +
+    row("<b>三橋烽火</b>　十二家族攻守王城",btn("三橋國戰","standardHub()",true))+
     theaterLine() +
     grandModes
       .map(([name, hint], i) =>

@@ -112,7 +112,7 @@ function paintUnit(u) {
           : u.demon
             ? 238
             : hero
-              ? inAir()
+              ? r.bRegalia&&!inAir()&&!echoHero() ? (r.mounted?182:150) : inAir()
                 ? 146
                 : r.mounted
                   ? 141
@@ -132,7 +132,7 @@ function paintUnit(u) {
       u.demon || u.court
         ? ""
         : hero
-          ? p.name
+          ? (r.crowned[r.origin]?"♛ ":"")+p.name
           : npc
             ? u.label
             : follower
@@ -181,12 +181,15 @@ function paintUnit(u) {
   );
   if (u.swing > 0) c.rotate(u.face * 0.13);
   if (u.hit > 0) c.filter = "brightness(1.8)";
-  if (hero) {
+  const wearingGlory=hero&&!inAir()&&!echoHero()&&r.bRegalia;
+  if(hero&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0);
+  if (hero && !wearingGlory) {
     paintPlume(c, size, W.time);
     if (!inAir()) paintCloak(c, size, u.face);
   }
   if (hero && inAir()) tile("flyer0", r.airMount, 0, 0, size, u.face < 0);
   else if (hero && echoHero()) paintEcho(c, r.job, u.face, size);
+  else if (wearingGlory && paintRegalia(c,size,W.time,u.face,u.swing,u.walk)){}
   else if (hero && activeLook()) drawLook(c, activeLook(), u.face, size);
   else if (u.labUnit && u.boss && W.lab.spiral && W.lab.aspect != null)
     tile(
@@ -284,6 +287,7 @@ function paintUnit(u) {
       size,
       u.face > 0,
     );
+  if(hero&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0,true);
   c.restore();
   if (W.standard === u) tile("emblems", 3, x + size * 0.46, y - size * 0.4, 56);
   const label =
@@ -1180,7 +1184,7 @@ function worldPanel(which) {
     case "team":
       box(
         "坐騎與夥伴",
-        row("御劍坐騎、輕功同空戰", btn("御劍台", "swordHall()")) +
+        gearLine7()+row("御劍坐騎、輕功同空戰", btn("御劍台", "swordHall()")) +
           row(
             "江湖恩怨 · " + duelRules[r.pkRule][0] + "模式",
             btn("江湖", "duelPanel()"),
@@ -1206,7 +1210,7 @@ function worldPanel(which) {
               r.mounted ? "落馬" : "騎乘",
               "mount",
               0,
-              !r.horse && !r.skinMount,
+              !r.horse && !r.skinMount && !r.bRegalia,
             ),
           ) +
           "<h3>戰寵 Lv." +
@@ -1451,7 +1455,7 @@ $("events").innerHTML = toolbar([
   ["副本", 2, "dungeons"],
   ["首領", 4, "boss"],
   ["敵境", 6, "border"],
-  ["國戰", 3, "camp()"],
+  ["國戰", 3, "standardHub()"],
   ["爭霸", 7, "front"],
 ]);
 $("dock").innerHTML = toolbar([
@@ -1920,4 +1924,6 @@ requestAnimationFrame(worldFrame);
 
 if (p.r.aidStart) aidAwayPanel();
 else if (veteranMode) veteranWelcome();
+else if (!menu && new URLSearchParams(location.search).has("war"))standardHub();
+else if (!menu && new URLSearchParams(location.search).has("glory"))gloryHall();
 else if (!menu && new URLSearchParams(location.search).get("city")) m21Panel();

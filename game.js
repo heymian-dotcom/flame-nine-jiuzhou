@@ -496,7 +496,7 @@ function item(a, cmd = "", label = "") {
   let i = a.i,
     c = colors[a.g];
   return (
-    '<button class="item" style="--c:' +
+    '<button class="item'+(a.g>=3?" illustrious":"")+'" style="--c:' +
     c +
     '" ' +
     (cmd ? 'onclick="' + cmd + '"' : "disabled") +

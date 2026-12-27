@@ -119,7 +119,7 @@ function vaultPanel() {
   modal(
     "vault",
     "本機備份",
-    body,
+    preSevenLink()+body,
     btn("設定", "panel('settings')") +
       btn("匯出存檔", "download()") +
       btn("備份目前角色", "newSnapshot()", true),
