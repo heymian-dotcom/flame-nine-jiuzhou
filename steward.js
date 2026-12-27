@@ -106,8 +106,9 @@ function aidSort(t, item, old) {
   if (!p.r.aidRecycle && !p.r.aidCompact) return;
   // Include swaps from this run only. Existing bag contents never enter the candidate set.
   t.found.add(item);
-  for (let a of [item, ...old]) {
-    if (!t.found.has(a) || a.keep || a.g > 3) continue;
+  for (const a of t.found) {
+    // A new upgrade can make an earlier drop redundant even if it was never worn.
+    if ((a.i !== item.i && !old.includes(a)) || a.keep || a.g > 3) continue;
     if (a.g === 3 ? !p.r.aidCompact : !p.r.aidRecycle) continue;
     let n = p.bag.indexOf(a);
     if (
