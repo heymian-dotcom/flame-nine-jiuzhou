@@ -395,7 +395,7 @@ function offerPiece(n) {
     btn("裝備詳情", "inspectGear(" + n + ")") + btn("睇交收", "tradeHouse(2)"),
   );
 }
-function commitPiece(ref, j) {
+async function commitPiece(ref, j) {
   const q = tradeQuote,
     r = p.r;
   if (
@@ -412,7 +412,7 @@ function commitPiece(ref, j) {
     cost = demandValue(a, j, taste),
     sec = agentRates[j][2];
   if (
-    !confirm(
+    !await ask80(
       (sec ? "交畀" + agentRates[j][0] + "寄賣" : "即時賣出") +
         " Lv." +
         num(a.l) +

@@ -592,13 +592,13 @@ function examDesk() {
         : btn(done ? "新練習" : "入場應試", "startExam()", true)),
   );
 }
-function startExam() {
+async function startExam() {
   today();
   let r = p.r;
   if (
     r.examSeed &&
     r.examStep < 15 &&
-    !confirm("要放低手上未做完嘅舊卷，另開新卷？")
+    !await ask80("要放低手上未做完嘅舊卷，另開新卷？")
   )
     return;
   r.examDay = r.day;

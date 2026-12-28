@@ -15,6 +15,10 @@ function comfortDefaults() {
     shakeOff: false,
     padSize: 0,
     padGain: 0,
+    padLeft80: false,
+    padY80: 0,
+    padX80: 0,
+    lesson80: 0,
     tapOnly: false,
     touchBuzz: false,
   };
@@ -22,6 +26,9 @@ function comfortDefaults() {
 function readComfort(r) {
   r.padSize = Math.min(2, r.padSize);
   r.padGain = Math.min(2, r.padGain);
+  r.padX80 = Math.min(2, r.padX80);
+  r.padY80 = Math.min(2, r.padY80);
+  r.lesson80 &= 15;
   r.hitText = Math.min(2, r.hitText);
   r.fieldLabel = Math.min(2, r.fieldLabel);
   r.talentMode = Math.min(r.talentMode, talentStyles.length - 1);

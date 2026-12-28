@@ -434,14 +434,14 @@ function meetVisitor(to) {
   }
   return false;
 }
-function challenge(i, practice) {
+async function challenge(i, practice) {
   const r = p.r,
     t = duelists[i];
   if (!t || (!practice && !canAttack(i))) return;
   if (
     !practice &&
     illegalAttack(i) &&
-    !confirm("呢位係白名。打贏會紅名四分鐘，仲要落戰帖？")
+    !await ask80("呢位係白名。打贏會紅名四分鐘，仲要落戰帖？")
   )
     return;
   if (W.type === "town" || W.type === "wild") saveWorld();

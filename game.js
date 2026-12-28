@@ -822,10 +822,10 @@ function forgeRow() {
       )
     : "";
 }
-function batchForge() {
+async function batchForge() {
   if(lockedGear80())return;
   const { steps, total, levels } = batchPlan();
-  if (!steps || !confirm("使用 " + num(total) + " 銅錢強化 " + steps + " 次？"))
+  if (!steps || !await ask80("使用 " + num(total) + " 銅錢強化 " + steps + " 次？"))
     return;
   p.cash -= total;
   p.forge = levels;
@@ -884,7 +884,7 @@ function download() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-function loadCharacter(q, label) {
+async function loadCharacter(q, label) {
   q = saves80.unpack(q);
   const nat = (v) => Number.isSafeInteger(v) && v >= 0,
     valid = (a) =>
@@ -930,7 +930,7 @@ function loadCharacter(q, label) {
   const from = q.lv;
   q = recastCharacter(q);
   if (
-    confirm(
+    await ask80(
       (from === q.lv
         ? ""
         : "舊制 Lv." +
@@ -960,7 +960,7 @@ function loadCharacter(q, label) {
 }
 async function restore(input) {
   try {
-    loadCharacter(JSON.parse(await input.files[0].text()), "匯入前");
+    await loadCharacter(JSON.parse(await input.files[0].text()), "匯入前");
   } catch {
     toast("無效存檔");
   }

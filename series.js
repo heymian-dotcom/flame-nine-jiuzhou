@@ -85,7 +85,7 @@ function seriesPanel(kind = "army", id = mode, numRounds = 9, pick = 1) {
       ),
   );
 }
-function startSeries(kind, id, total, bonus) {
+async function startSeries(kind, id, total, bonus) {
   if(kind==="army"?!playedArmy80(id):!clearedRoom80(id))return toast("先親手打贏呢個難度，再返嚟連刷");
   if (kind === "dungeon") {
     if(p.r.run&&p.r.run.id===id&&p.r.run.hard!==p.r.hard)return toast("請先完成之前難度嘅副本");
@@ -93,7 +93,7 @@ function startSeries(kind, id, total, bonus) {
     if (
       p.r.run &&
       p.r.run.id !== id &&
-      !confirm("連刷新副本會取代目前嘅房間進度。繼續？")
+      !await ask80("連刷新副本會取代目前嘅房間進度。繼續？")
     )
       return;
     if (p.r.run?.id !== id) p.r.run = null;

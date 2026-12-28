@@ -3693,7 +3693,7 @@ a {
     bottom: 3%;
   }
 }
-#realm.racing > :not(#land, .glaze, #riverHud),
+#realm.racing > :not(#land, .glaze, #riverHud,.handControls),
 #realm:not(.racing) #riverHud {
   display: none !important;
 }
@@ -5225,7 +5225,7 @@ a {
   }
 }
 
-#realm.watching > :not(#land, .glaze, #fortHud),
+#realm.watching > :not(#land, .glaze, #fortHud,.handControls,#build80),
 #realm:not(.watching) #fortHud {
   display: none !important;
 }

@@ -340,14 +340,14 @@ function depotWear(i) {
   depotView();
   toast("換上 " + gearTitle(g));
 }
-function depotMany() {
+async function depotMany() {
   if (menu !== "depot") return;
   const r = p.r,
     s = vaultView.side,
     items = crateList().slice(0, s ? depotFree() : 90 - p.bag.length);
   if (
     !items.length ||
-    !confirm(
+    !await ask80(
       "將篩選後頭 " +
         items.length +
         " 件" +

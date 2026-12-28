@@ -209,7 +209,7 @@ function clanPanel() {
       btn("十國戰事", "warCouncil()"),
   );
 }
-function joinClan(c) {
+async function joinClan(c) {
   const r = p.r;
   if (c < 1 || c > 3 || r.clan) return;
   if (!r.guild) {
@@ -219,7 +219,7 @@ function joinClan(c) {
   if (r.formerClan !== 0 && r.formerClan !== c && p.cash < 40000)
     return toast("轉幫需要 40,000 銅錢");
   if (r.formerClan && r.formerClan !== c) {
-    if (!confirm("轉到" + alliances[c - 1][0] + "要 40,000 銅錢。確定轉幫？"))
+    if (!await ask80("轉到" + alliances[c - 1][0] + "要 40,000 銅錢。確定轉幫？"))
       return;
     p.cash -= 40000;
   }
@@ -228,10 +228,10 @@ function joinClan(c) {
   save();
   clanPanel();
 }
-function quitClan() {
+async function quitClan() {
   if (
     !p.r.clan ||
-    !confirm("確定離開幫會？重返原幫免費，轉幫費用係 40,000 銅錢。")
+    !await ask80("確定離開幫會？重返原幫免費，轉幫費用係 40,000 銅錢。")
   )
     return;
   p.r.clan = 0;

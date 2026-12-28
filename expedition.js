@@ -250,11 +250,11 @@ function setMarchTier(i) {
   save();
   marchPanel();
 }
-function easeMarch() {
+async function easeMarch() {
   if (
     p.r.expRoute &&
     p.r.expTier > 0 &&
-    confirm("保留進度，以較低難度重打當前一波？")
+    await ask80("保留進度，以較低難度重打當前一波？")
   ) {
     p.r.expTier--;
     save();

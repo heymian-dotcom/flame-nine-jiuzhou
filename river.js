@@ -740,7 +740,7 @@ function updateBoat() {
   );
   setWorld(
     "nextPaddles",
-    "<b>" +
+    "推桿 "+paddleKeys[a.dir80??1]+"　拍子 <b>" +
       (a.pressed === a.stroke ? "✓" : paddleKeys[paddleOrder(a.stroke)]) +
       "</b><span> › " +
       paddleKeys[paddleOrder(a.stroke + 1)] +

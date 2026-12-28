@@ -271,12 +271,12 @@ function cupWardrobe() {
       .join("");
   modal("flags", "家族戰旗", body, btn("返回", "familyPanel()"));
 }
-function cupWear(i) {
+async function cupWear(i) {
   const r = p.r;
   if (!r.flags[i]) {
     if (
       r.silk < cupFlag[i][2] ||
-      !confirm("用 " + cupFlag[i][2] + " 戰綢換「" + cupFlag[i][0] + "」？")
+      !await ask80("用 " + cupFlag[i][2] + " 戰綢換「" + cupFlag[i][0] + "」？")
     )
       return;
     r.silk -= cupFlag[i][2];
@@ -303,8 +303,8 @@ function cupGuide(playing = false) {
       : btn("戰況", "familyPanel()") + btn("出戰奪璽", "startCup()", true),
   );
 }
-function quitCup() {
-  if (confirm("結束今場，返回家族聯賽？")) {
+async function quitCup() {
+  if (await ask80("結束今場，返回家族聯賽？")) {
     travel(0);
     familyPanel();
   }
@@ -841,10 +841,9 @@ function paintCup() {
   const a = W.cup,
     h = W.hero;
   const ar = land.width / land.height;
-  let vw = Math.max(1530, 1040 * ar),
-    vh = vw / ar;
-  let left = 1152 - vw / 2,
-    top = 663 - vh / 2;
+  const viewScale=Math.max(.92,land.clientHeight/1296,land.clientWidth/2304);
+  const vw=land.clientWidth/viewScale,vh=vw/ar;
+  const left=clamp(h.x-vw/2,0,2304-vw),top=clamp(h.y-vh*.52,0,1296-vh);
   W.cam = { x: left, y: top, vw, vh };
   c.setTransform(land.width / vw, 0, 0, land.height / vh, 0, 0);
   c.clearRect(0, 0, vw, vh);
@@ -904,7 +903,7 @@ function paintCup() {
   for (let u of a.actors.slice().sort((x, y) => x.y - y.y)) {
     if (u.dead) continue;
     const hero = u === h,
-      size = hero ? 112 : a.isle && a.mode === 0 ? 74 : 85,
+      size = hero ? 144 : 87,
       s = size + 4,
       col = cupColor[u.team],
       x = u.x,
@@ -933,9 +932,11 @@ function paintCup() {
       x + (u.swing > 0 ? u.face * 8 : 0),
       y - (u.walk ? Math.abs(Math.sin(W.time * 12)) * 5 : 0),
     );
-    if(hero)fighterPose(c,u,W.time,size,u.walk);
-    if (hero) paintPlume(c, size, W.time);
-    tile(sheet, id, 0, 0, size, sheet === "army" ? u.face < 0 : u.face > 0,u.hit>0);
+    if(!hero||!rigDraw(c,u,size,W.time,u.face,u.walk,{flash:u.hit>0})){
+      if(hero)fighterPose(c,u,W.time,size,u.walk);
+      if (hero) paintPlume(c, size, W.time);
+      tile(sheet, id, 0, 0, size, sheet === "army" ? u.face < 0 : u.face > 0,u.hit>0);
+    }
     c.restore();
     meter(x, y - s, u.hp / u.max, hero ? 101 : 69, col);
     if (a.isle && u.bag) {

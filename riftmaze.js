@@ -202,10 +202,10 @@ function openMaze(i) {
   if (r.routeSeed && r.routeWild === i) return mazePanel();
   mazeMenu(i);
 }
-function quitMaze(i) {
+async function quitMaze(i) {
   if (
     !p.r.routeSeed ||
-    !confirm("放棄呢一局迷陣？已取得嘅通行印、珍器同破陣紀錄會保留。")
+    !await ask80("放棄呢一局迷陣？已取得嘅通行印、珍器同破陣紀錄會保留。")
   )
     return;
   p.r.routeSeed = 0;

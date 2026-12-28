@@ -369,11 +369,11 @@ function patrolPanel() {
       btn("戰功兌換", "patrolExchange()", true),
   );
 }
-function redrawPatrol() {
+async function redrawPatrol() {
   const r = p.r;
   if (
     !r.capitalStart ||
-    !confirm(
+    !await ask80(
       "重新啟程會清除呢一程嘅站數同加成。已經到手嘅錢同物資會保留。確定？",
     )
   )

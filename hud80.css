@@ -1,0 +1,976 @@
+/* One physical CSS-pixel layout across every battlefield. */
+:root {
+  --notchL: env(safe-area-inset-left, 0px);
+  --notchR: env(safe-area-inset-right, 0px);
+  --notchB: env(safe-area-inset-bottom, 0px);
+  --notchT: env(safe-area-inset-top, 0px);
+  --L: max(8px, var(--notchL));
+  --R: max(8px, var(--notchR));
+  --T: calc(8px + var(--notchT));
+  --B: max(12px, var(--notchB));
+  --floor: calc(var(--B) + var(--nav80, 0px) + var(--pad-y, 0px));
+  --stick: min(var(--stick-size), 32vw);
+  --spell: min(var(--spell-size), 18vw);
+  --hit: min(var(--hit-size), 28vw);
+  --stride: calc(var(--spell) + 14px);
+  --in80: min(var(--pad-x), max(0px, calc(50vw - 172px)));
+  --ink80: linear-gradient(153deg, #392319eb, #140f0ee6);
+}
+#realm[data-town80="1"] {
+  --nav80: 66px;
+  --floor: calc(var(--B) + var(--nav80) + var(--pad-y, 0px));
+}
+#realm,
+#war,
+#m21Field .m21Stage,
+#app,
+#app #warView,
+#threeFront {
+  position: fixed !important;
+  inset: 0 !important;
+  transform: none !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+#app #warView {
+  pointer-events: auto;
+}
+#app #land {
+  transform-origin: 0 0 !important;
+  inset: 0 auto auto 0 !important;
+}
+#app #hud {
+  position: fixed !important;
+  inset: 0 !important;
+  transform: none !important;
+  pointer-events: none;
+}
+#app #hud button {
+  pointer-events: auto;
+}
+#realm:not(.racing, .watching, .cup, .inSky, .taming) #land {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  transform: none !important;
+}
+#realm .glaze {
+  inset: 0 !important;
+  height: 100% !important;
+  background: linear-gradient(
+    #110d0fb8,
+    transparent 25%,
+    transparent 64%,
+    #130a08a6
+  ) !important;
+}
+#realm[data-play80]
+  :is(
+    #events,
+    #dock,
+    #pocketTasks,
+    #pocketSound,
+    #quickSettings,
+    #wallet,
+    #summits,
+    #booster,
+    #tracking,
+    #echoSwitch,
+    #feed,
+    #worldXP,
+    #marchOpen
+  ),
+#realm #newRoads > button,
+#realm:not([data-town80="1"]) #pages80,
+#realm:not(.watching) #build80,
+#war #hint,
+#app #warTip,
+#app #channel,
+#app #march,
+#realm:not([data-play80="world"])
+  :is(
+    #newRoads,
+    #hotbar,
+    #quest80,
+    #paths80,
+    #pause80,
+    #radar,
+    #identity,
+    #lesson80,
+    #objective,
+    #counter,
+    #lootHint
+  ),
+#realm[data-play80="extra"] .handControls,
+#realm.racing #paddles,
+#realm.watching #fortBuild {
+  display: none !important;
+}
+#realm:not([data-play80="extra"]) .handControls,
+#war .handControls,
+#app .handControls,
+#m21Field .handControls,
+#realm[data-play80="world"] :is(#hotbar, #newRoads, #marchPair),
+#war :is(#orders, #skills),
+#realm.cup :is(#cupSpells, #cupHud, #cupOrders),
+#realm.racing :is(#riverHud, #strategies),
+#realm.watching :is(#fortHud, #fortTop, #fortBottom, #fortTactics),
+#app #hud :is(header, footer, nav, .actions),
+#m21Field .m21Pad {
+  display: contents !important;
+  transform: none !important;
+}
+#realm .handControls::before,
+#realm .handControls::after {
+  display: none !important;
+}
+html body :is(#realm, #war, #app, #m21Field, #fish80) [data-k80]:not([hidden]),
+html body #fish80#fish80[data-k80]:not([hidden]) {
+  position: fixed !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  flex-direction: column !important;
+  top: var(--ky, auto) !important;
+  left: var(--kx, auto) !important;
+  right: var(--kr, auto) !important;
+  bottom: var(--kb, auto) !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: var(--kw, 40px) !important;
+  height: var(--kh, 42px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  font: 700 13px/1.12 var(--serif, serif) !important;
+  text-align: center;
+  letter-spacing: 0 !important;
+  text-shadow: 0 1px 3px #160803;
+  color: #ffe9b5;
+  pointer-events: auto !important;
+  touch-action: none;
+  z-index: 4;
+}
+[data-k80]:is(
+  [data-k80="fish"],
+  [data-k80="more"],
+  [data-k80="auto"],
+  [data-k80="pause"],
+  [data-k80="call"]
+) {
+  --ky: var(--T);
+  background: var(--ink80) !important;
+  border: 1px solid #c89956 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 5px #1006 !important;
+  overflow: hidden;
+  white-space: normal;
+}
+[data-k80="fish"] {
+  --kr: calc(var(--R) + 52px);
+}
+[data-k80="pause"] {
+  --kr: calc(var(--R) + 172px);
+}
+[data-k80="more"] {
+  --kr: var(--R);
+}
+[data-k80="auto"] {
+  --kr: calc(var(--R) + 104px);
+  --kw: 56px;
+}
+[data-k80="call"] {
+  --kr: var(--R);
+  --ky: calc(var(--T) + 113px);
+  --kw: 70px;
+}
+#fish80[data-k80] {
+  z-index: 115 !important;
+}
+#realm #hunt.hunting {
+  border-color: #72dcac !important;
+  color: #adffcb !important;
+}
+#realm #paths80[data-k80] {
+  font-size: 21px !important;
+}
+#overlay {
+  z-index: 125 !important;
+}
+#realm #cancel80,
+body #cancel80 {
+  z-index: 119;
+}
+#realm #pages80 {
+  position: fixed;
+  inset: auto var(--R) var(--B) var(--L);
+  height: 51px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  background: #1c110fd6;
+  border-block: 1px solid #d09d59;
+  border-radius: 11px;
+  z-index: 3;
+}
+#pages80 button,
+#pages80 button:active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  color: #ffebbf;
+  font: bold 14px/1.15 var(--serif);
+  transform: none;
+  min-width: 0;
+}
+#pages80 button i,
+.menuGrid80 button i {
+  width: 27px !important;
+  height: 27px !important;
+  font-size: 24px;
+}
+#pages80 button {
+  width: 100% !important;
+  margin: 0 !important;
+}
+#pages80 button:first-child {
+  color: #ffe7a5;
+  background: linear-gradient(transparent, #cf772956);
+  border-radius: 8px;
+}
+#realm #identity,
+#app .self,
+#war #hud .hudbox:first-child {
+  position: fixed !important;
+  left: var(--L) !important;
+  top: var(--T) !important;
+  width: min(250px, calc(100% - var(--L) - var(--R) - 224px)) !important;
+  height: 42px !important;
+  min-width: 0 !important;
+  transform: none !important;
+  margin: 0 !important;
+  padding: 0 4px 0 0 !important;
+  display: flex !important;
+  align-items: center;
+  border: 1px solid #daa960 !important;
+  box-sizing: border-box;
+  border-radius: 22px 7px 7px 22px !important;
+  background: var(--ink80) !important;
+  color: #ffdea2;
+  gap: 4px !important;
+  overflow: hidden;
+  z-index: 3;
+  font: bold 13px/1.1 serif !important;
+}
+#realm #identity .portrait,
+#app #face {
+  width: 40px !important;
+  flex: none;
+  height: 40px !important;
+  margin: 0 !important;
+  position: relative !important;
+  inset: auto !important;
+}
+#realm #identity .plate,
+#app .self > div {
+  flex: 1;
+  min-width: 0 !important;
+  width: auto !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#realm #identity .plate > div:first-child,
+#app #family {
+  white-space: nowrap !important;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: #fce4ad;
+  font-size: 13px !important;
+}
+#realm #identity :is(.blood, .blood span, small),
+#app .self * {
+  font-size: 12px !important;
+}
+#realm #identity .plate > small,
+#app #reinforce {
+  display: none !important;
+}
+#realm #identity .blood,
+#app .track {
+  width: 100% !important;
+  height: 14px !important;
+  transform: none !important;
+  margin: 2px 0 !important;
+}
+#realm #identity .blood span {
+  line-height: 14px !important;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  #realm #identity .blood span {
+    display: none !important;
+  }
+}
+#realm #quest80,
+#realm #radar,
+#realm #lesson80 {
+  position: fixed !important;
+  top: calc(var(--T) + 55px) !important;
+  height: 42px !important;
+  left: var(--L) !important;
+  width: min(340px, calc(100% - var(--R) - var(--L) - 78px)) !important;
+  text-align: left;
+  padding: 0 11px;
+  color: #ffe7a5;
+  font: bold 15px/1.35 var(--serif);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  border: 1px solid #c58c47;
+  border-radius: 7px;
+  background: linear-gradient(100deg, #31170aea, #24160ade);
+  z-index: 3;
+  transform: none !important;
+}
+#realm #radar {
+  left: auto !important;
+  right: var(--R) !important;
+  display: grid !important;
+  place-items: center;
+  padding: 0;
+  width: 62px !important;
+  height: 62px !important;
+  border-radius: 50% !important;
+}
+#realm #mini {
+  height: 60px !important;
+  width: 60px !important;
+}
+#realm #region {
+  display: none;
+}
+#realm #lesson80 {
+  top: calc(var(--T) + 102px) !important;
+  height: auto !important;
+  padding: 6px 10px;
+  border: 0;
+  font-size: 13px;
+  pointer-events: none;
+  color: #fff9dc;
+  background: #16150dd6;
+}
+#realm #objective:not(:empty) {
+  position: fixed !important;
+  inset: calc(var(--T) + 139px) auto auto 50% !important;
+  transform: translateX(-50%) !important;
+  font-size: 13px !important;
+  width: min(56%, 300px) !important;
+  pointer-events: none;
+}
+#realm #objective * {
+  font-size: 12px !important;
+}
+#realm #announcement {
+  top: 42% !important;
+  font-size: 16px !important;
+  pointer-events: none;
+}
+#realm #lootHint:not([hidden]) {
+  position: fixed !important;
+  transform: translateX(-50%) !important;
+  inset: auto auto calc(var(--floor) + var(--stick) + var(--spell) + 30px) 50% !important;
+  font-size: 13px !important;
+  min-height: 40px !important;
+  width: 130px !important;
+}
+[data-k80="stick"] {
+  --kx: calc(var(--L) + 6px + var(--in80));
+  --kb: var(--floor);
+  --kh: var(--stick);
+  --kw: var(--stick);
+  opacity: 0.86;
+}
+[data-k80="hit"] {
+  --kr: calc(var(--R) + 5px + var(--in80));
+  --kb: calc(var(--floor) + 1px);
+  --kh: var(--hit);
+  --kw: var(--hit);
+  opacity: 0.94;
+}
+[data-k80="dash"],
+[data-k80^="s"]:not([data-k80="stick"]) {
+  --kr: calc(var(--R) + var(--in80) + 4px + var(--step, 0px));
+  --kb: calc(var(--floor) + max(var(--stick), var(--hit)) + 15px);
+  --kh: var(--spell);
+  --kw: var(--spell);
+  border-radius: 50% !important;
+  background: radial-gradient(
+    circle at 50% 27%,
+    #754423db,
+    #160f0fdc 70%
+  ) !important;
+  border: 2px solid #dfb46d !important;
+  box-shadow:
+    0 0 0 2px #40210dcb,
+    0 2px 6px #180a03a8 !important;
+  opacity: 0.94;
+  white-space: normal !important;
+  overflow: hidden;
+}
+[data-k80="s1"] {
+  --step: var(--stride);
+}
+[data-k80="s2"] {
+  --step: calc(var(--stride) * 2);
+}
+[data-k80="s3"][data-k80] {
+  --step: calc(var(--hit) + 15px);
+  --kb: calc(var(--floor) + 10px);
+}
+[data-k80="dash"][data-k80] {
+  --kr: auto;
+  --kx: calc(var(--L) + var(--in80) + 6px);
+  --kb: calc(var(--floor) + var(--stick) + 14px);
+  background: radial-gradient(
+    ellipse at 42% 74%,
+    #278679cf,
+    #072129db
+  ) !important;
+}
+:root[data-left80="1"]
+  body
+  :is(#app, #realm, #war, #m21Field)
+  [data-k80]:is([data-k80="hit"], [data-k80^="s"]:not([data-k80="stick"])) {
+  left: calc(var(--kr) - var(--R) + var(--L)) !important;
+  right: auto !important;
+}
+:root[data-left80="1"]
+  body
+  :is(#app, #realm, #war, #m21Field)
+  [data-k80]:is([data-k80="stick"], [data-k80="dash"]) {
+  right: calc(var(--kx) - var(--L) + var(--R)) !important;
+  left: auto !important;
+}
+:is(#app, #realm, #war, #m21Field) .handControls .strikeKey svg {
+  width: 74% !important;
+  height: 74% !important;
+  position: absolute;
+  inset: 7% 13% auto !important;
+  transform: none !important;
+}
+:is(#app, #realm, #war, #m21Field) .handControls .strikeKey span {
+  font-size: 14px !important;
+  bottom: 9% !important;
+  line-height: 1 !important;
+}
+:is(#app, #realm, #war, #m21Field) :is(.skill, .spell)[data-k80] :is(i, .icon) {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+:is(#app, #realm, #war, #m21Field) :is(.skill, .spell)[data-k80] :is(span, b) {
+  position: absolute !important;
+  inset: auto 0 2px !important;
+  width: 100% !important;
+  background: #150900b8;
+  line-height: 16px !important;
+  font-size: 12px !important;
+  transform: none !important;
+  text-align: center;
+  letter-spacing: 0 !important;
+  color: #ffefc8 !important;
+}
+:is(#app, #realm, #war, #m21Field)
+  :is(.skill, .spell)[data-k80]
+  em:not(:empty) {
+  inset: 0 !important;
+  position: absolute !important;
+  background: #170c0acf !important;
+  font-size: 19px !important;
+  line-height: var(--spell) !important;
+  z-index: 1;
+}
+:is(#realm, #war, #app) .skill[data-k80] small {
+  display: none !important;
+}
+[data-k80] small {
+  font-size: 12px !important;
+}
+:root[data-eco80="1"] [data-k80],
+:root[data-eco80="1"] [data-k80]::after {
+  transition: none !important;
+  animation: none !important;
+}
+#ask80 {
+  color: #f8e7bc;
+  background: #291a12;
+  max-width: min(90vw, 410px);
+  box-sizing: border-box;
+  border: 1px solid #c78e4d;
+  border-radius: 12px;
+  padding: 20px;
+  font: 16px/1.6 var(--serif);
+}
+#ask80::backdrop {
+  background: #0c0705bf;
+}
+#ask80 h2 {
+  font-size: 21px;
+  margin: 0;
+}
+#ask80 p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#ask80 form,
+.menuGrid80 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#ask80 form button,
+.menuGrid80 button {
+  font: 700 15px/1.3 var(--serif);
+  min-height: 44px;
+  padding: 7px;
+  white-space: normal;
+}
+#ask80 form [value="yes"] {
+  background: #8a2816;
+  color: #ffefbf;
+}
+#ask80 form [value="no"] {
+  background: #36261b;
+  color: #ffefbf;
+}
+#realm #counter:not([hidden]),
+#realm.cup #cupOrders,
+#war #siegeOrders:not([hidden]),
+#app .orders {
+  position: fixed !important;
+  inset: calc(var(--T) + 125px) auto auto 50% !important;
+  transform: translateX(-50%) !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  width: min(94vw, 480px) !important;
+  gap: 12px !important;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  font-size: 13px !important;
+  z-index: 4;
+  background: none !important;
+  padding: 0 !important;
+  height: auto !important;
+}
+#realm #counter button,
+#war #siegeOrders button,
+#app .route {
+  margin: 0 !important;
+  min-width: 58px !important;
+  min-height: 40px !important;
+  pointer-events: auto !important;
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  padding: 4px !important;
+  font: 700 13px/1.15 serif !important;
+  width: auto !important;
+  height: auto !important;
+}
+#realm #counter :not(button),
+#realm #cupOrders button span,
+#app .route * {
+  font-size: 12px !important;
+}
+#realm #counter > *:not(button) {
+  max-width: 100%;
+}
+@media (orientation: landscape) {
+  #realm[data-town80="1"] {
+    --nav80: 0px;
+  }
+  #realm #pages80 {
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(32vw, 296px);
+    bottom: var(--B);
+  }
+  #realm #counter:not([hidden]),
+  #realm.cup #cupOrders,
+  #war #siegeOrders:not([hidden]),
+  #app .orders {
+    top: calc(var(--T) + 110px) !important;
+    width: min(380px, 45vw) !important;
+  }
+  #realm #objective:not(:empty) {
+    top: var(--T) !important;
+    width: 180px !important;
+  }
+  #realm #lesson80 {
+    width: 210px !important;
+  }
+  #realm #lootHint:not([hidden]) {
+    bottom: calc(var(--B) + 78px) !important;
+  }
+}
+
+/* Score lines stay separate from the hit rectangles, even in compact mode. */
+#realm.cup #cupOrders,
+#app .orders,
+#app .orders > div:last-child,
+#m21Field .m21Top,
+#war #hud {
+  display: contents !important;
+  transform: none !important;
+}
+[data-k80^="o"] {
+  --ky: calc(var(--T) + 111px);
+  --kw: min(24vw, 90px);
+  --kh: 44px;
+  --kx: calc(50% - var(--kw) / 2 + var(--off80, 0px));
+  white-space: normal;
+  overflow: hidden;
+  background: #23140dd9;
+  border: 1px solid #dda053;
+  border-radius: 8px;
+}
+[data-k80="o0"] {
+  --off80: calc(-1 * var(--kw) - 14px);
+}
+[data-k80="o2"] {
+  --off80: calc(var(--kw) + 14px);
+}
+#app .orders .route small {
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+#realm.cup #land {
+  width: 100% !important;
+  height: 100% !important;
+  inset: 0 !important;
+  transform: none !important;
+}
+#realm:is(.racing, .watching)::before {
+  content: "";
+  position: absolute;
+  inset: -22px;
+  background:
+    linear-gradient(#130e0999, #130e09aa),
+    var(--blur80) center/cover;
+  filter: blur(14px);
+  z-index: -3;
+}
+#realm :is(#cupHP, #fortNews, #regattaRank),
+#m21Field .m21Top > div,
+#war #hud .hudbox:first-child,
+#realm :is(#cupHeader, #fortWaves, #regattaStatus),
+#war #hud center,
+#app .headline,
+#m21Field #m21Hint,
+#realm :is(#cupStatus, #fortPrompt, #nextPaddles),
+#war #hud .hudbox:last-child,
+#app #news {
+  position: fixed !important;
+  inset: var(--T) auto auto var(--L) !important;
+  transform: none !important;
+  width: min(270px, calc(100vw - var(--L) - var(--R) - 224px)) !important;
+  height: 42px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  border: 1px solid #e7b367b0 !important;
+  background: #211511d9 !important;
+  border-radius: 8px !important;
+  padding: 3px !important;
+  color: #ffebb9 !important;
+  font: bold 13px/1.27 var(--serif, serif) !important;
+  pointer-events: none;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 1px;
+  z-index: 2;
+}
+#realm :is(#cupHeader, #fortWaves, #regattaStatus),
+#war #hud center,
+#app .headline,
+#m21Field #m21Hint {
+  top: calc(var(--T) + 52px) !important;
+  width: min(460px, 100vw - var(--L) - var(--R)) !important;
+}
+#realm :is(#cupStatus, #fortPrompt, #nextPaddles),
+#war #hud .hudbox:last-child,
+#app #news {
+  width: min(310px, 100vw - var(--L) - var(--R)) !important;
+  top: calc(var(--T) + 102px) !important;
+  height: auto !important;
+  min-height: 24px;
+}
+#realm #cupStatus,
+#app #news {
+  top: calc(var(--T) + 160px) !important;
+}
+#app #news:empty,
+#app #fronts {
+  display: none !important;
+}
+#realm
+  :is(
+    #cupHP,
+    #fortNews,
+    #regattaRank,
+    #cupHeader,
+    #fortWaves,
+    #regattaStatus,
+    #cupStatus,
+    #fortPrompt,
+    #nextPaddles
+  )
+  *,
+#app :is(.headline, #news) *,
+#war #hud *,
+#m21Field .m21Top * {
+  font-size: 12px !important;
+  line-height: 1.25;
+  max-width: 100%;
+  letter-spacing: 0 !important;
+  white-space: normal;
+}
+#realm #cupBoard,
+#app .count {
+  display: flex;
+  gap: 7px;
+  height: auto !important;
+  align-items: center;
+  justify-content: center;
+}
+#realm #nextPaddles {
+  flex-direction: row;
+  gap: 10px;
+}
+#realm #nextPaddles b {
+  font-size: 28px !important;
+}
+#realm #nextPaddles span {
+  font-size: 19px !important;
+}
+#realm #cupHP,
+#realm #fortNews,
+#realm #regattaRank {
+  width: min(300px, 100vw - var(--R) - var(--L) - 224px) !important;
+}
+#realm #fortNews {
+  width: min(240px, 100vw - var(--R) - var(--L) - 224px) !important;
+}
+#realm #cupHP .airBar,
+#realm #fortNews .airBar {
+  flex-shrink: 0;
+  width: 92%;
+  height: 5px !important;
+}
+#app #hud #rally {
+  --ky: calc(var(--T) + 195px);
+  --kw: 98px;
+}
+#app #break .choices {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#app #break .choices button {
+  min-height: 40px;
+  font-size: 14px;
+}
+#app #hud #fall:not([hidden]) {
+  z-index: 10;
+  pointer-events: auto;
+}
+#app #hud [data-k80="call"],
+#app #hud [data-k80="dash"],
+#app #hud [data-k80="s3"] {
+  line-height: 1.1 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+#app #hud header,
+#app #hud footer {
+  pointer-events: none;
+}
+#m21Field .m21Window {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: -1;
+}
+#m21Field #m21Play,
+#war #field {
+  top: 0;
+  left: 0;
+  height: 100% !important;
+  max-height: none !important;
+  width: 100%;
+  transform: none;
+}
+#m21Field #m21Rest {
+  z-index: 12;
+}
+@media (orientation: portrait) {
+  #m21Field #m21Play,
+  #war #field {
+    width: auto !important;
+    max-width: none;
+    transform: translate3d(var(--slide, 0), 0, 0);
+  }
+}
+@media (orientation: landscape) {
+  #realm #cupStatus,
+  #app #news {
+    top: calc(var(--T) + 161px) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: 33vw;
+  }
+  #realm #nextPaddles {
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    top: calc(var(--T) + 64px) !important;
+    width: 155px !important;
+  }
+  #realm #regattaStatus {
+    width: 25% !important;
+  }
+  #war #hud .hudbox:last-child {
+    left: auto !important;
+    right: var(--R) !important;
+    top: calc(var(--T) + 54px) !important;
+  }
+  #app #hud [data-k80="call"] {
+    --ky: calc(var(--T) + 58px);
+  }
+  #realm #fortPrompt {
+    top: calc(var(--T) + 92px) !important;
+  }
+  #realm #lootHint:not([hidden]) {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) {
+  :root {
+    --floor: calc(var(--B) + min(12px, var(--pad-y, 0px)));
+  }
+  #realm[data-town80="1"] {
+    --floor: calc(var(--B) + min(12px, var(--pad-y, 0px)));
+  }
+  [data-k80^="o"] {
+    --kw: min(10vw, 76px);
+  }
+  [data-k80="dash"][data-k80] {
+    --kx: calc(var(--L) + var(--in80) + var(--stick) + 20px);
+    --kb: calc(var(--floor) + 20px);
+  }
+  [data-k80^="s"]:not([data-k80="stick"]) {
+    --kb: calc(var(--floor) + var(--hit) + 14px);
+  }
+  [data-k80="s3"][data-k80] {
+    --kb: calc(var(--floor) + 10px);
+  }
+}
+
+/* Keep the hero and red telegraphs clear in the short landscape viewport. */
+#app #aid b,
+#app #aid small,
+#app #rally b,
+#app .spell small,
+#app #news span {
+  font-size: 12px !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0 !important;
+}
+#app #news span {
+  padding: 0;
+  display: inline;
+  max-width: 100%;
+  white-space: normal;
+}
+#app #hud #aid b {
+  word-break: break-all;
+  white-space: normal;
+}
+#app #hud #aid small {
+  display: none;
+}
+#app .route::after {
+  font-size: 12px !important;
+  line-height: 12px;
+}
+#war #hud .hudbox:first-child {
+  flex-direction: column;
+  border-radius: 7px !important;
+  gap: 0 !important;
+}
+#war #hud .hudbox .bar {
+  width: 95%;
+  height: 5px;
+  flex-shrink: 0;
+}
+#war #hud center br {
+  display: none;
+}
+@media (orientation: landscape) and (min-width: 800px) {
+  #app #hud .self,
+  #realm.cup #cupHP {
+    width: 190px !important;
+  }
+  [data-k80^="o"] {
+    --ky: var(--T);
+    --kw: 68px;
+  }
+  #realm #cupHeader,
+  #app .headline {
+    width: 252px !important;
+  }
+  #realm #cupStatus,
+  #app #news {
+    inset: calc(var(--T) + 54px) var(--R) auto auto !important;
+    transform: none !important;
+    width: 244px !important;
+    min-height: 40px !important;
+  }
+  #app #hud [data-k80="call"] {
+    --ky: calc(var(--T) + 106px);
+  }
+  #war #hud center {
+    width: 310px !important;
+  }
+  #realm #fortPrompt {
+    top: calc(var(--T) + 102px) !important;
+  }
+}

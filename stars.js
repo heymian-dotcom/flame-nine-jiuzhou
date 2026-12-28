@@ -383,8 +383,8 @@ function resetSea() {
   r.abyssPick = false;
   r.abyssSeed = 0;
 }
-function abandonSea() {
-  if (!confirm("放棄目前航程同本航祝福？已取得嘅虛天砂同裝備會保留。")) return;
+async function abandonSea() {
+  if (!await ask80("放棄目前航程同本航祝福？已取得嘅虛天砂同裝備會保留。")) return;
   resetSea();
   save();
   abyssPanel();

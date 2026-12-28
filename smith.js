@@ -151,7 +151,7 @@ function smithPanel(i = 0) {
       btn("強化", "panel('forge')"),
   );
 }
-function confirmSmith(i, level) {
+async function confirmSmith(i, level) {
   const r = p.r;
   if (
     menu !== "smith" + i ||
@@ -162,7 +162,7 @@ function confirmSmith(i, level) {
     return;
   const q = smithCost(i);
   if (
-    !confirm(
+    !await ask80(
       "淬鍊" +
         slots[i] +
         "至 +" +
@@ -253,14 +253,14 @@ function smeltPanel(i, page = 0) {
     btn("淬鍊", "smithPanel(" + i + ")", true) + btn("武庫", "panel('bag')"),
   );
 }
-function smeltOne(i, n, page) {
+async function smeltOne(i, n, page) {
   const r = p.r,
     a = p.bag[n];
   if (menu !== "smelt" + i || !a || a.keep || a.i !== i || !smithYields(a))
     return;
   const t = smithYields(a);
   if (
-    !confirm(
+    !await ask80(
       (better(a) ? "注意，呢件可以提升戰力。\n" : "") +
         "永久熔掉 Lv." +
         num(a.l) +

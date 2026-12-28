@@ -131,11 +131,11 @@ function vaultPanel() {
       btn("備份目前角色", "newSnapshot()", true),
   );
 }
-function restoreSnapshot(date) {
+async function restoreSnapshot(date) {
   let entry = historyEntries().find((s) => s.date === date);
   if (!entry) return vaultPanel();
   try {
-    loadCharacter(entry.data, "還原前");
+    await loadCharacter(entry.data, "還原前");
   } catch {
     toast("無法讀取該備份");
   }

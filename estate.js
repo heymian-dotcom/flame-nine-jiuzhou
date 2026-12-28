@@ -591,9 +591,9 @@ function familyLetter() {
   partnerPanel();
   toast("金瘡藥 +15 · 寶石 +6 · 家族貢獻 +15");
 }
-function endBond() {
+async function endBond() {
   let r = p.r;
-  if (!confirm("解除約定，保留所有已完成心願同默契？")) return;
+  if (!await ask80("解除約定，保留所有已完成心願同默契？")) return;
   r.promised = r.partner = r.vowKind = r.vowStep = r.prepared = 0;
   r.marriage = false;
   save();
@@ -906,10 +906,10 @@ function redrawQuick() {
       chosen = r.quickList
         .map((k) => flat.find(([label]) => k && quickId(label) === k))
         .filter(Boolean);
-    content += grid("常用", chosen);
+    content += grid("常用", chosen.length ? chosen : groups[0][1].slice(0,6));
   }
   groups.forEach(([title, list], index) => {
-    if (!find && quickTab !== -1 && index !== quickTab) return;
+    if (!find && index !== quickTab) return;
     content += grid(
       title,
       list.filter(
@@ -945,7 +945,7 @@ function activityIndex() {
     '<div class="quickHead"><div><input id="quickFind" type="search" autocomplete="off" placeholder="搵玩法　例如 押鏢、打王、結婚" aria-label="搜尋玩法" oninput="redrawQuick()" />' +
     '<button id="quickClear" onclick="switchQuick(-1)" hidden>清除</button><button id="quickEdit" class="secondary" onclick="editPlaces()">常用設定</button></div>' +
     '<div id="quickTabs">' +
-    ["全部", "行程", "十國", "四域", "任務", "征戰", "裝備", "生活"]
+    ["常用", "行程", "十國", "四域", "任務", "征戰", "裝備", "生活"]
       .map(
         (s, j) =>
           '<button class="' +

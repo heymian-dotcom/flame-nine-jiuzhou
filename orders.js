@@ -386,7 +386,7 @@ function orderFollow(id) {
     r.orderTarget ? "已追蹤 · " + gearTitle(orderGear(id).a) : "已取消追蹤",
   );
 }
-function orderForge(id) {
+async function orderForge(id) {
   if (menu !== "orderView" || !Number.isInteger(id) || id < 0 || id >= 120)
     return;
   const r = p.r,
@@ -394,7 +394,7 @@ function orderForge(id) {
   if (!q.open || r.orderMoney < q.cost || (r.orderLock && lockTotal() >= 24))
     return;
   if (
-    !confirm(
+    !await ask80(
       "使用 " +
         q.cost +
         " 枚百鍊令，打造「" +

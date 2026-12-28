@@ -22,6 +22,7 @@ function saveWorld() {
   save();
 }
 function newMap(type, name, map, lv, x = 1152, y = 715) {
+  W.firstTrail80=false;W.practiceRing80=null;
   clearHands();
   $("realm").classList.toggle("inMission", !["town", "wild"].includes(type));
   $("realm").classList.toggle("encounter", ["voyage", "deep"].includes(type));
@@ -252,12 +253,12 @@ const roomNames = [
   "精英突襲",
   "決戰首領",
 ];
-function dungeon(id, hard = p.r.hard, resume = false, inSeries = false) {
+async function dungeon(id, hard = p.r.hard, resume = false, inSeries = false) {
   if (series && !inSeries) terminateSeries();
   let r = p.r;
   if (!resume) {
     if (p.lv < dungeonLevel[id]) return toast("未到開放等級");
-    if (r.run && !confirm("開新副本會取代目前房間進度，繼續？")) return;
+    if (r.run && !await ask80("開新副本會取代目前房間進度，繼續？")) return;
     r.run = {
       id,
       hard,

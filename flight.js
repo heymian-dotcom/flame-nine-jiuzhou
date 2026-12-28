@@ -121,7 +121,7 @@ function airFactor() {
   return inAir() ? 1.11 + p.r.airGear[1] * 0.012 : 1;
 }
 function breezeReady() {
-  return windAllowed() && p.lv >= 8 && !W.jump && !W.stepLeft && !menu;
+  return windAllowed() && (p.lv >= 8 || teaching80()) && !W.jump && !W.stepLeft && !menu;
 }
 function leapTo(point = null) {
   if (!breezeReady()) return;
@@ -147,6 +147,7 @@ function leapTo(point = null) {
     tx = clamp(h.x - (dx / length) * dist, 183, 2110);
     ty = clamp(h.y - (dy / length) * dist, 281, 1072);
   }
+  if(W.practiceRing80&&distance(h,W.practiceRing80)<96&&distance({x:tx,y:ty},W.practiceRing80)>110)lesson80(8);
   W.jump = { sx: h.x, sy: h.y, tx, ty, t: 0, lift: 0 };
   W.stepLeft = 5.4 - r.stepMaster * 0.16;
   W.manual = 0.65;
