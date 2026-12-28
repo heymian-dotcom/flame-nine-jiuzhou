@@ -71,7 +71,7 @@ function rigImage(key) {
 function rigSheet(job) {
   let record = rigAtlases.get(job);
   if (record) return record;
-  record = {};
+  record = {loading:true};
   rigAtlases.set(job, record);
   const prefix = "rig_" + job;
   const meta =
@@ -112,7 +112,7 @@ function rigSheet(job) {
           rigImage("pose_" + job + "_" + i).catch(() => null),
         ),
       );
-    });
+    }).finally(()=>{record.loading=false});
   // Retain the previous class during a swap, not all six decoded 16MB atlases.
   if (rigAtlases.size > 2) rigAtlases.delete(rigAtlases.keys().next().value);
   return record;

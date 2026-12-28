@@ -1,26 +1,15 @@
 "use strict";
 const land = $("land"),
-  c = land.getContext("2d"),
+  c = land.getContext("2d",{alpha:false}),
   mini = $("mini").getContext("2d"),
-  pics = {};
+  pics = new Map();
 function worldArt(key) {
-  if (!pics[key]) {
-    let im = new Image();
-    im.src = asset(key);
-    pics[key] = im;
-  }
-  return pics[key];
+  return retain80(pics,key,40,()=>{
+    const im=new Image();
+    im.src=asset(["people","emblems","items"].includes(key) && !window.offlineArt ? "thumb-"+key:key);
+    return im;
+  });
 }
-for (let id of [
-  "people",
-  "party",
-  "beast",
-  "lords",
-  "emblems",
-  "army",
-  "items",
-])
-  worldArt(id);
 function emblem(i) {
   return (
     '<i class="icon emblem" style="background-position:' +
@@ -31,14 +20,7 @@ function emblem(i) {
   );
 }
 function textW(s, x, y, size = 18, col = "#fff0bc", font = "serif") {
-  c.font = "bold " + size + "px " + font;
-  c.textAlign = "center";
-  c.strokeStyle = "#130c08e8";
-  c.lineWidth = 4;
-  c.lineJoin = "round";
-  c.strokeText(s, x, y);
-  c.fillStyle = col;
-  c.fillText(s, x, y);
+  caption80(c,s,x,y,size,col,font);
 }
 function oval(x, y, w, h, fill, stroke, width = 2) {
   c.beginPath();
@@ -131,7 +113,7 @@ function paintUnit(u) {
                       ? 92
                       : 72;
   // Include transparent cell margins at phone resolution.
-  const screenScale=land.clientWidth / W.cam.vw;
+  const screenScale=W.cam.scale||land.clientWidth / W.cam.vw;
   if(hero)size=Math.max(size,148/screenScale);
   else if(!npc&&!follower&&!u.boss)size=Math.max(size,84/screenScale);
   let name =
@@ -260,6 +242,7 @@ function paintUnit(u) {
       u.face > 0,
     );
   else if (u.demon) tile("demons", u.id, 0, 0, size, u.face > 0);
+  else if(hero && rigAtlases.get(r.job)?.loading){ /* Wait for the actual hero sheet before trying the generic fallback. */ }
   else if (hero || u.rival) {
     let j = hero ? r.job : u.id;
     let [key, id] =
@@ -393,19 +376,11 @@ function paintNode(a) {
     oval(x, y, 54, 18, "#37ddfc44", col, 3);
     oval(x, y - 8 - Math.sin(W.time * 3) * 6, 46, 16, null, col, 2);
   }
-  let size = portal ? 64 : ["ore", "herb"].includes(a.kind) ? 42 : 56;
-  c.save();
-  c.shadowBlur = 14;
-  c.shadowColor = "#281007";
-  oval(x, y - size / 2, size * 0.48, size * 0.45, "#2115098a");
-  tile(
-    "emblems",
-    portal ? (a.idx ? 2 : 0) : nodeArt[a.kind],
-    x,
-    y - 6 + Math.sin(W.time * 2) * 3,
-    size,
-  );
-  c.restore();
+  const [id,size]=nodeCell80(a),plate=nodePlate80(id,size);
+  if(plate){
+    const offset=reduceMotion.matches||p.r.ecoMode?0:Math.sin(W.time*2)*3;
+    c.drawImage(plate,x-size/2-18,y-size-24+offset,size+36,size+36);
+  }
   textW(
     a.label,
     x,
@@ -423,8 +398,7 @@ function drawFX(e) {
   if (e.type === "labEcho") paintEcho(c, e.job, e.f, 128);
   if (e.type === "soul") {
     c.globalAlpha = 0.82 * Math.sin(v * Math.PI);
-    c.shadowBlur = 18;
-    c.shadowColor = e.c;
+    aura80(c,e.c,0,-100,120,150);
     tile("lords", e.id, 0, -45 * v, 185 + v * 64);
   }
   if (e.type === "word") {
@@ -437,14 +411,12 @@ function drawFX(e) {
     else textW(e.s, 0, -v * 66, e.size, e.c);
   }
   if (e.type === "halo") {
-    c.shadowBlur = 12;
-    c.shadowColor = e.c;
+    aura80(c,e.c,0,-8,e.r*v*1.2,e.r*v,true);
     oval(0, -8, e.r * v, e.r * v * 0.85, e.c + "22", e.c, 9 * (1 - v));
   }
   if (e.type === "shot") {
     c.translate((e.tx - e.x) * v, (e.ty - e.y) * v);
-    c.shadowBlur = 10;
-    c.shadowColor = e.c;
+    aura80(c,e.c,0,0,19,19);
     oval(0, 0, 7, 7, e.c);
   }
   if (e.type === "bolt") {
@@ -454,8 +426,7 @@ function drawFX(e) {
       c.lineTo(Math.sin(W.time * 75 + i * 2) * 12, -i * 45 - 20);
     c.strokeStyle = e.c;
     c.lineWidth = 5;
-    c.shadowBlur = 11;
-    c.shadowColor = e.c;
+    aura80(c,e.c,0,-160,20,162);
     c.stroke();
   }
   if (e.type === "slash") {
@@ -465,8 +436,7 @@ function drawFX(e) {
     c.arc(0, 0, 82, -2.2, 0);
     c.strokeStyle = "#ffffb0";
     c.lineWidth = 9 * (1 - v);
-    c.shadowBlur = 12;
-    c.shadowColor = "#ff5a0a";
+    aura80(c,"#ff5a0a",0,0,95,95,true);
     c.stroke();
   }
   if (e.type === "loot") {
@@ -545,13 +515,13 @@ function drawWorld() {
   // A narrow viewport must track the hero all the way to either map edge.
   const x = clamp((portrait || vw<1400 ? h.x : focusX) - vw / 2, 0, 2304 - vw),
     y = clamp(portrait || vh<780 ? h.y - vh * 0.53 : focusY - vh * 0.54, 0, 1296 - vh);
-  W.cam = { x, y, vw, vh };
+  W.cam = { x, y, vw, vh,scale };
   beginCaptions(scale);
   c.setTransform(land.width / vw, 0, 0, land.height / vh, 0, 0);
-  c.clearRect(0, 0, vw, vh);
+  if(!W.back?.naturalWidth)c.clearRect(0, 0, vw, vh);
   c.translate(-x, -y);
   contactShake(c,h,W.time);
-  fieldTexture(c, 2304, 1296);
+  ground80();
   practiceRing80();
   if (W.jump) drawLeap();
   if (arena && !W.out && !W.lab) palaceScenery();
@@ -610,7 +580,7 @@ function drawWorld() {
     tile("emblems", 3, W.flag.x, W.flag.y, 80);
     meter(W.flag.x, W.flag.y - 91, W.flag.hp / W.flag.max, 84, "#74f796");
   }
-  for (let a of W.nodes) if (a.kind !== "npc") paintNode(a);
+  for (const a of W.nodes) if (a.kind !== "npc" && a.x>x-120 && a.x<x+vw+120 && a.y>y-30 && a.y<y+vh+115) paintNode(a);
   floorWake(c,h,W.time);
   kitPaint(c);
   drawAim(c);
@@ -648,20 +618,15 @@ function drawWorld() {
       ice: "#fff9",
       fire: "#ffad55ba",
     }[W.map];
-    for (let i = 0; i < 45; i++) {
-      let t = i * 813 + W.time;
-      c.beginPath();
-      c.ellipse(
-        x + ((t * 22 + 40 * Math.sin(t)) % vw),
-        y + ((t * 38) % vh),
-        4,
-        2,
-        t,
-        0,
-        tau,
-      );
-      c.fill();
+    c.beginPath();
+    const calm=r.ecoMode || reduceMotion.matches;
+    for(let i=0;i<(calm?8:32);i++){
+      const t=i*813+(calm?0:W.time);
+      const px=x+((t*22+40*Math.sin(t))%vw),py=y+((t*38)%vh);
+      c.moveTo(px+4*Math.cos(t),py+4*Math.sin(t));
+      c.ellipse(px,py,4,2,t,0,tau);
     }
+    c.fill();
   }
 }
 function worldPoint(e) {
@@ -756,9 +721,16 @@ function pointWorld(e) {
 function mapDraw() {
   let m = mini;
   m.clearRect(0, 0, 180, 180);
-  fieldTexture(m, 180, 180);
-  m.fillStyle = "#120c0866";
-  m.fillRect(0, 0, 180, 180);
+  if(W.back?.naturalWidth){
+    if(radar80?.back!==W.back || radar80?.nodes!==W.nodes){
+      const map=surface80(180,180);
+      fieldTexture(map,180,180);
+      map.fillStyle="#120c0866";
+      map.fillRect(0,0,180,180);
+      radar80={back:W.back,nodes:W.nodes,canvas:seal80(map)};
+    }
+    m.drawImage(radar80.canvas,0,0);
+  }
   let dot = (a, col, r) => {
     m.beginPath();
     m.arc((a.x / 2304) * 180, (a.y / 1296) * 180, r, 0, tau);
@@ -1823,7 +1795,7 @@ function updateWorldUI(force = false) {
   $("realm").style.setProperty("--steel",steelArts[steelIndex()][1]);
   $("realm").classList.toggle("assisted", aidActive());
   $("realm").classList.toggle("huntActive", !!W.training?.patrol);
-  $("hunt").className = r.afk ? "hunting" : "";
+  $("hunt").classList.toggle("hunting",!!r.afk);
   setWorld("hunt",idleStatus80());
   $("hunt").classList.toggle("recover80",!!(r.afk&&W.manual>0));
   if (W.training)
@@ -1863,7 +1835,7 @@ function updateWorldUI(force = false) {
   );
   let xp = $("worldXP");
   xp.firstChild.style.width = (100 * p.xp) / need() + "%";
-  xp.lastChild.textContent =
+  const xpLine80 =
     (p.lv >= summitLevel ? "歷練　" : "經驗　") +
     num(p.xp) +
     " / " +
@@ -1871,6 +1843,7 @@ function updateWorldUI(force = false) {
     "　" +
     Math.floor((p.xp / need()) * 100) +
     "%";
+  if(xp.lastChild.textContent!==xpLine80)xp.lastChild.textContent=xpLine80;
   if (W.dirty || force || !W.uiCheck || W.time > W.uiCheck) {
     W.uiCheck = W.time + 1;
     courtNotice();
@@ -1885,7 +1858,9 @@ function updateWorldUI(force = false) {
     );
   }
   $("rareLoot").hidden = true;
-  mapDraw();
+  if(force||!W.radarAt80||W.time>=W.radarAt80){
+    mapDraw(); W.radarAt80=W.time+.19;
+  }
   line80();
 }
 function worldFrame(now) {
@@ -1903,12 +1878,12 @@ function worldFrame(now) {
       worldStep(step);
       dt -= step;
     }
-    if (now - W.paint >= (p.r.ecoMode ? 32 : 16) || !W.cam) {
+    if (now - W.paint >= (p.r.ecoMode ? 32 : 14) || !W.cam) {
       drawWorld();
       W.paint = now;
     }
     if (!W.ui || now > W.ui || W.dirty) {
-      W.ui = now + 132;
+      W.ui = now + 145;
       updateWorldUI();
     }
     if (!W.saved || W.time >= W.saved) {

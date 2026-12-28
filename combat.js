@@ -734,8 +734,7 @@ function drawStroke(c, h, t, size = 1) {
   c.lineCap = "round";
   c.lineJoin = "round";
   if (!lite) {
-    c.shadowColor = a.base;
-    c.shadowBlur = 7;
+    aura80(c,a.base,0,0,82,70);
     if (a.slot >= 0 || a.step === 3) castMantle(c, a, v);
   }
   if (a.slot === 3) {

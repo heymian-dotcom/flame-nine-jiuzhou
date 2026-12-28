@@ -237,7 +237,7 @@ header {
   display: inline-block;
   width: 3em;
   height: 3em;
-  background: url(items.webp) 0 0/400% 400% no-repeat;
+  background: url(thumb-items.webp) 0 0/400% 400% no-repeat;
   vertical-align: middle;
   mix-blend-mode: screen;
   flex-shrink: 0;
@@ -1330,7 +1330,7 @@ a {
   font-size: max(12px, 1vw);
 }
 .icon.emblem {
-  background-image: url(emblems.webp);
+  background-image: url(thumb-emblems.webp);
 }
 #identity {
   position: absolute;
@@ -2330,7 +2330,7 @@ a {
 }
 .portrait,
 .demonArt.classFace {
-  background-image: var(--faces, url(faces.webp));
+  background-image: var(--faces, url(thumb-faces.webp));
   background-size: 300% 200%;
   background-repeat: no-repeat;
 }
