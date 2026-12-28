@@ -22,6 +22,8 @@ function saveWorld() {
   save();
 }
 function newMap(type, name, map, lv, x = 1152, y = 715) {
+  releaseStick();
+  $("realm").classList.toggle("inMission", !["town", "wild"].includes(type));
   $("realm").classList.toggle("encounter", ["voyage", "deep"].includes(type));
   W.rift = type === "wild" && p.r.zone >= 45 ? wilds[p.r.zone - 45] : null;
   W.riftStats = null;

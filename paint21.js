@@ -19,7 +19,7 @@ function m21Start(i, l) {
   el.innerHTML =
     '<div class="m21Stage"><div class="m21Top"><div><b>' +
     marchCities[i][0] +
-    '</b><span id="m21Summary"></span></div><button onclick="m21Pause()">暫停</button></div><canvas width="1600" height="800" id="m21Play" aria-label="點地面移動，點敵人集火"></canvas><div class="m21Order" id="m21Hint"></div><div class="m21Pad">' +
+    '</b><span id="m21Summary"></span></div><button onclick="m21Pause()">暫停</button></div><div class="m21Window"><canvas width="1600" height="800" id="m21Play" aria-label="點地面移動，點敵人集火"></canvas></div><div class="m21Order" id="m21Hint"></div><div class="m21Pad">' +
     ["Q　烈斬", "E　護陣", "R　齊射", "F　" + m21Arts[i][0]]
       .map(
         (s, k) =>
@@ -415,7 +415,8 @@ function m21Draw(b, g) {
     ellipse(h.x, h.y, 59, 24, "#e3bb6e46", "#ffe992", 3);
   if (b.guard > 0) ellipse(h.x, h.y - 39, 52, 53, "#65fbd931", aqua, 3);
   if (b.focus > 0) ellipse(h.x, h.y, 48, 18, null, gold, 3);
-  if (b.msg > 0) tag(b.message, 500, 61, gold, 24);
+  const mid = followField(g.canvas, h.x, 1000);
+  if (b.msg > 0) tag(b.message, mid, 61, gold, 24);
   let hint = e
     ? e.done
       ? "擊退剩餘伏兵"

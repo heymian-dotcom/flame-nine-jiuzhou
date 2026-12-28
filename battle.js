@@ -25,7 +25,7 @@ let last = 0,
   frame = 0,
   noise;
 function impact(volume, duration, high) {
-  if (!p.sound || !audioCtx) return;
+  if (quietSession || !p.sound || !audioCtx) return;
   const c = audioCtx;
   if (!noise) {
     noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
@@ -1241,6 +1241,7 @@ function effect(e) {
 function draw() {
   const g = game,
     h = g.hero;
+  const mid = followField(canvas, h.x, 1280);
   ctx.clearRect(0, 0, 1280, 720);
   ctx.save();
   if (!p.r.shakeOff)
@@ -1291,12 +1292,12 @@ function draw() {
   if (g.msgT > 0) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, g.msgT * 2);
-    word(g.msg, 640, 147, 44, "#ffdf85", "brush");
+    word(g.msg, mid, 147, upright.matches ? Math.min(38, 340 / g.msg.length) : 44, "#ffdf85", "brush");
     ctx.restore();
   }
-  if (g.prize) word("百人斬 · 橙裝入袋", 157, 113, 22, "#ffc866");
+  if (g.prize) word("百人斬 · 橙裝入袋", upright.matches ? mid : 157, 105, 22, "#ffc866");
   if (g.combo > 2 && g.t - g.lastKill < 2.3) {
-    word(g.combo + " 連斬", 1110, 212, 46, "#ffcd4c", "brush");
+    word(g.combo + " 連斬", upright.matches ? mid : 1110, 212, upright.matches ? 34 : 46, "#ffcd4c", "brush");
   }
   if (g.ended) return;
   const f = g.cart || g.boss || g.siege?.gate;
@@ -1406,11 +1407,10 @@ canvas.onpointerdown = (e) => {
   if (!g || g.paused || g.ended) return;
   let r = canvas.getBoundingClientRect(),
     a = (e.clientX - r.left) / r.width,
-    b = (e.clientY - r.top) / r.height,
-    portrait = matchMedia("(orientation:portrait)").matches;
+    b = (e.clientY - r.top) / r.height;
   let to = {
-      x: clamp((portrait ? b : a) * 1280, 36, 1244),
-      y: clamp((portrait ? 1 - a : b) * 720, 148, 593),
+      x: clamp(a * 1280, 36, 1244),
+      y: clamp(b * 720, 148, 593),
     },
     u = nearest(
       { ...to, y: to.y + 25 },

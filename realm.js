@@ -481,10 +481,12 @@ function drawFX(e) {
 function drawWorld() {
   const h = W.hero,
     r = p.r,
-    portrait = innerHeight > innerWidth;
-  const width = portrait ? innerHeight : innerWidth,
-    height = portrait ? innerWidth : innerHeight,
-    ratio = Math.min(window.devicePixelRatio || 1, p.r.ecoMode ? 1 : 1.6);
+    portrait = upright.matches;
+  // Fixed-board games have their own canvas aspect. Use its real displayed
+  // size, including browser bars, safe areas and any portrait controls.
+  const width = Math.max(1, land.clientWidth),
+    height = Math.max(1, land.clientHeight),
+    ratio = Math.min(window.devicePixelRatio || 1, p.r.ecoMode ? 1 : portrait ? 2 : 1.6);
   if (
     land.width !== Math.round(width * ratio) ||
     land.height !== Math.round(height * ratio)
@@ -497,7 +499,9 @@ function drawWorld() {
   if (W.boat) return paintBoat();
   if (W.type === "cup") return paintCup();
   const arena = W.hall || W.citadel || W.out || W.lab;
-  const scale = arena
+  const scale = portrait
+    ? Math.max(height / 1296, width / (arena ? 1120 : 855))
+    : arena
     ? Math.max(
         width / 2210,
         height / 1240,
@@ -520,8 +524,9 @@ function drawWorld() {
       : W.voyage
         ? 676 + (h.y - 676) * 0.52
         : h.y;
-  const x = clamp(focusX - vw / 2, 0, 2304 - vw),
-    y = clamp(focusY - vh * 0.54, 0, 1296 - vh);
+  // A narrow viewport must track the hero all the way to either map edge.
+  const x = clamp((portrait ? h.x : focusX) - vw / 2, 0, 2304 - vw),
+    y = clamp(portrait ? h.y - vh * 0.57 : focusY - vh * 0.54, 0, 1296 - vh);
   W.cam = { x, y, vw, vh };
   beginCaptions(scale);
   c.setTransform(land.width / vw, 0, 0, land.height / vh, 0, 0);
@@ -636,7 +641,6 @@ function worldPoint(e) {
   let b = land.getBoundingClientRect(),
     x = (e.clientX - b.left) / b.width,
     y = (e.clientY - b.top) / b.height;
-  if (innerHeight > innerWidth) [x, y] = [y, 1 - x];
   return { x, y };
 }
 function command(to, map = false) {
@@ -694,6 +698,7 @@ function command(to, map = false) {
 }
 land.onpointermove = (e) => {
   if (e.buttons && W.flight) skyTouch(e);
+  else moveStick(e);
 };
 land.onpointerdown = (e) => {
   if (W.watch) return watchTouch(e);
@@ -701,6 +706,7 @@ land.onpointerdown = (e) => {
     land.setPointerCapture?.(e.pointerId);
     return skyTouch(e);
   }
+  startStick(e);
   let { x, y } = worldPoint(e),
     m = W.cam;
   if (m) {
@@ -1467,7 +1473,7 @@ $("dock").innerHTML = toolbar([
   ["更多", 13, "more"],
 ]);
 function autoHunt() {
-  if (aidActive()) return aidPanel();
+  if (aidActive()) return upright.matches ? aidFinish() : aidPanel();
   if (W.training) return trainingPanel();
   if (W.type === "town") {
     trainingPanel();
@@ -1755,11 +1761,14 @@ function updateWorldUI(force = false) {
   setWorld("leapNow", W.stepLeft > 0 ? W.stepLeft.toFixed(1) : "輕功");
   for (let i = 0; i < 4; i++)
     setWorld("wait" + i, W.cool[i] > 0 ? "" + Math.ceil(W.cool[i]) : "");
+  $("realm").classList.toggle("assisted", aidActive());
   $("realm").classList.toggle("huntActive", !!W.training?.patrol);
   $("hunt").className = r.afk ? "hunting" : "";
   setWorld(
     "hunt",
-    W.training
+    aidActive() && upright.matches
+      ? "我接手"
+      : W.training
       ? (W.training.patrol ? "巡獵中 · " : "練功中 · ") +
           Math.floor(W.training.t / 60) +
           " 分"
@@ -1772,7 +1781,9 @@ function updateWorldUI(force = false) {
   if (W.training)
     setWorld(
       "feed",
-      (W.training.patrol
+      (aidActive() && upright.matches
+        ? "<b>託管 · "
+        : W.training.patrol
         ? "<b>巡獵 " + ((r.huntRuns % 6) + 1) + "/6 · "
         : "<b>連續練功 · ") +
         W.name +
@@ -1782,6 +1793,7 @@ function updateWorldUI(force = false) {
         p.lv +
         "</b><div>擊殺 " +
         num(W.training.kills) +
+        (aidActive() && upright.matches ? "　拾裝 " + W.training.picked : "") +
         "　橙裝 " +
         W.training.gear[0] +
         "　赤裝 " +

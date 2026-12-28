@@ -162,8 +162,10 @@ function icon(i) {
     '%"></i>'
   );
 }
+// A phone opened upright starts silently. Don't change saved sound preferences.
+let quietSession = matchMedia("(orientation: portrait)").matches;
 function tone(f = 410, end = 220, t = 0.1, v = 0.04, type = "sine") {
-  if (!p.sound) return;
+  if (quietSession || !p.sound) return;
   try {
     audioCtx ??= new AudioContext();
     let c = audioCtx,
@@ -702,6 +704,7 @@ function panel(type) {
     modal(
       type,
       "遊戲設定",
+      row("本次遊戲靜音", btn(quietSession ? "解除靜音" : "全部靜音", "toggleQuiet()")) +
       row(
         "背景音樂",
         btn(["已關閉", "細聲", "中聲", "大聲"][p.r?.music || 0], "setMusic()"),

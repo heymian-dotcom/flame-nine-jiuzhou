@@ -17,8 +17,8 @@ let b,
   scene = "lobby",
   rate = 1,
   audioOn = false,
-  angle = false,
-  ratio = 1,
+  fullMap = false,
+  camera = null,
   seed = 48731,
   last = 0,
   accum = 0,
@@ -41,21 +41,48 @@ const ready = Promise.all(
       await i.decode();
     }),
 );
+// Wide mode scales the whole desktop. In portrait the HUD stays upright
+// and only the battle plane moves. Its DOM rect also maps all taps and drags.
+const vertical = matchMedia("(orientation: portrait)");
 function scaleView() {
-  angle = innerHeight > innerWidth;
-  ratio = Math.min(
-    (angle ? innerHeight : innerWidth) / 1672,
-    (angle ? innerWidth : innerHeight) / 941,
-  );
-  $("app").style.transform =
-    "translate(-50%,-50%) rotate(" +
-    (angle ? 90 : 0) +
-    "deg) scale(" +
-    ratio +
-    ")";
+  const scale = Math.min(innerWidth / 1672, innerHeight / 941);
+  $("app").style.transform = vertical.matches ? "none" :
+    "translate(-50%,-50%) scale(" + scale + ")";
+  const view = $("warView");
+  camera = null;
+  canvas.style.transform = "";
+  if (vertical.matches) {
+    const w = view.clientWidth, h = view.clientHeight;
+    const zoom = fullMap ? Math.min(w / 1672, h / 941) :
+      Math.max(w / 1672, h / 925);
+    const half = 941 * zoom / 2;
+    const roomy = fullMap && h / 2 - half >= Math.max(97, w * .27);
+    camera = { w, h, zoom, roomy };
+    view.classList.toggle("roomy", roomy);
+    view.style.setProperty("--half-map", half + "px");
+    followCaptain();
+  }
+  $("vantage").textContent = fullMap ? "跟身" : "全圖";
+  $("vantage").setAttribute("aria-pressed", String(fullMap));
+}
+function followCaptain() {
+  if (!camera) return;
+  const {w, h, zoom} = camera;
+  const middle = (w - 1672 * zoom) / 2;
+  const x = fullMap || !b ? middle :
+    clamp(w * .5 - (b.hero.x + (b.side ? -78 : 78)) * zoom, 2 * middle, 0);
+  const y = (h - 941 * zoom) / 2;
+  canvas.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + zoom + ")";
+}
+function changeView() {
+  fullMap = !fullMap;
+  scaleView();
+  if (b) info();
 }
 scaleView();
 addEventListener("resize", scaleView);
+vertical.addEventListener("change", scaleView);
+new ResizeObserver(scaleView).observe($("warView"));
 function image(name, i, x, y, w, mirror = false, flash = false) {
   const key = name + " " + i + " " + w + " " + mirror;
   if (!sprites.has(key)) {
@@ -256,6 +283,7 @@ function fortName(l) {
   );
 }
 function draw() {
+  followCaptain();
   let t = b.t,
     h = b.hero;
   c.drawImage(assets.moat, 0, 0, 1672, 941);
@@ -392,8 +420,22 @@ function info() {
   const h = b.hero,
     s = b.side,
     t = b.t;
-  let alive = [0, 0];
-  for (let u of b.units) if (!u.dead) alive[u.s]++;
+  const alive = [0, 0];
+  const counts = camera?.roomy ? [[0, 0], [0, 0], [0, 0]] : null;
+  for (const u of b.units) {
+    if (u.dead) continue;
+    alive[u.s]++;
+    if (counts) counts[laneAt(u.y)][u.s]++;
+  }
+  if (counts) {
+    counts.forEach(([red, blue], lane) => {
+      const row = $("fronts").children[lane];
+      row.firstElementChild.textContent = red;
+      row.lastElementChild.textContent = blue;
+      const pct = red + blue ? 100 * red / (red + blue) : 50;
+      row.style.setProperty("--balance", pct + "%");
+    });
+  }
   $("hp").style.width = percent(h.hp / h.max) + "%";
   $("family").textContent = nation[s] + "國 · " + h.clan.name + "堂主";
   $("reinforce").textContent =
@@ -425,8 +467,16 @@ function info() {
   $("march").textContent = b.manual
     ? "自由走位　·　撳路線歸隊"
     : "全堂軍令　·　" + task(b, b.chosen);
-  for (const [l, el] of [...document.querySelectorAll(".route")].entries())
+  for (const [l, el] of [...document.querySelectorAll(".route")].entries()) {
     el.classList.toggle("on", l === b.chosen);
+    if (!vertical.matches) continue;
+    const stronghold = b.fort[l];
+    el.dataset.flag = l !== 1 || b.phase >= 2
+      ? (stronghold.hold === s ? "我方" : "敵方") +
+        (stronghold.c?.[1 - stronghold.hold] ? "爭奪" : "佔領")
+      : (b.phase ? "守將 " + percent(b.guard.hp / b.guard.max) : "城門 " + percent(b.gate.hp / b.gate.max)) + "%";
+    el.classList.toggle("friendly", stronghold.hold === s && (l !== 1 || b.phase === 2));
+  }
   for (const [k, el] of [...document.querySelectorAll(".spell")].entries()) {
     el.disabled = h.dead > 0 || b.cd[k] > 0;
     el.lastElementChild.textContent =
@@ -457,7 +507,8 @@ function info() {
       Math.ceil(b.call.until - t) +
       "s</b><small>傳往" +
       task(b, b.call.lane) +
-      " · 空格</small>";
+      (vertical.matches ? "</small>" : " · 空格</small>");
+  $("decree").textContent = vertical.matches ? "國王令" : "國王令　G";
   $("decree").hidden = !brief.king || b.ordered;
   const aid = $("aid"),
     a = b.support,
@@ -484,7 +535,7 @@ function info() {
     aid.innerHTML =
       "<b>" +
       names[b.chosen] +
-      "求援　F</b><small>調" +
+      (vertical.matches ? "求援</b><small>調" : "求援　F</b><small>調") +
       names[friend.route] +
       " " +
       friend.name +
@@ -679,7 +730,7 @@ function tap(e) {
   let box = canvas.getBoundingClientRect(),
     nx = (e.clientX - box.left) / box.width,
     ny = (e.clientY - box.top) / box.height;
-  let q = ground((angle ? ny : nx) * 1672, (angle ? 1 - nx : ny) * 941);
+  let q = ground(clamp(nx,0,1) * 1672, clamp(ny,0,1) * 941);
   if (b.auto) drive();
   manualTarget(b, q);
 }

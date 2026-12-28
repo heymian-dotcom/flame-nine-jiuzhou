@@ -1,6 +1,6 @@
 "use strict";
 // Fixed world coordinates keep projectile, touch and keyboard movement equal
-// across landscape, portrait-rotated screens and high-density displays.
+// across landscape, portrait screens and high-density displays.
 function skyStart(auto = false) {
   const r = p.r,
     i = r.airMap,

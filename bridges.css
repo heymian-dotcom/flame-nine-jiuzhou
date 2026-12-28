@@ -584,3 +584,201 @@ nav button {
 #app {
   overflow: hidden;
 }
+
+#warView { position: absolute; inset: 0; overflow: hidden }
+#warView canvas { transform-origin: top left }
+#vantage, .phoneTip { display: none }
+@media (orientation: portrait) {
+  body { touch-action: auto; font-size: clamp(12px,3.4vw,19px); line-height: 1.35 }
+  #app {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    --top: clamp(112px,30vw,150px);
+    --foot: clamp(200px,53vw,268px);
+    --space: clamp(6px,2.4vw,18px);
+    background: #1c110b;
+  }
+  #warView {
+    inset: var(--top) 0 var(--foot);
+    background: linear-gradient(#170f0adb,#140d09cf),var(--moat) center/cover;
+  }
+  #hud { touch-action: none }
+  header {
+    align-items: flex-start;
+    padding: 6px var(--space);
+    height: var(--top);
+    background: linear-gradient(#351f14,#1c100b);
+  }
+  .self { gap: .55em; flex: 1; min-width: 0; height: 3.85em }
+  #face { height: 3em; width: 3em; flex-shrink: 0; border-width: 1px }
+  .self > div { min-width: 0; flex: 1 }
+  .self b, .self small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .self b { font-size: 1em; letter-spacing: 0 }
+  .self small { font-size: .88em }
+  .track { width: 95%; margin: 3px 0; height: 7px }
+  nav { gap: 3px; align-self: flex-start; width: 48%; padding-top: 3px }
+  nav button { padding: 0; min-height: 42px; font-size: .94em; flex: 1; border-radius: 3px }
+  nav button:last-child { flex-grow: 1.25 }
+  .headline { inset: auto 0 4px; width: 100%; transform: none }
+  .count { gap: 0; justify-content: space-evenly }
+  .count span { width: 37%; font-size: 1.08em; letter-spacing: .03em; line-height: 1.65 }
+  #clock { font-size: 1.74em; min-width: 3.6em }
+  #objective { font-size: 1em; color: #ffe7ab }
+  #news { top: calc(var(--top) + 6px); width: 80%; font-size: 1.32em }
+  #news span { padding: .2em .5em }
+  #vantage {
+    position: absolute;
+    display: block;
+    width: 4.5em;
+    height: 3em;
+    top: calc(var(--top) + 6px);
+    right: var(--space);
+    background: #1c130ceb;
+    border: 1px solid #e7bb79;
+    border-radius: 3px;
+    color: #ffe5b6;
+  }
+  #vantage[aria-pressed=true] { background: #73471b }
+  #rally, #decree {
+    top: auto;
+    bottom: calc(var(--foot) + 6px);
+    left: var(--space);
+    width: auto;
+    padding: .4em .72em;
+    font-size: 1em;
+    border-width: 1px;
+  }
+  #rally b { font-size: 1.12em }
+  #rally small { font-size: .93em }
+  #decree { left: auto; right: var(--space); letter-spacing: 1px; height: 42px }
+  footer {
+    height: var(--foot);
+    padding: 0 var(--space) 6px;
+    display: grid;
+    gap: 0;
+    grid-template-rows: 22% 45% 33%;
+    background: linear-gradient(#20150e,#321b0f 53%,#20130b);
+    grid-template-columns: 100%;
+  }
+  #channel {
+    width: 100%;
+    font-size: .93em;
+    line-height: 1.46;
+    border-right: 0;
+    padding: 0;
+    min-height: 0;
+    height: 100%;
+  }
+  #channel div:nth-child(n+3) { display: none }
+  .orders { display: grid; gap: 4px }
+  .groupName { font-size: .92em; margin: 0; letter-spacing: 1px; color: #fed886 }
+  .orders > div:nth-child(2) { gap: .48em }
+  .route { padding: .28em .1em; width: auto; flex: 1; border-radius: 3px; gap: 1px; line-height: 1.2 }
+  .route b { font-size: 1.24em; letter-spacing: .1em }
+  .route small, .route:after { font-size: .9em }
+  .route:after { content: attr(data-flag); color: #ffc9b5 }
+  .route.friendly:after { color: #8ff0ce }
+  #aid {
+    z-index: 1;
+    left: var(--space);
+    bottom: 10px;
+    width: 33%;
+    height: calc(var(--foot) * .26);
+    border-width: 1px;
+    padding: 0 .1em;
+    border-radius: 3px;
+  }
+  #aid small { font-size: .84em; line-height: 1.25 }
+  #aid b { font-size: 1em }
+  .actions { margin: 3px 0 0 35%; border: none; padding: 0; gap: 0 }
+  .spell { flex: 1; width: auto; gap: 2px }
+  .spell i { width: 3.15em; height: 3.15em }
+  .spell b { font-size: 1em }
+  .spell:not(:disabled) small { display: none }
+  .spell:disabled small { width: 100%; top: .5em; font-size: 1.52em; padding: 0 }
+  #fall { top: 46%; width: 80%; padding: 1.2em .5em }
+  #fall b { font-size: 1.66em }
+  #fall small { font-size: 1em }
+  .phoneTip { display: inline }
+  .wideTip { display: none }
+  .shade { touch-action: pan-y; padding: 1.6vw }
+  .paper, .paper.report {
+    width: min(96vw,630px);
+    max-height: 96dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 12px 4vw 0;
+    font-size: max(14px,1em);
+  }
+  h2 { font-size: 2em }
+  .sideBy { grid-template-columns: 1fr; font-size: 1em; gap: 0 }
+  .sideBy p { margin: .4em 0 }
+  h3 { font-size: 1.28em; margin: 5px 0 }
+  #diary { height: 20dvh }
+  #diary small { font-size: .89em }
+  .choices {
+    position: sticky;
+    bottom: 0;
+    margin-top: .6em;
+    gap: .3em;
+    padding: .7em 0;
+    background: #20160f;
+  }
+  .choices button { font-size: 1em; flex: 1; min-height: 44px; padding: .48em .12em }
+  .kicker { font-size: 1em; letter-spacing: .16em }
+  .report h2 { font-size: 3em; margin-top: .14em }
+  .report p, #chronicle, #payout { font-size: 1em; margin: .5em auto; width: 100% }
+  #results { display: grid; grid-template-columns: repeat(3,1fr); gap: .6em; padding: .74em 0 }
+  #results div { font-size: 1em }
+  #results b { font-size: 1.42em }
+}
+@media (orientation: portrait) and (max-height: 695px) {
+  #app { --foot: 174px; --top: 104px; font-size: 12px }
+  footer { grid-template-rows: 18% 47% 35% }
+  #channel div:nth-child(n+2) { display: none }
+  .spell i { height: 36px; width: 36px }
+  #vantage { height: 36px }
+}
+/* Only use the spare space around the overview when the screen is tall enough. */
+#fronts, #warTip { display: none }
+@media (orientation: portrait) {
+  #warView.roomy #fronts {
+    position: absolute;
+    bottom: calc(50% + var(--half-map) + 10px);
+    left: var(--space);
+    right: var(--space);
+    display: flex;
+    justify-content: space-between;
+    gap: .45em;
+    pointer-events: none;
+  }
+  #fronts span {
+    flex: 1;
+    font-size: 1.02em;
+    line-height: 2.26;
+    text-align: center;
+    color: #ffdda0;
+    background: #21130be8;
+    border: 1px solid #92613f;
+    border-bottom: 0;
+  }
+  #fronts b { color: #ff9980; margin-right: .55em }
+  #fronts strong { color: #98d6ff; margin-left: .55em }
+  #fronts span::after {
+    content: "";
+    display: block;
+    height: 4px;
+    background: linear-gradient(90deg,#e9532e var(--balance),#3587cd var(--balance));
+  }
+  #warView.roomy #warTip {
+    position: absolute;
+    top: calc(50% + var(--half-map) + 12px);
+    width: 100%;
+    text-align: center;
+    display: block;
+    color: #ffe3b0;
+    text-shadow: 0 1px 4px #000;
+    pointer-events: none;
+  }
+}

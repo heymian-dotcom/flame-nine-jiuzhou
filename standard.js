@@ -712,7 +712,7 @@ function enterBridge(side, counter = false) {
     btn("返回國戰", "exitBridge()");
   document.body.append(loading);
   if (window.inlineThree) frame.srcdoc = window.inlineThree;
-  else frame.src = "three.html?v=7.0";
+  else frame.src = "three.html?v=7.1";
   document.body.append(frame);
   q.timer = setTimeout(() => {
     if (bridgeSession === q && !q.started)
@@ -753,7 +753,7 @@ function enlist7(source, begin = false) {
     old: r.bVeterans[home],
     counter: q.counter,
     portrait: r.chosenFace % 6,
-    music: r.music,
+    music: quietSession ? 0 : r.music,
     art: Object.fromEntries(
       [
         "moat",
@@ -953,6 +953,7 @@ function preSevenLink() {
   return "";
 }
 function fieldSound7(muted, manual = false) {
+  if (manual && !muted && quietSession) toggleQuiet(false);
   if (manual && !muted && !p.r.music) {
     p.r.music = 1;
     save();

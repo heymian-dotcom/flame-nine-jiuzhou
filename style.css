@@ -1051,17 +1051,6 @@ input {
     font-size: 2.95vw;
   }
 }
-@media (orientation: portrait) {
-  #war {
-    right: auto;
-    bottom: auto;
-    width: 100dvh;
-    height: 100vw;
-    transform-origin: 0 0;
-    transform: translateX(100vw) rotate(90deg);
-    --w: min(1vh, 1.778vw);
-  }
-}
 #place {
   width: 100%;
   gap: 0.5em;
@@ -1682,13 +1671,6 @@ a {
   padding: 0.65em 1em;
 }
 @media (orientation: portrait) {
-  #realm {
-    width: 100dvh;
-    height: 100vw;
-    transform-origin: 0 0;
-    transform: translateX(100vw) rotate(90deg);
-    font-size: min(1.18vh, 2.1vw);
-  }
   #campActions {
     top: 10vh;
     bottom: auto;
@@ -1746,11 +1728,6 @@ a {
   }
   #lootHint {
     bottom: 33%;
-  }
-}
-@media (orientation: portrait) {
-  #realm {
-    font-size: min(1.46dvh, 2.75vw);
   }
 }
 @media (max-width: 550px) {
@@ -6670,6 +6647,7 @@ article:has([data-type^="m21"]) {
   border-radius: 3px;
   padding: 0.21em 0.95em;
 }
+.m21Window { display: contents }
 #m21Play {
   display: block;
   width: 100%;
@@ -6816,9 +6794,21 @@ article:has([data-type^="m21"]) {
     color: #fdd892;
     padding: 0.62em;
   }
-  #m21Play {
-    height: min(77vw, 48dvh);
+  #m21Field { height: 100dvh; padding-block: var(--pt) var(--pb) }
+  .m21Stage { max-height: calc(100dvh - var(--pt) - var(--pb)); font-size: clamp(12px,3.5vw,17px) }
+  .m21Top button { min-height: 42px; flex-shrink: 0 }
+  .m21Window {
+    display: block;
+    width: 100%;
+    height: min(100vw, 100dvh - var(--pt) - var(--pb) - 218px);
+    overflow: hidden;
   }
+  #m21Play {
+    width: auto;
+    height: 100%;
+    transform: translate3d(var(--slide,0),0,0);
+  }
+  .m21Pad button { min-height: 52px }
 }
 .m21Pad button:last-child {
   background: linear-gradient(#4c4421, #382708);
@@ -6976,3 +6966,546 @@ article:has(#content:is([data-type="glory7"],[data-type="standard"])){width:min(
 
 
 .horseClip{clip-path:inset(0 4% 0 0)}
+
+/* Upright play. Body sections share controls and saves with the wide layout. */
+.handset { display: none }
+#stick {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  width: 84px;
+  height: 84px;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1c110775;
+  border: 2px solid #ffda91bf;
+  box-shadow: inset 0 0 13px #301700, 0 0 0 4px #26130640;
+}
+#stick i {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: radial-gradient(#ffe2a4ab, #dc903580);
+  border: 1px solid #ffedbd;
+}
+.journeyList {
+  background: #1b100c91;
+  border: 1px solid #a37b4c;
+}
+.journeyList button {
+  padding: .6em .8em;
+  min-height: 43px;
+}
+.journeyList > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  border-top: 1px solid #71492c;
+  color: #ffe09c;
+}
+.journeyList span { color: #ffe8cd }
+.journeyList .enlist { background: #84321b }
+#content[data-type=pocket] .grid button { padding-inline: .16em; min-width: 0 }
+@media (orientation: portrait) {
+  :root {
+    --pt: env(safe-area-inset-top, 0px);
+    --pb: env(safe-area-inset-bottom, 0px);
+  }
+  #realm, #war, #home, #overlay {
+    inset: 0 0 auto;
+    height: 100dvh;
+  }
+  #home { top: var(--pt); height: calc(100dvh - var(--pt) - var(--pb)) }
+  #home #campActions { top: 10% }
+  #toast { top: calc(var(--pt) + 6px); font-size: 14px }
+  #overlay { padding-block: var(--pt) var(--pb) }
+  #overlay article { max-height: none }
+  #overlay #content {
+    max-height: calc(97dvh - var(--pt) - var(--pb) - 14px);
+  }
+  #overlay input, #overlay select { font-size: 16px }
+  #content .scroll { overscroll-behavior: contain; touch-action: pan-y }
+  .actions { flex-wrap: wrap; padding-block: .65em }
+  .actions button { min-width: 0; padding-inline: .65em; min-height: 41px }
+  .close { min-width: 42px; min-height: 42px; z-index: 1 }
+  #realm {
+    --head: clamp(81px, 22vw, 99px);
+    --eventsH: clamp(50px, 14vw, 68px);
+    --deck: clamp(54px, 14.5vw, 72px);
+    --bar: calc(var(--deck) + 16px + var(--pb));
+    --buttonH: clamp(40px, 10.5vw, 46px);
+    --combat: calc(2 * var(--buttonH) + 12px);
+    --topbar: calc(var(--pt) + var(--head));
+    --questY: calc(var(--topbar) + var(--eventsH) + 6px);
+    --above: calc(var(--bar) + var(--combat));
+    --edge: clamp(7px, 2.5vw, 22px);
+    font-size: clamp(12px, 3.35vw, 16px);
+    font-weight: 700;
+    background: #170f0b;
+  }
+  #realm #land {
+    top: calc(var(--topbar) + var(--eventsH) - 8px);
+    height: calc(100% - var(--topbar) - var(--eventsH) - var(--bar) - var(--combat) + 32px);
+    touch-action: none;
+  }
+  .glaze {
+    background: linear-gradient(to bottom,#100a0733,transparent 34%,transparent 62%,#170d0840 calc(100% - var(--above) - 12px),#191008 calc(100% - var(--above) + 24px));
+  }
+  #identity {
+    left: var(--edge);
+    top: calc(var(--pt) + 6px);
+    width: calc(100% - var(--head) - 64px - 2 * var(--edge));
+    height: calc(var(--head) - 30px);
+  }
+  #identity .portrait { width: calc(var(--head) - 36px); flex: none; border-width: 2px }
+  #identity .portrait small { font-size: .88em; line-height: 1.4; bottom: -14% }
+  #identity .plate {
+    line-height: 1.19;
+    padding: 1px .5em 1px 1em;
+    margin-left: -.3em;
+    min-width: 0;
+    flex: 1;
+    border: none;
+    background: none;
+    clip-path: none;
+  }
+  #identity .plate > div:first-child,
+  #region, #tracking b, #tracking span, #feed > * {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #identity .plate b { letter-spacing: .04em; font-size: 1.12em }
+  #identity .plate small { font-size: .92em; letter-spacing: .02em }
+  #identity .blood { margin: 3px 0; height: 1.14em }
+  #identity .blood span { font-size: .9em }
+  #wallet {
+    top: calc(var(--topbar) - 24px);
+    height: 24px;
+    left: var(--edge);
+    padding: 0 0 0 .2em;
+    font-size: .99em;
+    background: transparent;
+    width: calc(100% - var(--head) - 64px - 2 * var(--edge));
+    white-space: nowrap;
+  }
+  #wallet .icon { width: 1.56em; height: 1.56em }
+  #quickSettings, #pocketSound {
+    position: absolute;
+    right: calc(var(--head) + var(--edge) + 4px);
+    top: calc(var(--pt) + 2px);
+    border: none;
+    border-radius: 0;
+    color: var(--gold);
+    width: 42px;
+    height: calc(var(--head) / 2 - 2px);
+    background: none;
+    display: grid;
+    place-items: center;
+  }
+  #pocketSound { top: calc(var(--pt) + var(--head) / 2) }
+  #pocketSound[aria-pressed=true] .loud, #pocketSound[aria-pressed=false] .quiet { display: none }
+  #quickSettings svg, #pocketSound svg { width: 22px; height: 22px }
+  #radar {
+    top: calc(var(--pt) + 6px);
+    right: calc(var(--edge) + 4px);
+    width: calc(var(--head) - 19px);
+    height: calc(var(--head) - 19px);
+    border-width: 2px;
+  }
+  #region {
+    font-size: .9em;
+    line-height: 1.3;
+    left: -21%;
+    width: 142%;
+    padding: 2px 4px;
+    bottom: -9px;
+  }
+  #events, #dock {
+    left: 0;
+    width: 100%;
+    transform: none;
+    justify-content: space-around;
+    gap: 0;
+    align-items: center;
+    padding-inline: 1%;
+    background: linear-gradient(#38261ae8, #1d120deb 70%, #170e09ee);
+    border-block: 1px solid #986535;
+    box-shadow: 0 1px 7px #0e070766;
+  }
+  #events { top: var(--topbar); height: var(--eventsH) }
+  #dock { bottom: calc(16px + var(--pb)); height: var(--deck) }
+  #events button, #dock button {
+    width: 16.5%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    filter: none;
+    gap: 0;
+  }
+  #events button:before, #dock button:before { width: 2.08em; height: 2.08em; top: calc(50% - 1.52em) }
+  #events i, #dock i { width: 2.58em; height: 2.58em; flex-shrink: 0; z-index: 0 }
+  #events span, #dock span { padding: 0 .2em; line-height: 1.32; font-size: 1em; margin-top: -.15em }
+  #events button.dot:after, #dock button.dot:after { right: 14%; top: 5px }
+  #tracking, #pocketTasks, #newRoads #marchPair #marchOpen {
+    top: var(--questY);
+    position: absolute;
+    height: 3.55em;
+    background: linear-gradient(110deg,#221108e6,#20130ac9);
+    border: 1px solid #dcb879ac;
+    box-shadow: 0 1px 6px #12070355;
+    border-radius: 3px;
+  }
+  #tracking {
+    width: calc(60% - var(--edge) - 5px);
+    left: var(--edge);
+    line-height: 1.4;
+    border-left: 3px solid #eca949;
+  }
+  #tracking .trackTitle, #tracking > button:not(:first-of-type, .enlist) { display: none }
+  #tracking > button:first-of-type { padding: 0 .55em; height: 100%; border: none }
+  #tracking span { padding: 0; font-size: .94em }
+  #tracking button.enlist {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: -3px;
+    width: max-content;
+    padding: 0 .8em;
+    min-height: 36px;
+    background: linear-gradient(120deg,#873119f2,#62220ae0);
+    border: 1px solid #ebae5e;
+    border-radius: 3px;
+    font-size: 1em;
+    z-index: 1;
+  }
+  #pocketTasks {
+    left: 60%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55em;
+    width: calc(18% - 3px);
+    color: #ffe09f;
+  }
+  #pocketTasks i { width: .48em; height: .48em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg) }
+  #newRoads, #marchPair { display: contents }
+  #newRoads > button { display: none }
+  #newRoads #marchPair #marchOpen {
+    right: var(--edge);
+    width: calc(22% - var(--edge) - 1px);
+    background: linear-gradient(115deg,#752618f2,#542213e6);
+    border-color: #d49a57;
+  }
+  #realm.inMission #tracking { width: calc(78% - var(--edge) - 5px) }
+  #realm.inMission #pocketTasks { left: 78%; width: calc(22% - var(--edge)) }
+  #realm.inMission #events,
+  #realm.inLab :is(#pocketTasks,#pocketSound) { display: none }
+  #realm.inMission { --eventsH: 0px }
+  #realm:not(.inLab).inMission #land { top: var(--topbar); height: calc(100% - var(--topbar) - var(--above) + 24px) }
+  #hotbar {
+    left: var(--edge);
+    right: var(--edge);
+    bottom: var(--bar);
+    height: var(--combat);
+    display: grid;
+    grid-template-columns: 29% repeat(4,1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 4px 1%;
+    align-items: center;
+    justify-items: center;
+    padding: 4px 0;
+    background: linear-gradient(90deg, #19100a00,#57331d4d,#19100a00);
+    pointer-events: none;
+  }
+  #hotbar button { pointer-events: auto }
+  #realm #hotbar .skill {
+    grid-row: 1 / span 2;
+    width: min(96%, 4.3em);
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0 0 .6em;
+    min-width: 0;
+  }
+  #hotbar .skill span { white-space: nowrap; bottom: -.73em; font-size: .94em; text-shadow: 0 1px 2px black, 0 0 4px black }
+  #hotbar .skill small, #skills .skill small, #cupSpells .skill small { display: none }
+  #realm #hotbar #hunt, #newRoads #marchPair #aidOpen {
+    width: 100%;
+    height: var(--buttonH);
+    padding: 0 2px;
+    line-height: 1.2;
+    font-size: 1em;
+    border-radius: 3px;
+    letter-spacing: 0;
+  }
+  #realm #hotbar #hunt {
+    position: static;
+    grid-area: 1 / 1;
+  }
+  #realm.inMission #hotbar #hunt { grid-row: 1 / span 2; min-height: 48px }
+  #newRoads #marchPair #aidOpen {
+    position: absolute;
+    bottom: calc(var(--bar) + 4px);
+    left: var(--edge);
+    width: calc((100% - 2 * var(--edge)) * .29);
+    z-index: 1;
+    flex-direction: row;
+    gap: .34em;
+  }
+  #newRoads #marchPair #aidOpen small { font-size: .94em }
+  #worldXP { bottom: var(--pb); height: 16px }
+  #worldXP span { font-size: 11px; line-height: 15px }
+  #leapNow, #echoSwitch {
+    right: 0;
+    left: auto;
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+  #echoSwitch { right: 5em }
+  #echoSwitch button, #realm #leapNow {
+    min-width: 4.6em;
+    min-height: 40px;
+    padding: 0 .4em;
+  }
+  #feed {
+    bottom: calc(var(--above) + 4px);
+    left: 0;
+    padding: .26em .8em;
+    width: 78%;
+    font-size: .91em;
+    line-height: 1.55;
+    overflow: hidden;
+    background: linear-gradient(90deg,#140b06e0,#1d130bb8 73%,transparent);
+  }
+  #feed:not(:has(b)) > div:nth-last-child(n+3), #feed b ~ div:last-child:not(:first-of-type) { display: none }
+  #realm:has(#echoSwitch:not(:empty)) #feed { width: 60% }
+  #lootHint {
+    right: var(--edge);
+    bottom: calc(var(--above) + 53px);
+    border: 1px solid #ccad70;
+    min-height: 39px;
+    background: #142113eb;
+    font-size: 1em;
+    padding: 0 9px 0 0;
+  }
+  #booster {
+    left: var(--edge);
+    right: auto;
+    bottom: calc(var(--above) + 54px);
+    max-width: 47%;
+    line-height: 1.29;
+    min-height: 38px;
+  }
+  #rareLoot { top: auto; bottom: calc(var(--above) + 97px); font-size: .92em }
+  #objective, #realm.inLab #objective {
+    top: calc(var(--questY) + 3.95em);
+    width: min(65%, 24em);
+    background: linear-gradient(90deg,transparent,#211407b0,transparent);
+  }
+  #objective:empty { display: none }
+  #announcement, #realm.huntActive #announcement,
+  #realm:has(#counter:not([hidden])) #announcement {
+    font-size: 1.55em;
+    line-height: 1.3;
+    top: calc(var(--questY) + 3.2em);
+    left: 6%;
+    width: 88%;
+  }
+  #realm:has(#objective:not(:empty)) #announcement { top: calc(var(--questY) + 4.75em) }
+  #realm:has(#counter:not([hidden])) #feed { display: none }
+  #realm:has(#counter:not([hidden])) #leapNow { bottom: calc(100% + 5px) }
+  #realm #counter, #realm.inLab #counter {
+    bottom: calc(var(--above) + 3px);
+    top: auto;
+    left: var(--edge);
+    width: calc(100% - var(--edge) * 2);
+    padding: .32em;
+    line-height: 1.3;
+  }
+  #realm:has(#leapNow:not([hidden])) #counter { width: calc(100% - var(--edge) * 2 - 5em) }
+  #realm #counter button { min-height: 38px; padding: .36em .1em }
+  .counterChoices small { display: none }
+  #realm.inLab { --bar: calc(16px + var(--pb)) }
+  #realm.inLab #identity { width: 50% }
+  #realm.inLab #radar { right: 3% }
+  #realm.inLab #announcement { top: var(--topbar); font-size: 1.4em }
+  #realm.inLab #hotbar #hunt { min-height: 50px }
+  #realm.inLab #objective { transform: none; width: 46%; left: 27%; top: calc(var(--topbar) - 5px) }
+  #realm.inLab:has(#objective:not(:empty)) #announcement { top: calc(var(--topbar) + 2.1em) }
+  #realm.onStreet #hotbar .skill { display: none }
+  #realm.onStreet #hotbar { display:flex; align-items:center; justify-content: center }
+  #realm.onStreet #hotbar #hunt { width: 46% }
+}
+/* Keep phone cutouts outside the national war iframe. */
+@media (orientation: portrait) {
+  #threeFront { top: var(--pt); height: calc(100dvh - var(--pt) - var(--pb)) }
+}
+
+/* Wide playfields remain fully visible. Orders have their own rows above and
+   below the board, so a tap can always reach the outermost build slots. */
+@media (orientation: portrait) {
+  #realm:is(.watching, .inSky, .racing, .cup, .taming) {
+    background: linear-gradient(#130c08ed, #29160bc9, #160e0af2), url(field.webp) center / cover;
+    --padY: clamp(8px, 3dvh, 32px);
+  }
+  #realm:is(.watching, .inSky, .racing, .cup, .taming) .glaze { display: none }
+  #realm.inMission:is(.watching, .inSky, .racing, .cup):not(.inLab) #land {
+    top: calc(50% + (var(--pt) - var(--pb)) / 2 - 15px);
+    height: min(var(--boardH), 100dvh - var(--pt) - var(--pb) - 320px);
+    transform: translateY(-50%);
+    box-shadow: 0 0 0 1px #d2a465, 0 0 24px #0009;
+  }
+  #realm.watching { --boardH: 56.67vw }
+  #realm.inSky { --boardH: 58.33vw }
+  #realm.racing { --boardH: 62.5vw }
+  #realm.cup { --boardH: 78vw }
+  #realm :is(#fortHud, #riverHud, #airHud, #herdHud, #cupHud) {
+    font-size: clamp(12px, min(3.6vw, 2.1dvh), 17px);
+    top: var(--pt);
+    bottom: var(--pb);
+  }
+  #fortTop {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    top: var(--padY);
+  }
+  #fortNews, #fortWaves { grid-column: 1/-1; text-align: center }
+  #fortTop button, #fortTactics button { min-height: 40px; padding: 0 2px }
+  #fortBottom { height: auto; bottom: var(--padY); flex-direction: column }
+  #fortBuild { height: 5.5em; flex: none; gap: .22em }
+  #fortBuild button { flex-direction: column; gap: .1em; padding: 0; font-size: .91em }
+  #fortBuild .fortIcon { width: 2.5em; height: 2.5em }
+  #fortBuild button span small { font-size: .88em }
+  #fortBuild .fortInfo { font-size: .88em }
+  #fortPrompt {
+    width: 96%;
+    padding: .28em .2em;
+    bottom: calc(var(--padY) + 6.5em + 41px);
+    white-space: normal;
+  }
+
+  #airMiles, #regattaRank, #cupHP, #herdPanel {
+    top: var(--padY);
+    left: 3%;
+    width: 66%;
+    max-width: none;
+    padding-inline: .42em;
+    transform: none;
+  }
+  #cupHP, #airMiles { text-align: center }
+  #airState, #regattaStatus {
+    top: calc(var(--padY) + 5.3em);
+    width: 66%;
+    left: 3%;
+    transform: none;
+  }
+  #regattaStatus { top: calc(var(--padY) + 46px) }
+  #regattaRank, #regattaStatus { line-height: 30px; padding: .3em .1em }
+  #realm :is(#flyAuto, #flyPause, #rowAuto, #rowPause, #cupPause, #pauseTame) {
+    right: 3%;
+    width: 26%;
+    min-width: 0;
+    padding: 0;
+    height: 42px;
+    top: var(--padY);
+  }
+  #realm :is(#flyPause, #rowPause) { top: calc(var(--padY) + 46px) }
+  #airPower, #nextPaddles, #cupStatus {
+    left: 3%;
+    width: 94%;
+    transform: none;
+    padding: .46em .3em;
+    text-align: center;
+  }
+  #airPower { bottom: calc(var(--padY) + 66px); font-size: 1.05em }
+  #nextPaddles { bottom: calc(var(--padY) + 108px); font-size: 1.24em }
+  #airControls, #paddles, #strategies, #cupSpells, #cupOrders, .tameChoices {
+    bottom: var(--padY);
+    left: 3%;
+    right: 3%;
+    justify-content: space-evenly;
+    gap: .45em;
+  }
+  #airHud #airControls button, #riverHud #strategies button, #riverHud #paddles button,
+  #cupOrders button, #herdHud .tameChoices button {
+    min-width: 0;
+    flex: 1;
+    min-height: 44px;
+    padding: .2em .1em;
+  }
+  #airHud #airControls button, #herdHud .tameChoices button { height: 56px }
+  #strategies { bottom: calc(var(--padY) + 54px) }
+  #riverHud #paddles button { height: 48px; min-height: 44px }
+  #cupHeader { width: 94%; top: calc(var(--padY) + 3.95em) }
+  #cupBoard { justify-content: space-around; gap: .4em }
+  #cupOrders { bottom: calc(var(--padY) + 5.92em) }
+  #cupStatus { bottom: calc(var(--padY) + 10em) }
+  #cupSpells { bottom: calc(var(--padY) + .72em) }
+  #cupSpells button { width: 4.14em; height: 4.14em }
+  #realm.inMission.taming:not(.inLab) #land {
+    top: calc(var(--pt) + var(--padY) + 7.5em);
+    height: calc(100% - var(--pt) - var(--pb) - 2 * var(--padY) - 7.5em - 75px);
+  }
+  #herdPanel .huntTitle { font-size: 1em }
+  #herdPanel { padding: .35em .14em }
+
+  /* The classic campaign follows the player across a 1280 × 720 field. */
+  #war {
+    --fieldH: max(56.25vw, 100dvh - var(--pt) - var(--pb) - 222px);
+    font-size: clamp(12px, 3.35vw, 17px);
+    background: linear-gradient(#2c1a0e, #100907 50%, #211308);
+  }
+  #war #field {
+    top: calc(var(--pt) + 91px);
+    width: calc(var(--fieldH) * 16 / 9);
+    height: var(--fieldH);
+    left: 0;
+    transform: translate3d(var(--slide,0),0,0);
+    bottom: auto;
+    right: auto;
+  }
+  #hud {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 6vw;
+    padding: calc(var(--pt) + 4px) 3% 12px;
+  }
+  #hud center {
+    grid-area: 1 / 1 / 2 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: .94em;
+  }
+  #hud center b { font-size: 1.45em }
+  #hud center br, #hint { display: none }
+  .hudbox { width: 100%; font-size: .95em; align-self: end }
+  .hudbox strong { display: block; float: none }
+  #skills {
+    bottom: calc(var(--pb) + 63px);
+    width: 94%;
+    justify-content: space-around;
+  }
+  #skills .skill { width: min(14vw, 56px); height: min(14vw, 56px) }
+  #skills .skill span { font-size: 12px }
+  #orders {
+    bottom: calc(var(--pb) + 6px);
+    left: 2.5%;
+    width: 73%;
+    gap: 4px;
+  }
+  #orders button, #siegeOrders button, #rally { height: 42px; padding: 0 2px; flex: 1 }
+  #rally { left: auto; right: 2.5%; width: 21%; bottom: calc(var(--pb) + 6px) }
+  #orders #seriesStop { bottom: calc(100% + 88px); padding: 0 .8em }
+  #war #orders + #siegeOrders, #war #orders:has(#seriesStop:not([hidden])) + #siegeOrders {
+    left: auto;
+    right: 2.5%;
+    bottom: calc(var(--pb) + 136px);
+    width: 58%;
+  }
+}

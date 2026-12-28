@@ -7,16 +7,24 @@
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
     />
     <title>烽火九州 · 三橋烽火</title>
-    <link rel="stylesheet" href="bridges.css?v=7.0" />
+    <link rel="stylesheet" href="bridges.css?v=7.1" />
   </head>
   <body>
     <main id="app">
-      <canvas
-        id="land"
-        width="1672"
-        height="941"
-        aria-label="三橋戰場，點地面移動"
-      ></canvas>
+      <div id="warView">
+        <canvas
+          id="land"
+          width="1672"
+          height="941"
+          aria-label="三橋戰場，點地面移動"
+        ></canvas>
+        <div id="fronts" aria-label="三路在陣人數">
+          <span><b></b>北橋<strong></strong></span>
+          <span><b></b>中路<strong></strong></span>
+          <span><b></b>南橋<strong></strong></span>
+        </div>
+        <div id="warTip">點地面走位　·　撳下方路線帶全堂出擊</div>
+      </div>
       <section id="hud" hidden>
         <header>
           <div class="self">
@@ -42,6 +50,7 @@
           </nav>
         </header>
         <div id="news"></div>
+        <button id="vantage" onclick="changeView()" aria-pressed="false">全圖</button>
         <button id="rally" onclick="takeCall()" hidden></button>
         <button id="decree" hidden onclick="kingCall()">國王令　G</button
         ><button id="aid" onclick="seekHelp()"></button>
@@ -93,9 +102,9 @@
                 ></strong>
               </p>
               <p>
-                撳路線帶隊，點地面或 WASD
+                <span class="phoneTip">撳「全圖」睇三路，撳「跟身」追住堂主。撳北、中、南路帶隊，撳求援調友軍。撳戰場自由行，撳路線歸隊。</span><span class="wideTip">撳路線帶隊，點地面或 WASD
                 自由移動，近身自動攻擊。再撳路線歸隊。空格傳去元帥指定戰線。F
-                叫友軍離開原路支援 32 秒。
+                叫友軍離開原路支援 32 秒。</span>
               </p>
               <p>
                 Q 烈斬附近敵軍　·　E 群體補血護盾<br />R
@@ -135,7 +144,7 @@
       const brief = parent.enlist7?.(window);
       window.assets = brief?.art || {};
     </script>
-    <script src="bridgebattle.js?v=7.0"></script>
-    <script src="bridgeview.js?v=7.0"></script>
+    <script src="bridgebattle.js?v=7.1"></script>
+    <script src="bridgeview.js?v=7.1"></script>
   </body>
 </html>
