@@ -115,9 +115,6 @@ let p = fresh(),
   audioCtx,
   game = null;
 if (veteranMode) Object.assign(p, veteranSeed());
-try {
-  Object.assign(p, JSON.parse(localStorage.getItem(key)));
-} catch {}
 // Store the expedition checkpoint and the actual field settings together.
 function saveData() {
   const l =
@@ -142,16 +139,7 @@ function saveData() {
   return { ...p, r };
 }
 function save() {
-  try {
-    localStorage.setItem(key, JSON.stringify(saveData()));
-    window.storageWarning = false;
-    savedNow();
-  } catch {
-    if (!window.storageWarning) {
-      window.storageWarning = true;
-      toast("瀏覽器無法自動儲存，請匯出存檔");
-    }
-  }
+  return saves80.write();
 }
 function icon(i) {
   return (
@@ -879,6 +867,7 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function loadCharacter(q, label) {
+  q = saves80.unpack(q);
   const nat = (v) => Number.isSafeInteger(v) && v >= 0,
     valid = (a) =>
       (a.keep == null || typeof a.keep === "boolean") &&
@@ -939,7 +928,7 @@ function loadCharacter(q, label) {
     )
   ) {
     const loaded = { ...fresh(), ...q, r: readRealm(q.r) };
-    writeSnapshot(label);
+    if (!writeSnapshot(label)) return toast("未能備份目前角色，已取消載入。請先匯出存檔。");
     p = loaded;
     scheduleSnapshot();
     W.lastTraining = null;

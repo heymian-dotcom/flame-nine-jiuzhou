@@ -468,16 +468,21 @@ function readRealm(old) {
     if (typeof r[k] === "boolean" && typeof a === "boolean") r[k] = a;
     if (typeof r[k] === "number" && nat(a))
       r[k] = ["dailyMinutes", "minutes"].includes(k) ? a : Math.floor(a);
-    if (
-      Array.isArray(r[k]) &&
-      Array.isArray(a) &&
-      a.length >= r[k].length &&
-      a.length <= 64 &&
-      a.every(nat)
-    )
-      r[k] = a.map((v, j) =>
-        (k === "stalls" && j % 3 === 1) || k === "backAt" ? v : Math.floor(v),
-      );
+    if (Array.isArray(r[k]) && Array.isArray(a) && k !== "depot") {
+      // Each fixed-size field has its own shape in blank(). A bad member
+      // must not invalidate any neighbouring tier, city, or inventory cell.
+      if (k === "claimed") {
+        r[k] = [...new Set(a.filter(v => Number.isInteger(v) && v >= 0 && v < 23))];
+      } else if (k === "mirrorReserve") {
+        if (mirrorShape(a)) r[k] = a.slice();
+      } else {
+        r[k] = r[k].map((initial, j) => {
+          if (!nat(a[j])) return initial;
+          return (k === "stalls" && j % 3 === 1) || k === "backAt"
+            ? a[j] : Math.floor(a[j]);
+        });
+      }
+    }
   }
   for (let k of ["counts", "today"])
     for (let x in objectives)
@@ -596,9 +601,19 @@ function readRealm(old) {
     };
   return r;
 }
-backupStandard();
-p = recastCharacter(p, true);
-p.r = readRealm(p.r);
+const initial80 = saves80.open();
+if (initial80) {
+  try {
+    const converted = recastCharacter(structuredClone(initial80));
+    p = {...p, ...converted, r: readRealm(converted.r)};
+  } catch {
+    saves80.corrupt(JSON.stringify(initial80));
+    p.r = readRealm(p.r);
+  }
+} else {
+  p = recastCharacter(p);
+  p.r = readRealm(p.r);
+}
 scheduleSnapshot();
 // A short play history doubles as a quick return to open checkpoints. The
 // record contains only totals, never a second copy of a save.
@@ -617,7 +632,7 @@ function dayRecord() {
 }
 function today() {
   let r = p.r;
-  if (r.day === dayKey()) return;
+  if (r.day >= dayKey()) return;
   restDawn(r);
   if (r.dailyMinutes >= 1 || Object.keys(r.today).length)
     r.recentDays = [...dayRecord(), ...r.recentDays.slice(0, 40)];
@@ -637,6 +652,7 @@ function today() {
   familyBank();
   standardDawn(r);
   save();
+  saves80.backupDay();
 }
 function currentStory() {
   const r = p.r,

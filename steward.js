@@ -235,7 +235,9 @@ function aidAwayPanel() {
     '<div class="aidBand"><strong>' +
       zones[r.aidArea][0] +
       '</strong><span>你可以關閉遊戲，返嚟再收隊。</span></div><p id="aidClock"></p><p>每分鐘結算一批普通怪，每五分鐘一件裝備。提早收隊亦可領已完成嘅部分，未滿一分鐘無收益。唔會自動領主線、打王或者推進城池。</p>',
-    btn("即時收隊", "aidRecall()", true),
+    r.aidStart > Date.now()
+      ? btn("時間有誤 · 取消派遣", "cancelFutureAid()", true)
+      : btn("即時收隊", "aidRecall()", true),
     false,
   );
   aidClock();
@@ -253,6 +255,13 @@ function aidClock() {
       ? "可領取全部收益"
       : "已取得 " + Math.floor(s / 300) + " 件戰利品");
   if (s < m * 60) setTimeout(aidClock, 1000);
+}
+function cancelFutureAid() {
+  if (p.r.aidStart <= Date.now()) return aidAwayPanel();
+  p.r.aidStart = 0;
+  closePanel();
+  saveWorld();
+  toast("已取消派遣，冇扣資源。");
 }
 function aidRecall() {
   const r = p.r;

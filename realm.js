@@ -1945,7 +1945,9 @@ updateWorldUI(true);
 W.last = performance.now();
 requestAnimationFrame(worldFrame);
 
-if (p.r.aidStart) aidAwayPanel();
+saves80.start();
+if (saves80.blocked) { /* The rescue dialog owns startup. */ }
+else if (p.r.aidStart) aidAwayPanel();
 else if (veteranMode) veteranWelcome();
 else if (!menu && new URLSearchParams(location.search).has("war"))standardHub();
 else if (!menu && new URLSearchParams(location.search).has("glory"))gloryHall();

@@ -39,7 +39,7 @@ const weekGifts = [
 function weekReset() {
   const r = p.r,
     m = leagueDate().monday;
-  if (r.weekNumber === m) return;
+  if (r.weekNumber >= m) return;
   r.weekNumber = m;
   r.weekGoal = weekActs.map(([k]) =>
     Math.max(0, (r.counts[k] || 0) - (r.today[k] || 0)),
