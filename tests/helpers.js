@@ -15,6 +15,7 @@ async function isolated(browser, options = {}) {
   return browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
+    deviceScaleFactor: 3,
     isMobile: true,
     timezoneId: "Asia/Hong_Kong",
     ...options,
@@ -124,3 +125,55 @@ module.exports = {
   fingers,
   simulation,
 };
+
+// CDP contacts share one session. Keep the attack contact down while tapping
+// another button. The driver never calls game event handlers directly.
+async function touchUI(page, mouse = false) {
+  const f = await fingers(page);
+  let held;
+  async function target(el) {
+    await el.waitFor({ state: "visible", timeout: 3500 });
+    await el.evaluate((b) =>
+      b.scrollIntoView({
+        block: "center",
+        inline: "center",
+        behavior: "instant",
+      }),
+    );
+    const r = await el.boundingBox();
+    return { id: 2, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  }
+  async function tap(el) {
+    if (typeof el === "string") el = page.locator(el).first();
+    const q = await target(el);
+    if (mouse) return page.mouse.click(q.x, q.y);
+    if (held) await f.start(held, q);
+    else await f.start(q);
+    await f.end(q);
+  }
+  async function tapText(text) {
+    const el = page.locator("dialog[open]").first();
+    const scope = (await el.count())
+      ? el
+      : (await page.locator("#overlay:visible").count())
+        ? page.locator("#overlay")
+        : page;
+    await tap(
+      scope
+        .getByRole("button", { name: text, exact: typeof text === "string" })
+        .first(),
+    );
+  }
+  async function holdAttackAnd(fn, selector = "#realm .strikeKey") {
+    held = await f.point(selector, 1);
+    await f.start(held);
+    try {
+      return await fn();
+    } finally {
+      await f.end(held);
+      held = null;
+    }
+  }
+  return { tap, tapText, holdAttackAnd, f };
+}
+module.exports.touchUI = touchUI;

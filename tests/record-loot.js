@@ -11,6 +11,7 @@ const { ready, simulation } = require("./helpers");
     const page = await browser.newPage({
       baseURL: "http://127.0.0.1:3867/",
       viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
       isMobile: true,
       hasTouch: true,
     });

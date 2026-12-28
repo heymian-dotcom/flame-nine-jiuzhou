@@ -2,14 +2,18 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const fs = require("node:fs");
-const { ready } = require("./helpers");
+const { settled } = require("./phone/run");
+const { serve } = require("./server");
+const { ready, touchUI } = require("./helpers");
 (async () => {
   const browser = await chromium.launch();
+  const wire = serve("dist", [50, 30]).listen(0, "127.0.0.1");
   try {
     const page = await browser.newPage({
       baseURL: process.argv[2] || "http://127.0.0.1:3873/",
       viewport: { width: 390, height: 844 },
       hasTouch: true,
+      deviceScaleFactor: 3,
       isMobile: true,
     });
     const errors = [];
@@ -85,8 +89,9 @@ const { ready } = require("./helpers");
     // Start with a fresh profile. Make every destination available on a fake
     // graduate, then check for stale map pixels as well as failed requests.
     const world = await browser.newPage({
-      baseURL: process.argv[2] || "http://127.0.0.1:3873/",
+      baseURL: "http://127.0.0.1:" + wire.address().port + "/",
       viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
       isMobile: true,
       hasTouch: true,
     });
@@ -98,48 +103,45 @@ const { ready } = require("./helpers");
       Object.defineProperty(window, "OffscreenCanvas", { value: undefined }),
     );
     await ready(world);
-    await world.evaluate(
-      () =>
-        new Promise((done) => {
-          requestAnimationFrame(() => done());
-          window.requestAnimationFrame = () => 0;
-        }),
-    );
-    const checked = await world.evaluate(async () => {
+    const { tap } = await touchUI(world);
+    await world.evaluate(() => {
       p.lv = 2400;
       p.r.gate80 = 12;
       p.r.riftPass.fill(1);
-      let count = 0,
-        peak = 0;
-      for (let i = 0; i < zones.length; i++) {
-        if (!canReach(i)) throw Error("unreachable zone " + i);
-        travel(i);
-        if (baseMap80 !== null || radar80 !== null)
-          throw Error("previous map not released");
-        await W.back.decode();
-        drawWorld();
-        mapDraw();
-        await Promise.all([...pics.values()].map((im) => im.decode()));
-        drawWorld();
-        mapDraw();
-        if (
-          (baseMap80 && baseMap80.source !== W.back) ||
-          radar80?.back !== W.back
-        )
-          throw Error("stale image in zone " + i);
-        peak = Math.max(peak, pics.size);
-        count++;
-      }
-      const icon = nodePlate80(nodeArt.ore, 42),
-        w = icon.width;
-      const pixels = icon.getContext("2d").getImageData(0, 0, w, w).data;
-      return {
-        count,
-        peak,
-        corner: pixels[3],
-        centre: pixels[4 * (w / 2) * (w + 1) + 3],
-      };
     });
+    const count = await world.evaluate(() => zones.length);
+    let peak = 0;
+    for (let i = 0; i < count; i++) {
+      await tap("#radar");
+      await world.waitForTimeout(500);
+      await tap(".destination[onclick='travel(" + i + ")']");
+      await world.waitForFunction((z) => p.r.zone === z && !menu, i);
+      const result = await settled(world);
+      assert.equal(result.blank + result.black, 0, JSON.stringify(result));
+      assert.ok(
+        await world.evaluate(
+          () =>
+            (!baseMap80 || baseMap80.source === W.back) &&
+            radar80?.back === W.back,
+        ),
+        "stale zone " + i,
+      );
+      peak = Math.max(peak, result.peak);
+    }
+    const checked = await world.evaluate(
+      ({ count, peak }) => {
+        const icon = nodePlate80(nodeArt.ore, 42),
+          w = icon.width;
+        const pixels = icon.getContext("2d").getImageData(0, 0, w, w).data;
+        return {
+          count,
+          peak,
+          corner: pixels[3],
+          centre: pixels[4 * (w / 2) * (w + 1) + 3],
+        };
+      },
+      { count, peak },
+    );
     console.log("Map and fallback canvas checks", checked);
     assert.equal(checked.count, 69);
     assert.ok(checked.peak <= 40);
@@ -150,6 +152,7 @@ const { ready } = require("./helpers");
       "Release OK • single hashed pair • five tabs • field LRU • 216 soldiers • lazy guide",
     );
   } finally {
+    wire.close();
     await browser.close();
   }
 })().catch((e) => {

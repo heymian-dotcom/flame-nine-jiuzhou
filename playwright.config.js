@@ -13,6 +13,7 @@ module.exports = defineConfig({
     baseURL,
     viewport: { width: 390, height: 844 },
     hasTouch: true,
+    deviceScaleFactor: 3,
     isMobile: true,
     timezoneId: "Asia/Hong_Kong",
     acceptDownloads: false,

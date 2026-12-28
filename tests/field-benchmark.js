@@ -2,11 +2,11 @@
 const { chromium } = require("playwright");
 const { ready } = require("./helpers");
 const assert = require("node:assert/strict");
-async function trial(browser, baseURL, version) {
+async function trial(browser, baseURL, version, deviceScaleFactor) {
   const page = await browser.newPage({
     baseURL,
     viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 1,
+    deviceScaleFactor,
     isMobile: true,
     hasTouch: true,
   });
@@ -86,9 +86,10 @@ async function trial(browser, baseURL, version) {
   await page.close();
   return { bytes, ...draw };
 }
-async function live(browser, baseURL) {
+async function live(browser, baseURL, deviceScaleFactor) {
   const page = await browser.newPage({
     baseURL,
+    deviceScaleFactor,
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
@@ -139,17 +140,20 @@ async function live(browser, baseURL) {
       base = "http://127.0.0.1:3872/",
       candidate = "http://127.0.0.1:3873/",
     ] = process.argv.slice(2);
-    const before = await trial(browser, base, "7.2"),
-      after = await trial(browser, candidate, "8.0");
-    const fps = await live(browser, candidate),
-      improved = 1 - after.ms / before.ms;
-    console.log(JSON.stringify({ reduction: improved }));
-    assert.equal(before.mobs, after.mobs);
-    assert.equal(before.nodes, 12);
-    assert.equal(after.nodes, 12);
-    assert.ok(after.bytes <= 3500000, "cold bytes");
-    assert.ok(improved >= 0.6, "frame time");
-    assert.ok(fps >= 30, "4x fps");
+    for (const ratio of [2, 3]) {
+      console.log("DPR", ratio);
+      const before = await trial(browser, base, "7.2", ratio),
+        after = await trial(browser, candidate, "8.0", ratio);
+      const fps = await live(browser, candidate, ratio),
+        improved = 1 - after.ms / before.ms;
+      console.log(JSON.stringify({ reduction: improved }));
+      assert.equal(before.mobs, after.mobs);
+      assert.equal(before.nodes, 12);
+      assert.equal(after.nodes, 12);
+      assert.ok(after.bytes <= 3500000, "cold bytes");
+      assert.ok(improved >= 0.6, "frame time");
+      assert.ok(fps >= 30, "4x fps");
+    }
   } finally {
     await browser.close();
   }
