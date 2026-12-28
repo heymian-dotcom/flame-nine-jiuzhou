@@ -464,7 +464,7 @@ const blank = () => ({
   prize: 0,
   week: 0,
 });
-function readRealm(old, wins=[]) {
+function readRealm(old, wins=[], level=1) {
   let r = blank();
   if (!old || typeof old !== "object") return bindMap80(r);
   const nat = (v) =>
@@ -609,6 +609,7 @@ function readRealm(old, wins=[]) {
     };
   if(!Array.isArray(old.armyRooms80))for(let i=0;i<3;i++)r.armyRooms80[i*3]=wins[i]||0;
   if(!Array.isArray(old.firstRooms80))r.firstRooms80=r.depth.map(n=>n?1:0);
+  previousHunts80(r, old, level);
   if(r.idleSite80>=zones.length)r.idleSite80=0;
   return bindMap80(r);
 }
@@ -616,7 +617,7 @@ const initial80 = saves80.open();
 if (initial80) {
   try {
     const converted = recastCharacter(structuredClone(initial80));
-    p = {...p, ...converted, r: readRealm(converted.r,converted.wins)};
+    p = {...p, ...converted, r: readRealm(converted.r,converted.wins,converted.lv)};
   } catch {
     saves80.corrupt(JSON.stringify(initial80));
     p.r = readRealm(p.r);
@@ -1116,10 +1117,14 @@ function reportTraining(t) {
   );
 }
 function startTraining() {
+  if (aidNeedsSpace80()) return idlePanel80(canPatrol() ? 1 : 0);
   travel(huntBegin());
   guide("kill");
   W.training = {
     patrol: canPatrol(),
+    found: new Set(),
+    picked: 0,
+    swaps: 0,
     quarries: 0,
     lv: p.lv,
     end: p.lv,
@@ -1163,6 +1168,10 @@ function trainingTick(dt) {
   if(t.until&&t.t>=t.until-1e-6)t.t=t.until;
   t.end = p.lv;
   if (t.assistant) return aidTick(t);
+  if (t.found && aidNeedsSpace80()) {
+    stopTraining(true);
+    return idlePanel80(1);
+  }
   if(t.until&&t.t>=t.until){stopTraining(true);return idlePanel80()}
   if (t.patrol) return huntAdvance(t, dt);
   if (p.r.huntMode === 2 && canReach(p.r.huntHome)) return;

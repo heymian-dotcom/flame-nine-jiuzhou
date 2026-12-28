@@ -1,9 +1,11 @@
-const { test, expect } = require("../helpers");
+const { test, expect, ready, simulation, touchUI } = require("../helpers");
+const { panel } = require("../phone/idle");
 test("four active hours have bounded retained heap on the live training loop", async ({
   page,
-  fastForward,
 }) => {
   test.setTimeout(120000);
+  await ready(page);
+  const ui = await touchUI(page);
   const dev = await page.context().newCDPSession(page);
   const measure = async () => {
     await dev.send("HeapProfiler.collectGarbage");
@@ -13,18 +15,13 @@ test("four active hours have bounded retained heap on the live training loop", a
     let seed = 311;
     Math.random = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-    p.sound = false;
-    Object.assign(p.r, {
-      ecoMode: true,
-      aidMinutes: 4,
-      aidRecycle: true,
-      aidCompact: true,
-      idleOverflow80: true,
-      aidStop: 0,
-    });
-    aidBegin();
-    fastForward(12);
   });
+  await panel(page, ui);
+  await ui.tapText("開始掛機");
+  await page.waitForFunction(() => W.training?.assistant);
+  const tick = await simulation(page);
+  await tick(12);
+  expect(await page.evaluate(() => p.r.idleOverflow80)).toBe(false);
   const start = await measure();
   for (let i = 0; i < 24; i++)
     await page.evaluate((i) => {

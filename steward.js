@@ -10,8 +10,8 @@ function stewardDefaults() {
     aidMinutes: 1,
     aidRoute: 0,
     aidStop: 0,
-    aidRecycle: false,
-    aidCompact: false,
+    aidRecycle: true,
+    aidCompact: true,
     aidStart: 0,
     aidAwayIndex: 1,
     aidArea: 0,
@@ -40,6 +40,25 @@ function aidInTown() {
     !game && !$("realm").hidden && ["town", "wild"].includes(W.type) && !W.clear
   );
 }
+function aidNeedsSpace80() {
+  return p.bag.length >= (p.r.idleOverflow80 ? 90 : 89);
+}
+function aidSpace80() {
+  // Reserve room for displaced equipment and the different affixes per slot.
+  return Math.min(36, depotFree(), p.bag.filter(a => !a.keep).length);
+}
+function aidArrange80(patrol = false) {
+  if (!aidInTown() || p.r.aidStart || W.training) return;
+  if (!aidNeedsSpace80()) return idleBegin80(patrol);
+  const count = aidSpace80();
+  if (p.bag.length - count >= 89) return depotPanel();
+  wearBest();
+  const move = new Set(p.bag.filter(a => !a.keep).slice(-count));
+  p.r.depot.push(...move);
+  p.bag = p.bag.filter(a => !move.has(a));
+  saveWorld();
+  idleBegin80(patrol);
+}
 function aidBegin(away = false) {
   let r = p.r;
   if (!aidInTown() || r.aidStart || aidActive()) return;
@@ -55,7 +74,7 @@ function aidBegin(away = false) {
     saveWorld();
     return aidAwayPanel();
   }
-  if (!r.idleOverflow80 && p.bag.length >= 89) return toast("背包要留至少兩格，請先整理");
+  if (aidNeedsSpace80()) return aidPanel();
   closePanel();
   travel(z);
   guide("kill");
@@ -104,34 +123,37 @@ function aidSort(t, item, old) {
   t.picked++;
   if (old.some((a, i) => a !== p.gear[i])) t.swaps++;
   if (!p.r.aidRecycle && !p.r.aidCompact) return;
-  // Include swaps from this run only. Existing bag contents never enter the candidate set.
-  for(const a of t.found)if(!p.gear.includes(a)&&!p.bag.includes(a))t.found.delete(a);
-  if(item.g<=3)t.found.add(item);
+  // Object identity is intentional. A swap must never make a pre-run
+  // possession, even an identical copy, eligible for automatic sale.
+  t.found.add(item);
   for (const a of t.found) {
-    // A new upgrade can make an earlier drop redundant even if it was never worn.
-    if ((a.i !== item.i && !old.includes(a)) || a.keep || a.g > 3) continue;
-    if (a.g === 3 ? !p.r.aidCompact : !p.r.aidRecycle) continue;
-    let n = p.bag.indexOf(a);
-    if (
-      n >= 0 &&
-      obsolete(a) &&
-      (a.g !== 3 ||
-        [...p.gear, ...p.bag].some(
-          (x) =>
-            x !== a &&
-            x.i === a.i &&
-            x.mod === a.mod &&
-            x.g >= 3 &&
-            val(x) >= val(a),
-        ))
-    ) {
-      p.bag.splice(n, 1);
+    if (p.gear.includes(a)) continue;
+    const n = p.bag.indexOf(a);
+    if (n < 0) {
       t.found.delete(a);
-      p.cash += (a.g + 1) * 200;
-      t.coins += (a.g + 1) * 200;
-      t.recycled++;
+      continue;
     }
+    if (a.keep || (a.i !== item.i && old[a.i] === p.gear[a.i])) continue;
+    const power = gain(a);
+    // A stronger piece can temporarily break a set bonus. Keep it until
+    // wearBest can evaluate the complete set across multiple slots.
+    const weak = p.r.aidRecycle && power < 0 && val(a) <= val(p.gear[a.i]);
+    // Once progression stops at a gate the same alternate affix may drop
+    // indefinitely. Keep a representative of each equally good variant.
+    const duplicate = p.r.aidCompact && power <= 0 &&
+      [p.gear[a.i], ...p.bag].some(b => a !== b && a.i === b.i &&
+        a.g === b.g && a.l === b.l && (a.mod ?? null) === (b.mod ?? null));
+    if (!weak && !duplicate) continue;
+    p.bag.splice(n, 1);
+    t.found.delete(a);
+    aidCredit80(t, a);
   }
+}
+function aidCredit80(t, a) {
+  const value = (a.g + 1) * 200;
+  t.recycled = (t.recycled || 0) + 1;
+  t.coins = (t.coins || 0) + value;
+  p.cash += value;
 }
 function aidFinish(code = 2) {
   if (!aidActive()) return;
@@ -146,7 +168,7 @@ function aidTick(t) {
   if (t.t >= t.until) return aidFinish(3);
   if (r.aidStop === 1 && t.gear.some(Boolean)) return aidFinish(4);
   if (r.aidStop === 2 && p.lv >= t.mark) return aidFinish(5);
-  if (!r.idleOverflow80 && p.bag.length >= 89) return aidFinish(7);
+  if (aidNeedsSpace80()) return aidFinish(7);
   if (!r.aidRoute && !W.dead && levelZone() > r.zone) {
     W.training = null;
     travel(levelZone());
@@ -311,6 +333,7 @@ function aidRecall() {
 }
 function aidSetting(key, i) {
   if (p.r.aidStart || aidActive()) return;
+  if (key === "aidRecycle" || key === "aidCompact") applyAidPreset80();
   p.r[key] = i;
   save();
   aidPanel();

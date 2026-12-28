@@ -721,7 +721,7 @@ function dropFrom80(a) {
     item.l = wild?Math.min(p.lv,a.lv+Math.ceil(a.lv*.3)+4):p.lv;
     if(wild&&r.afk&&!a.boss&&!a.summon&&r.idleRate80[0]===r.zone)r.idleRate80[6]++;
     if(overflow80(item))return;
-    const before = aidActive() ? p.gear.slice() : null;
+    const before = W.training?.found ? p.gear.slice() : null;
     addLoot(item);
     afterFall(() => {
       note("拾取　" + gearTitle(item) + "　Lv." + item.l, colors[g]);
@@ -730,7 +730,7 @@ function dropFrom80(a) {
     });
     if(W.training&&g>=3)W.training.gear[g-3]=(W.training.gear[g-3]||0)+1;
     if (r.autoEquip || W.training) wearBest();
-    if (before && aidActive()) aidSort(W.training, item, before);
+    if (before && W.training?.found) aidSort(W.training, item, before);
   }
   if (a.boss) announce(a.name + " 已伏誅");
   ritualDeath(a);
@@ -744,6 +744,8 @@ function dropFrom80(a) {
     );
 }
 function deal(m, power, hero = true) {
+  // Multiple contacts can resolve before trainingTick notices a full bag.
+  if (W.training?.found && aidNeedsSpace80()) return;
   if (!m?.alive || (m.boss && aidActive()) || firstBoss80(m,hero)) return;
   // Keep pressure on a boss with a held attack. Only player blows
   // and skills earn the bonus, before shields, limits and immunity.

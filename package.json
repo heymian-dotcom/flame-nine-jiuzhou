@@ -11,7 +11,8 @@
     "test:phone": "node tests/phone/run.js",
     "test:maps": "node tests/phone/maps.js",
     "test:dialogs": "node tests/phone/dialogs.js && node tests/phone/conflict.js",
-    "test:skills": "node tests/phone/skills.js && node tests/phone/battle.js"
+    "test:skills": "node tests/phone/skills.js && node tests/phone/battle.js",
+    "test:idle": "node tests/phone/idle.js"
   },
   "engines": {
     "node": ">=22"

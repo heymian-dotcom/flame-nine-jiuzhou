@@ -337,9 +337,13 @@ function huntLoot(m) {
         ? farReward(r.zone - 21, true)
         : drop(6);
   bonus.l = p.lv;
-  addLoot(bonus);
-  wearBest();
-  t.gear[bonus.g - 3]++;
+  if (!t.found || !overflow80(bonus)) {
+    const old = t.found && p.gear.slice();
+    addLoot(bonus);
+    wearBest();
+    if (old) aidSort(t, bonus, old);
+    t.gear[bonus.g - 3]++;
+  }
   const xp = huntXP(
     (44 + tier * 10) * (11 + 0.68 * p.lv) * (1 + r.rebirth * 0.1),
   );
