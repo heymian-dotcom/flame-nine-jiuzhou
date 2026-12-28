@@ -240,7 +240,7 @@ function relicDetail(i) {
     " 錢。重鑄會保留詞綴。</p>" +
     row(
       "現有軍餉 " + num(r.warCash || 0) + "　·　押鏢或國戰獲得",
-      btn("前往軍營", "camp()"),
+      btn("前往練兵場", "camp()"),
     );
   const ok =
     p.lv >= h.lv && r.fragments[i] >= required && p.cash >= cost && !needMedal;

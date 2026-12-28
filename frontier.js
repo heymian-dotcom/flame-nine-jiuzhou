@@ -143,7 +143,7 @@ function frontierPanel(i = -1) {
       btn("領軍餉", "salary()", true, total <= r.paid) +
         btn("下一季", "newSeason()", false, total < 9) +
         btn("王城會戰", "siegePanel()") +
-        btn("軍營", "camp()"),
+        btn("練兵場", "camp()"),
     );
     return;
   }

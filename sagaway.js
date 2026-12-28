@@ -202,7 +202,7 @@ function nightLead() {
   if (z != null) return seek(k, z);
   if (["escort", "survey", "assassin"].includes(k)) return startErrand(k);
   if (k === "guildwar" || k === "familyCart") return clanPanel();
-  if (k === "war") return camp(0);
+  if (k === "war") return standardHub();
   if (k === "cart") return camp(1);
   if (k === "defence") return warCouncil();
   if (k === "duel") return camp(2);

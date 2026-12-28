@@ -79,7 +79,7 @@ function warCouncil() {
     body,
     btn("揀敵國", "nationPanel()") +
       btn("王城會戰", "siegePanel()") +
-      btn("九州國戰", "camp(0)", true),
+      btn("三橋國戰", "standardHub()", true),
   );
 }
 function launchGrand(kind, town = -1) {
@@ -581,7 +581,7 @@ function grandResult(win) {
       result = country() + "一統皇城　·　攻血 +4%";
     }
     if (k === 3 || k === 4) result = clanPayout(d);
-    record(["war", "defence", "war", "guildwar", "familyCart"][k]);
+    record(["skirmish", "defence", "skirmish", "guildwar", "familyCart"][k]);
     if (k === 4) record("cart");
     r.warCash += 4 + d.tier * 2;
     r.tigers += 3 + d.tier * 2;

@@ -458,7 +458,7 @@ function theaterResult(win) {
     r.contribution += 20;
     r.merit += 25;
     p.gold += jade;
-    record("war");
+    record("skirmish");
     record("province");
     if (goal) {
       const bonus = 1 + r.eastGoal;

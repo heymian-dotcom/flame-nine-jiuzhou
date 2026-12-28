@@ -75,7 +75,7 @@ function seriesPanel(kind = "army", id = mode, numRounds = 9, pick = 1) {
   if(army?!playedArmy80(id):!clearedRoom80(id))body+="<p>要先親手打贏呢個難度。連戰只重溫已過關卡。</p>";
   modal(
     "series",
-    army ? "軍營連戰" : "連刷副本",
+    army ? "練兵場連戰" : "連刷副本",
     body,
     btn("返回", army ? "closePanel()" : "worldPanel('dungeons')") +
       btn(

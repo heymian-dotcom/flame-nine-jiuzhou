@@ -1,7 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id),
   canvas = $("land"),
-  c = canvas.getContext("2d"),
+  c = canvas.getContext("2d", { alpha: false }),
+  lettering80 = new Map(),
   assets = {},
   sprites = new Map(),
   rects = [
@@ -46,33 +47,54 @@ const ready = Promise.all(
 const vertical = matchMedia("(orientation: portrait)");
 function scaleView() {
   const scale = Math.min(innerWidth / 1672, innerHeight / 941);
-  $("app").style.transform = vertical.matches ? "none" :
-    "translate(-50%,-50%) scale(" + scale + ")";
+  $("app").style.transform = vertical.matches
+    ? "none"
+    : "translate(-50%,-50%) scale(" + scale + ")";
   const view = $("warView");
   camera = null;
   canvas.style.transform = "";
   if (vertical.matches) {
-    const w = view.clientWidth, h = view.clientHeight;
-    const zoom = fullMap ? Math.min(w / 1672, h / 941) :
-      Math.max(w / 1672, h / 925);
-    const half = 941 * zoom / 2;
-    const roomy = fullMap && h / 2 - half >= Math.max(97, w * .27);
+    const w = view.clientWidth,
+      h = view.clientHeight;
+    const zoom = fullMap
+      ? Math.min(w / 1672, h / 941)
+      : Math.max(w / 1672, h / 925);
+    const half = (941 * zoom) / 2;
+    const roomy = fullMap && h / 2 - half >= Math.max(97, w * 0.27);
     camera = { w, h, zoom, roomy };
     view.classList.toggle("roomy", roomy);
     view.style.setProperty("--half-map", half + "px");
     followCaptain();
+  }
+  // Match the backing buffer to the visible size, including the overview.
+  const scale80 = clamp(
+    (camera?.zoom ?? scale) * Math.min(devicePixelRatio, 2),
+    0.33,
+    1,
+  );
+  const width = Math.round(1672 * scale80),
+    height = Math.round(941 * scale80);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.style.width = "1672px";
+    canvas.style.height = "941px";
+    canvas.width = width;
+    canvas.height = height;
+    c.setTransform(width / 1672, 0, 0, height / 941, 0, 0);
   }
   $("vantage").textContent = fullMap ? "跟身" : "全圖";
   $("vantage").setAttribute("aria-pressed", String(fullMap));
 }
 function followCaptain() {
   if (!camera) return;
-  const {w, h, zoom} = camera;
+  const { w, h, zoom } = camera;
   const middle = (w - 1672 * zoom) / 2;
-  const x = fullMap || !b ? middle :
-    clamp(w * .5 - (b.hero.x + (b.side ? -78 : 78)) * zoom, 2 * middle, 0);
+  const x =
+    fullMap || !b
+      ? middle
+      : clamp(w * 0.5 - (b.hero.x + (b.side ? -78 : 78)) * zoom, 2 * middle, 0);
   const y = (h - 941 * zoom) / 2;
-  canvas.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + zoom + ")";
+  canvas.style.transform =
+    "translate3d(" + x + "px," + y + "px,0) scale(" + zoom + ")";
 }
 function changeView() {
   fullMap = !fullMap;
@@ -103,12 +125,12 @@ function image(name, i, x, y, w, mirror = false, flash = false) {
       t.scale(-1, 1);
     }
     t.drawImage(a, ...box, 0, 0, w * 2, w * 2);
-    part.foot=name==="engines"?0:parent.rigFoot(a,...box)*w;
+    part.foot = name === "engines" ? 0 : parent.rigFoot(a, ...box) * w;
     sprites.set(key, part);
   }
   if (flash) c.globalAlpha = 0.63;
-  const sprite=sprites.get(key);
-  c.drawImage(sprite,x-w/2,y-w+sprite.foot,w,w);
+  const sprite = sprites.get(key);
+  c.drawImage(sprite, x - w / 2, y - w + sprite.foot, w, w);
   if (flash) c.globalAlpha = 1;
 }
 function oval(x, y, rx, ry, fill, line, width = 2) {
@@ -133,19 +155,33 @@ function line(x, y, X, Y, col, w = 2) {
   c.stroke();
 }
 function txt(s, x, y, col = gold, size = 24, brush = false) {
-  c.font =
-    (brush ? "" : "bold ") +
-    size +
-    "px " +
-    (brush ? "War" : '"Noto Serif CJK TC"') +
-    ",serif";
-  c.textAlign = "center";
-  c.lineWidth = 4;
-  c.lineJoin = "round";
-  c.strokeStyle = "#180e07e6";
-  c.fillStyle = col;
-  c.strokeText(s, x, y);
-  c.fillText(s, x, y);
+  const key = s + "|" + col + "|" + size + brush;
+  let label = lettering80.get(key);
+  if (!label) {
+    label = document.createElement("canvas");
+    const t = label.getContext("2d");
+    const font =
+      (brush ? "" : "bold ") +
+      size +
+      "px " +
+      (brush ? "War" : '"Noto Serif CJK TC"') +
+      ",serif";
+    t.font = font;
+    label.width = Math.ceil(t.measureText(s).width) + 12;
+    label.height = size * 2;
+    t.font = font;
+    t.textAlign = "center";
+    t.lineWidth = 4;
+    t.lineJoin = "round";
+    t.strokeStyle = "#180e07e6";
+    t.fillStyle = col;
+    t.strokeText(s, label.width / 2, size * 1.3);
+    t.fillText(s, label.width / 2, size * 1.3);
+    if (lettering80.size >= 192)
+      lettering80.delete(lettering80.keys().next().value);
+    lettering80.set(key, label);
+  }
+  c.drawImage(label, x - label.width / 2, y - size * 1.3);
 }
 function meter(x, y, w, ratio, color, h = 6) {
   c.fillStyle = "#1c110bdd";
@@ -155,14 +191,31 @@ function meter(x, y, w, ratio, color, h = 6) {
 }
 function unit(u, tick) {
   if (u.dead) return;
-  let x = Math.round(u.x),
-    y = Math.round(u.y),
+  if (!u.me && !u.captain) {
+    const k = u.role === 2 ? 4 : u.s ? (u.role ? 5 : 4) : u.role ? 2 : 1;
+    const art = u.role === 2 ? (u.s ? "guards0" : "fortUnit0") : "army";
+    const offset = Math.max(0, u.swing) * 23 * (u.flip ? -1 : 1);
+    image(
+      art,
+      k,
+      u.x + offset,
+      u.y,
+      46,
+      u.role === 2 || u.s ? !u.flip : u.flip,
+      u.flash > 0,
+    );
+    if (!fullMap || u.hp < u.max)
+      meter(u.x, u.y - 42, 20, u.hp / u.max, sides[u.s], 3);
+    return;
+  }
+  let x = u.x,
+    y = u.y,
     hero = u.me,
     cap = u.captain,
     size = hero ? 85 : cap ? 64 : 46,
-    bob = Math.sin(u.walk)*1.1,
+    bob = brief.eco80 ? 0 : Math.sin(u.walk) * 1.1,
     swing = Math.max(0, u.swing) * 23 * (u.flip ? -1 : 1);
-  oval(x, y, hero ? 32 : cap ? 26 : 16, hero ? 10 : 6, "#160f09a6");
+  if (hero || cap) oval(x, y, hero ? 32 : 26, hero ? 10 : 6, "#160f09a6");
   if (hero) {
     oval(x, y, 46 + 3 * Math.cos(tick * 4), 18, "#20ebc644", cyan, 4);
     oval(x, y, 39, 13, null, "#fcffa2");
@@ -177,11 +230,12 @@ function unit(u, tick) {
           ? ["army", u.role ? 5 : 4, !u.flip]
           : ["army", u.role ? 2 : 1, u.flip];
   c.save();
-  if(!hero) {c.translate(x,y);parent.recoilPose(c,u,tick);c.translate(-x,-y)}
-  if (
-    !hero ||
-    !parent.drawBridgeHero(c,u,x,y,tick,assets.celestial)
-  )
+  if (!hero && u.flash > 0) {
+    c.translate(x, y);
+    parent.recoilPose(c, u, tick);
+    c.translate(-x, -y);
+  }
+  if (!hero || !parent.drawBridgeHero(c, u, x, y, tick, assets.celestial))
     image(skin[0], skin[1], x + swing, y + bob, size, skin[2], u.flash > 0);
   c.restore();
   if (u.shield > 0 && hero) oval(x, y - 36, 46, 49, "#7affd628", "#ccffec", 3);
@@ -190,6 +244,30 @@ function unit(u, tick) {
     meter(x, y - size + 4, 20, u.hp / u.max, col, 3);
   }
   if (hero) {
+    const axis = b.keys.axis;
+    const goal = b.to || (!b.manual ? route(b, b.chosen) : null);
+    const angle = axis
+      ? Math.atan2(axis.dy, axis.dx)
+      : goal
+        ? Math.atan2(goal.y - y, goal.x - x)
+        : u.flip
+          ? Math.PI
+          : 0;
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.beginPath();
+    c.moveTo(68, 0);
+    c.lineTo(43, -10);
+    c.lineTo(48, 0);
+    c.lineTo(43, 10);
+    c.closePath();
+    c.strokeStyle = "#15120e";
+    c.lineWidth = 4;
+    c.stroke();
+    c.fillStyle = sides[u.s];
+    c.fill();
+    c.restore();
     const nearHUD = y < 275;
     meter(
       x,
@@ -232,7 +310,7 @@ function post(l) {
     return;
   }
   let h = l === 1 ? 113 : 78,
-    offset = Math.sin(b.t * 4) * 4;
+    offset = brief.eco80 ? 0 : Math.sin(b.t * 4) * 4;
   line(x, y + 10, x, y - h - 3, "#372111", 7);
   line(x, y, x, y - h, "#efc47b", 3);
   c.beginPath();
@@ -243,7 +321,7 @@ function post(l) {
   c.lineTo(x + 74, y - h + 51);
   c.quadraticCurveTo(x + 39, y - h + 38, x + 2, y - h + 47);
   c.closePath();
-  c.fillStyle = f.hold ? "#184372" : "#991b0c";
+  c.fillStyle = sides[f.hold];
   c.fill();
   c.strokeStyle = "#ffc665";
   c.lineWidth = 2;
@@ -263,10 +341,11 @@ function badge(x, y, title, ratio, col, w = 209) {
 }
 function fortName(l) {
   const f = b.fort[l],
-    x = l === 0 ? 1238 : l === 1 ? 1371 : 1293,
+    x = l === 1 ? 1371 : f.x + 181,
     y = l === 0 ? 178 : l === 1 ? 309 : 738;
   let color = sides[f.hold],
-    label = l === 0 ? "驛營" : l === 1 ? "日輪旗" : "炮台";
+    label =
+      l === 0 ? "驛營" : l === 1 ? "日輪旗" : b.map80 === 2 ? "滾石台" : "炮台";
   let push = f.m * signed(f.hold);
   if (l === 1 && b.phase < 2)
     return badge(x, y, "日輪旗 · 封鎖", null, "#e1c9a3", 185);
@@ -292,8 +371,30 @@ function draw() {
   let t = b.t,
     h = b.hero;
   c.save();
-  parent.contactShake(c,h,t);
-  c.drawImage(assets.moat, 0, 0, 1672, 941);
+  parent.contactShake(c, h, t);
+  if (!b.floor80 || b.floor80.width !== canvas.width) {
+    const floor = (b.floor80 = document.createElement("canvas"));
+    floor.width = canvas.width;
+    floor.height = canvas.height;
+    floor
+      .getContext("2d")
+      .drawImage(
+        assets.moat || assets.field || assets.road,
+        0,
+        0,
+        floor.width,
+        floor.height,
+      );
+  }
+  c.drawImage(b.floor80, 0, 0, 1672, 941);
+  if (b.map80 === 2) {
+    for (const y of lanes) {
+      line(510, y, 1016, y, "#2f221eca", 66);
+      line(510, y, 1016, y, "#af95678c", 47);
+      for (let x = 530; x < 1010; x += 27)
+        line(x, y - 22, x, y + 22, "#473226", 2);
+    }
+  }
   c.fillStyle = "#261c121c";
   c.fillRect(0, 0, 1672, 941);
   for (let l of [0, 1, 2]) post(l);
@@ -383,7 +484,7 @@ function draw() {
         (u.clan.i === 5 ? "帥 · " : "") + u.clan.name,
         u.x,
         y,
-        u.s ? "#beeaff" : "#ffbc99",
+        sides[u.s],
         21,
       );
     }
@@ -415,11 +516,18 @@ function draw() {
       214,
     );
   for (let l of [0, 1, 2]) fortName(l);
-  if (b.blast) txt("炮擊！", b.blast.x, b.blast.y + 65, "#fff3b0", 30);
+  if (b.blast)
+    txt(
+      b.map80 === 2 ? "落石！" : "炮擊！",
+      b.blast.x,
+      b.blast.y + 65,
+      "#fff3b0",
+      30,
+    );
   if (!h.dead) {
+    parent.fieldKitDraw(c, b);
     unit(h, t);
-    parent.fieldKitDraw(c,b);
-    parent.drawStroke(c,h,t,.81);
+    parent.drawStroke(c, h, t, 0.81);
   }
   c.restore();
   if (!h.dead && h.hp < h.max * 0.24) {
@@ -433,7 +541,13 @@ function info() {
     s = b.side,
     t = b.t;
   const alive = [0, 0];
-  const counts = camera?.roomy ? [[0, 0], [0, 0], [0, 0]] : null;
+  const counts = camera?.roomy
+    ? [
+        [0, 0],
+        [0, 0],
+        [0, 0],
+      ]
+    : null;
   for (const u of b.units) {
     if (u.dead) continue;
     alive[u.s]++;
@@ -444,7 +558,7 @@ function info() {
       const row = $("fronts").children[lane];
       row.firstElementChild.textContent = red;
       row.lastElementChild.textContent = blue;
-      const pct = red + blue ? 100 * red / (red + blue) : 50;
+      const pct = red + blue ? (100 * red) / (red + blue) : 50;
       row.style.setProperty("--balance", pct + "%");
     });
   }
@@ -483,11 +597,17 @@ function info() {
     el.classList.toggle("on", l === b.chosen);
     if (!vertical.matches) continue;
     const stronghold = b.fort[l];
-    el.dataset.flag = l !== 1 || b.phase >= 2
-      ? (stronghold.hold === s ? "我方" : "敵方") +
-        (stronghold.c?.[1 - stronghold.hold] ? "爭奪" : "佔領")
-      : (b.phase ? "守將 " + percent(b.guard.hp / b.guard.max) : "城門 " + percent(b.gate.hp / b.gate.max)) + "%";
-    el.classList.toggle("friendly", stronghold.hold === s && (l !== 1 || b.phase === 2));
+    el.dataset.flag =
+      l !== 1 || b.phase >= 2
+        ? (stronghold.hold === s ? "我方" : "敵方") +
+          (stronghold.c?.[1 - stronghold.hold] ? "爭奪" : "佔領")
+        : (b.phase
+            ? "守將 " + percent(b.guard.hp / b.guard.max)
+            : "城門 " + percent(b.gate.hp / b.gate.max)) + "%";
+    el.classList.toggle(
+      "friendly",
+      stronghold.hold === s && (l !== 1 || b.phase === 2),
+    );
   }
   for (const [k, el] of [...document.querySelectorAll(".spell")].entries()) {
     el.disabled = h.dead > 0 || b.cd[k] > 0;
@@ -520,8 +640,8 @@ function info() {
       "s</b><small>傳往" +
       task(b, b.call.lane) +
       (vertical.matches ? "</small>" : " · 空格</small>");
-  $("decree").textContent = vertical.matches ? "國王令" : "國王令　G";
-  $("decree").hidden = !brief.king || b.ordered;
+  $("decree").textContent = "軍令";
+  $("decree").hidden = !b.calls80;
   const aid = $("aid"),
     a = b.support,
     friend = potentialAlly(b);
@@ -569,25 +689,50 @@ function reportLine(a, timed) {
 
 async function begin(side) {
   await ready;
+  if (!assets.moat)
+    document.documentElement.style.setProperty(
+      "--moat",
+      "url(" + (assets.field || assets.road).src + ")",
+    );
   if (!parent.enlist7(window, true)) return;
   scene = "field";
+  document.querySelectorAll(".route b").forEach((node, i) => {
+    node.textContent = names[i];
+    $("fronts").children[i].childNodes[1].textContent = names[i];
+  });
+  document.documentElement.style.setProperty("--armyA", sides[0]);
+  document.documentElement.style.setProperty("--armyB", sides[1]);
+  if (brief.map80 === 2)
+    document.querySelectorAll(".route small")[2].textContent = "搶滾石台";
+  for (const i of [0, 1]) {
+    $("n" + i).style.background =
+      "linear-gradient(" +
+      (i ? 90 : 270) +
+      "deg," +
+      sides[i] +
+      "8c,transparent)";
+    $("n" + i).style.color = "white";
+  }
   b = field(side, seed++);
   b.stroke = parent.beginStroke;
-  b.kit=parent.fieldKit();
-  b.hero.range=b.kit.range;
-  b.classAttack=parent.fieldKitAttack;
-  const spells=document.querySelectorAll(".actions .spell b");
-  spells[0].textContent=b.kit.names[0];
-  spells[2].textContent=b.kit.names[2];
-  spells[2].parentElement.title=b.kit.names[2]+" · 同時拉族集結";
+  b.kit = parent.fieldKit();
+  b.hero.range = b.kit.range;
+  b.classAttack = parent.fieldKitAttack;
+  const spells = document.querySelectorAll(".actions .spell b");
+  spells[0].textContent = b.kit.names[0];
+  spells[2].textContent = b.kit.names[2];
+  spells[2].parentElement.title = b.kit.names[2] + " · 同時拉族集結";
   b.enqueue = parent.queueStrike;
   b.resolve = parent.resolveStrikes;
   b.buffer = parent.bufferAction;
-  b.contact = (u,v,t,crit,killed)=>parent.registerContact(u,v,t,crit,killed,!audioOn);
-  b.pad = parent.mountPad($("hud"),b.keys,()=>{ if(b.auto) drive() });
-  parent.bindActions($("hud"),".spell,.route,#aid,#rally,#decree");
-  window.addEventListener("blur",b.pad.reset);
-  vertical.addEventListener("change",b.pad.reset);
+  b.contact = (u, v, t, crit, killed) =>
+    parent.registerContact(u, v, t, crit, killed, !audioOn);
+  b.pad = parent.mountPad($("hud"), b.keys, () => {
+    if (b.auto) drive();
+  });
+  parent.bindActions($("hud"), ".spell,.route,#aid,#rally,#decree");
+  window.addEventListener("blur", b.pad.reset);
+  vertical.addEventListener("change", b.pad.reset);
   paused = false;
   stamp = -1;
   rate = 1;
@@ -600,7 +745,14 @@ async function begin(side) {
   for (let k of ["end", "break"]) $(k).hidden = true;
   $("hud").hidden = false;
   if (audioOn) parent.fieldSound7(false);
-  b.news = side ? brief.city + "點烽 · 三路迎敵" : "全軍攻城 · 先取北橋驛營";
+  b.news =
+    "戰區 " +
+    b.tier80 +
+    " · 敵軍士氣 " +
+    Math.round(100 * b.pressure) +
+    "% · " +
+    (side ? "守王城" : "搶" + names[0]);
+  $("driver").textContent = "代戰";
   b.until = 4.2;
   info();
   draw();
@@ -661,11 +813,41 @@ function pause(halt) {
     "　" +
     timeLabel(b.t) +
     " 已過";
+  $("commands80").innerHTML = [
+    ["王令 · 拉中軍", 1],
+    ["盟醫 · 救前線", 2],
+    ["復仇 · 全軍強攻", 4],
+  ]
+    .map(([name, bit]) =>
+      b.calls80 & bit
+        ? '<button onclick="useOrder80(' + bit + ')">' + name + "</button>"
+        : "",
+    )
+    .join("");
+  $("formations80").textContent = b.groups
+    .filter((g) => g.s === b.side)
+    .map(
+      (g) =>
+        g.name +
+        " " +
+        (g.drill || "推進") +
+        " " +
+        Math.round(g.morale * 100) +
+        "%",
+    )
+    .join("　");
+  $("terrain80").textContent = [
+    "過北橋搶驛營，南炮每十六秒開火。",
+    "平原騎兵跨路包抄，南炮每廿一秒開火。",
+    "窄巷盾牆先行，南崖每十三秒落石。",
+  ][b.map80];
   $("brief").textContent =
     "正門攻破後可圍攻鎮關將。將倒，兩國爭旗。攻方佔旗令旗勢下跌，跌到零即贏。守方搶返就回升。夠鐘時持旗一方勝。";
   $("campStats").textContent =
     nation[0] +
-    "軍復活　北橋 " +
+    "軍復活　" +
+    names[0] +
+    " " +
     b.northReturns +
     " 人次　城外 " +
     b.campReturns +
@@ -736,16 +918,61 @@ function conclude() {
     salute;
   $("payout").textContent = parent.settle7(window, b);
 }
+// Never write display positions back to the 24 Hz simulation.
+function present80(alpha) {
+  for (const u of b.units) {
+    u.snapX = u.x;
+    u.snapY = u.y;
+    const axis = u.me && b.keys.axis;
+    if (axis && !u.dead) {
+      const dt =
+        ((axis.speed || 1) * u.v * stepS * alpha) /
+        (Math.hypot(axis.dx, axis.dy) || 1);
+      let x = u.x + axis.dx * dt,
+        y = u.y + axis.dy * dt;
+      if (!(
+        b.map80 !== 1 &&
+        ((u.x <= L && x > L) || (u.x >= R && x < R)) &&
+        Math.abs(y - lanes[laneAt(y)]) > 28
+      )) {
+        if (!b.phase && !u.s && u.x <= 885 && laneAt(y) === 1)
+          x = Math.min(x, 885);
+        place(u, x, y);
+      }
+    } else if (Math.abs(u.px - u.x) + Math.abs(u.py - u.y) < 50) {
+      u.x = u.px + (u.x - u.px) * alpha;
+      u.y = u.py + (u.y - u.py) * alpha;
+    }
+  }
+  const cart = b.cart;
+  if (Math.abs(cart.prevX - cart.x) < 10) {
+    cart.snapX = cart.x;
+    cart.x = cart.prevX + (cart.x - cart.prevX) * alpha;
+  }
+  try {
+    draw();
+  } finally {
+    for (const u of b.units) {
+      u.x = u.snapX;
+      u.y = u.snapY;
+    }
+    if (cart.snapX !== undefined) {
+      cart.x = cart.snapX;
+      cart.snapX = undefined;
+    }
+  }
+}
 function tick(now) {
   if (scene === "field" && !paused && !parent.fishing80) {
-    const delta=Math.max(0, Math.min(0.25, (now - last) / 1000)) * rate;
-    if(!parent.spendStop(b,delta)) accum += delta;
+    const delta = Math.max(0, Math.min(0.25, (now - last) / 1000)) * rate;
+    if (!parent.spendStop(b, delta)) accum += delta;
     while (accum >= stepS && b.finish === null && !parent.stopRemaining(b)) {
+      b.cart.prevX = b.cart.x;
       advance(b, stepS);
       accum -= stepS;
     }
-    if (rendered !== b.frame) {
-      draw();
+    {
+      present80(clamp(accum / stepS, 0, 1));
       if (rendered < 0 || b.frame - rendered >= 3) {
         info();
         rendered = b.frame;
@@ -761,7 +988,7 @@ function tap(e) {
   let box = canvas.getBoundingClientRect(),
     nx = (e.clientX - box.left) / box.width,
     ny = (e.clientY - box.top) / box.height;
-  let q = ground(clamp(nx,0,1) * 1672, clamp(ny,0,1) * 941);
+  let q = ground(clamp(nx, 0, 1) * 1672, clamp(ny, 0, 1) * 941);
   if (b.auto) drive();
   manualTarget(b, q);
 }
@@ -821,22 +1048,42 @@ requestAnimationFrame(tick);
 
 function drive() {
   if (!b || paused || b.finish !== null) return;
-  if(!b.auto) b.pad.reset();
+  if (!b.auto) {
+    b.pad.reset();
+    b.delegated = true;
+  }
   b.auto = !b.auto;
   b.nextDrive = 0;
   b.keys.clear();
   $("driver").textContent = b.auto ? "接手" : "代戰";
   $("driver").classList.toggle("lit", b.auto);
   if (b.auto) moveOrder(b, b.chosen);
-  say(b, 0, b.auto ? "副將代戰，自動轉路同出招。" : "堂主接手，自行調兵。");
+  say(b, 0, b.auto ? "副將代戰，今場獎勵六成。" : "堂主接手，自行調兵。");
 }
 function kingCall() {
-  if (!b || !brief.king || b.ordered || paused || b.finish !== null) return;
-  b.ordered = true;
-  mobilize(b, b.side);
+  if (b && !paused && b.calls80) pause(true);
+}
+function useOrder80(bit) {
+  if (!paused || !(b.calls80 & bit) || b.finish !== null) return;
+  b.calls80 &= ~bit;
+  if (bit === 1) mobilize(b, b.side);
+  else if (bit === 2) {
+    for (const u of b.units)
+      if (!u.dead && u.s === b.side && u.clan.route === b.chosen) {
+        heal(b, u, u.max * 0.55);
+        u.shield = 3;
+      }
+    news(b, brief.ally + "醫隊支援" + names[b.chosen]);
+  } else if (bit === 4) {
+    for (const g of b.groups)
+      if (g.s === b.side) inspire80(b, g, "合圍", 22, 1.45);
+    news(b, "全軍復仇 · 合圍強攻廿二秒");
+  }
+  pause(false);
   info();
 }
-begin(brief.side).catch(() => {
+begin(brief.side).catch((error) => {
+  console.error(error);
   parent.exitBridge();
   parent.toast("戰場載入失敗，請重新開戰。");
 });

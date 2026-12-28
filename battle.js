@@ -795,7 +795,7 @@ function finish(win) {
     p.r.mastery[g.job] += Math.round(g.kills / 4);
     record("battle", g.kills);
     if (win) {
-      record(["war", "cart", "duel"][mode]);
+      record(["practice", "cart", "duel"][mode]);
       p.r.souls[mode]++;
     }
   }

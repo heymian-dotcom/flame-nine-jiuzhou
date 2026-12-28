@@ -185,8 +185,8 @@ function nightPanel() {
     s += "<p>喺田莊種植同收割，到穀倉交貨。亦可以交五份金穗米補給鏢隊。</p>";
   if (!done && cur[0] === "watch")
     s += "<p>守關任揀難度。點軍師佈防可以自動，普通關亦計。</p>";
-  if (!done && ["cart", "duel", "war"].includes(cur[0]))
-    s += "<p>去軍營撳「出征」，可以揀自動迎戰。</p>";
+  if (!done && ["cart", "duel"].includes(cur[0]))
+    s += "<p>去練兵場撳「出征」，可以揀自動迎戰。</p>";
   modal(
     "night",
     name,

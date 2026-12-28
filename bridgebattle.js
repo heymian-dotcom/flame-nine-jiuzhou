@@ -1,7 +1,11 @@
 "use strict";
 // Continuous field simulation. A unit stays in its own family across respawns.
 const lanes = [192, 454, 720],
-  names = ["北橋", "中路", "南橋"],
+  names = [
+    ["北橋", "中路", "南橋"],
+    ["北坡", "原野", "南營"],
+    ["北巷", "甬道", "南崖"],
+  ][brief.map80 || 0],
   nation = brief.countries,
   clans = brief.houses,
   captains = brief.chiefs,
@@ -12,13 +16,13 @@ const lanes = [192, 454, 720],
   L = 518,
   R = 1008,
   stepS = 1 / 24,
-  red = "#ff7152",
-  blue = "#71ccff",
+  red = brief.colors?.[0] || "#ff7152",
+  blue = brief.colors?.[1] || "#71ccff",
   cyan = "#68ffcf",
   gold = "#ffe396",
   sides = [red, blue],
   clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-  dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+  dist = (a, b) => Math.sqrt(d2(a, b)),
   d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2,
   laneAt = (y) => (y < 324 ? 0 : y < 589 ? 1 : 2),
   signed = (s) => (s ? 1 : -1),
@@ -37,6 +41,10 @@ function field(side, seed = 48731) {
     t: 0,
     frame: 0,
     side,
+    map80: brief.map80 || 0,
+    tier80: brief.tier80 || 3,
+    bins: new Int16Array(3300),
+    links: new Int16Array(216),
     units: [],
     groups: [],
     effects: [],
@@ -91,6 +99,12 @@ function field(side, seed = 48731) {
         captain: captains[s][i],
         route: [1, 0, 2, 1, 1, 1][i],
         members: [],
+        morale: 1,
+        retreat: 0,
+        regroup: 0,
+        drill: "",
+        boost: 0,
+        next: 0,
         lost: 0,
         kills: 0,
       };
@@ -99,11 +113,12 @@ function field(side, seed = 48731) {
         let me = s === side && i === 0 && j === 0,
           captain = j === 0,
           role = j % 9 === 4 ? 2 : j % 3 === 2 ? 1 : 0;
-        let hp = me ? 1120 : captain ? 290 : role === 0 ? 158 : 116;
+        let hp = me ? 675 : captain ? 290 : role === 0 ? 158 : 116;
         let u = {
           s,
           clan,
           slot: j,
+          form: role ? "弓兵後列" : j % 6 === 1 ? "騎兵包抄" : "盾牆推進",
           id: b.units.length,
           captain,
           me,
@@ -152,6 +167,16 @@ function field(side, seed = 48731) {
     side ? 1 : 3,
     side ? "兄弟到齊，北營交畀我哋。" : "車已經上路，過橋嘅跟住我！",
   );
+  // Opposing formations roll a visible, seeded stamina modifier once per match.
+  b.pressure = (0.77 + dice(b) * 0.46) * (1 + (b.tier80 - 3) * 0.075);
+  if (b.map80 === 1) {
+    b.fort[0].x = 875;
+    b.fort[2].x = 914;
+  }
+  if (b.map80 === 2) {
+    b.fort[0].x = 1080;
+    b.fort[2].x = 1030;
+  }
   outfitField(b);
   return b;
 }
@@ -203,9 +228,9 @@ function route(b, l) {
 }
 function task(b, l) {
   return l === 0
-    ? "北橋驛營"
+    ? names[0] + "驛營"
     : l === 2
-      ? "南橋炮台"
+      ? names[2] + (b.map80 === 2 ? "滾石台" : "炮台")
       : ["正門", "鎮關將", "日輪旗"][b.phase];
 }
 function point(b, u, l) {
@@ -216,6 +241,13 @@ function point(b, u, l) {
   else if (l !== 1) x += u.s ? 27 : -27;
   else if (b.phase === 1) x += u.s ? -14 : -46;
   else x += u.s ? 35 : -35;
+  if (!u.me) {
+    const flank = u.form === "騎兵包抄";
+    const spread =
+      u.clan.drill === "合圍" ? 1.4 : u.clan.drill === "結陣" ? 0.52 : 1;
+    if (flank) y += (u.slot < 9 ? -1 : 1) * 67 * spread;
+    x -= signed(u.s) * (flank ? 44 : u.role ? -71 : 14) * spread;
+  }
   return {
     x: x + u.ox * (l === 1 && !b.phase ? 0.34 : 0.82),
     y: y + u.oy * (l === 1 && !b.phase ? 0.8 : 1.15),
@@ -224,9 +256,9 @@ function point(b, u, l) {
 function place(u, x, y) {
   u.x = clamp(x, 75, 1565);
   u.y = clamp(y, 144, 780);
-  if (u.x > L && u.x < R) {
+  if (brief.map80 !== 1 && u.x > L && u.x < R) {
     let l = laneAt(u.y),
-      half = l === 1 ? 33 : 19;
+      half = brief.map80 === 2 ? (l === 1 ? 19 : 13) : l === 1 ? 33 : 19;
     u.y = clamp(u.y, lanes[l] - half, lanes[l] + half);
   }
 }
@@ -240,7 +272,9 @@ function march(b, u, q, dt) {
     y = q.y,
     bank = u.x <= L ? -1 : u.x >= R ? 1 : 0,
     to = x <= L ? -1 : x >= R ? 1 : 0;
-  if (!bank) {
+  if (b.map80 === 1) {
+    /* unbroken grassland */
+  } else if (!bank) {
     let l = laneAt(u.y);
     // A wing detachment must leave the blocked centre bridge on the outer bank.
     if (
@@ -275,9 +309,15 @@ function march(b, u, q, dt) {
   }
   const dx = x - u.x,
     dy = y - u.y,
-    len = Math.hypot(dx, dy);
+    len = Math.sqrt(dx * dx + dy * dy);
   if (len < 3) return;
-  const scale = Math.min(1, (u.v * dt) / len);
+  const scale = Math.min(
+    1,
+    (u.v *
+      dt *
+      (u.form === "騎兵包抄" && !u.me ? (b.map80 === 1 ? 1.7 : 1.26) : 1)) /
+      len,
+  );
   u.flip = dx < 0;
   u.walk += dt * 14;
   if (u.me) u.marching = true;
@@ -350,20 +390,24 @@ function revive(b) {
 function strike(b, u, a, dmg) {
   if (a.hp <= 0 || a.shield > 0) return;
   if (u?.me) {
-    dmg *= b.equipment;
-
+    dmg *= b.equipment * 0.17;
+  } else if (u) {
+    dmg *= u.clan.morale * (u.s === b.side ? 1 : b.pressure);
+    if (u.form === "騎兵包抄" && a.role && Math.abs(u.y - a.y) > 20)
+      dmg *= 1.21;
+    if (a.form === "盾牆推進" && !a.me && a.clan.retreat <= b.t) dmg *= 0.9;
   }
   a.hp = Math.max(0, a.hp - dmg);
-  if (u?.me) b.contact?.(u,a,b.t,false,!a.hp);
+  if (u?.me) b.contact?.(u, a, b.t, false, !a.hp);
   a.flash = 0.13;
-  if(a.me) a.guardFlash=b.t;
+  if (a.me) a.guardFlash = b.t;
   a.hit = b.t;
   if (!a.clan) {
     if (u?.me) b.score += dmg * 0.33;
     return;
   }
   if (!a.hp) {
-    a.dead = a.me ? 10 : (b.side === 1 && !a.s ? 5 : 8) + dice(b) * 5;
+    a.dead = a.me ? 10 : (b.side === 1 && !a.s ? 6.5 : 8) + dice(b) * 5;
     a.aim = null;
     b.deaths[a.s]++;
     a.clan.lost++;
@@ -391,6 +435,7 @@ function heal(b, u, n) {
 function moveOrder(b, l) {
   if (b.finish !== null) return;
   const old = b.chosen;
+  if (old !== l) inspire80(b, b.hero.clan, l === 1 ? "結陣" : "合圍", 12, 1.16);
   b.chosen = l;
   b.hero.clan.route = l;
   b.to = null;
@@ -430,42 +475,65 @@ function manualTarget(b, q) {
   b.manual = 1;
   b.hero.aim = null;
 }
-function bridgeKit(b,k,foe,power) {
-  const h=b.hero;
-  const enemies=()=>{
-    const list=b.units.filter(u=>!u.dead&&u.s!==h.s);
-    if(!h.s&&b.phase<2)list.push(route(b,1));
-    if(h.s&&!b.phase)list.push(b.cart);
+function bridgeKit(b, k, foe, power) {
+  const h = b.hero;
+  const enemies = () => {
+    const list = b.units.filter((u) => !u.dead && u.s !== h.s);
+    if (!h.s && b.phase < 2) list.push(route(b, 1));
+    if (h.s && !b.phase) list.push(b.cart);
     return list;
   };
-  const target=foe||enemies().sort((a,c)=>d2(h,a)-d2(h,c))[0];
-  b.classAttack(b,h,target,k,enemies,(u,n)=>{
-    const strength=u.clan?power:power*(h.s?2.1:1.7);
-    strike(b,h,u,n*strength);
-  },(u,x,y)=>{
-    if(((u.x<=L&&x>L)||(u.x>=R&&x<R))&&Math.abs(y-lanes[laneAt(y)])>28)return;
-    if(!b.phase&&!u.s&&u.x<=885&&laneAt(y)===1)x=Math.min(x,885);
-    place(u,x,y);
-  },!b.auto);
+  const target = foe || enemies().sort((a, c) => d2(h, a) - d2(h, c))[0];
+  b.classAttack(
+    b,
+    h,
+    target,
+    k,
+    enemies,
+    (u, n) => {
+      const strength = u.clan ? power : power * (h.s ? 2.1 : 1.7);
+      strike(b, h, u, n * strength);
+    },
+    (u, x, y) => {
+      if (
+        b.map80 !== 1 &&
+        ((u.x <= L && x > L) || (u.x >= R && x < R)) &&
+        Math.abs(y - lanes[laneAt(y)]) > 28
+      )
+        return;
+      if (!b.phase && !u.s && u.x <= 885 && laneAt(y) === 1)
+        x = Math.min(x, 885);
+      place(u, x, y);
+    },
+    !b.auto,
+  );
 }
 function tactic(b, k) {
   const h = b.hero;
   if (b.finish !== null || h.dead) return;
-  if(!b.auto && b.buffer?.(b,b.cd[k],()=>tactic(b,k)))return;
-  if(b.cd[k]>0)return;
-  if(k===1)b.stroke?.(h,b.t,null,3);
+  if (!b.auto && b.buffer?.(b, b.cd[k], () => tactic(b, k))) return;
+  if (b.cd[k] > 0) return;
+  if (k === 1) b.stroke?.(h, b.t, null, 3);
   if (k === 0) {
     b.cd[0] = 7.5;
-    if(b.classAttack)return bridgeKit(b,0,h.aim,88);
-    function cleave(){
-    circle(b, h, 170, gold);
-    for (let u of b.units)
-      if (u.s !== h.s && !u.dead && d2(u, h) < 170 ** 2) strike(b, h, u, 88);
-    if (!h.s && b.phase < 2 && dist(h, route(b, 1)) < 180)
-      strike(b, h, route(b, 1), 164);
-    if (h.s && !b.phase && dist(h, b.cart) < 175) strike(b, h, b.cart, 209);
+    if (b.classAttack) return bridgeKit(b, 0, h.aim, 60);
+    function cleave() {
+      circle(b, h, 170, gold);
+      for (let u of b.units)
+        if (u.s !== h.s && !u.dead && d2(u, h) < 170 ** 2) strike(b, h, u, 88);
+      if (!h.s && b.phase < 2 && dist(h, route(b, 1)) < 180)
+        strike(b, h, route(b, 1), 164);
+      if (h.s && !b.phase && dist(h, b.cart) < 175) strike(b, h, b.cart, 209);
     }
-    if(b.enqueue)b.enqueue({state:b,src:h,foe:h.aim,slot:0,manual:!b.auto,resolve:cleave});
+    if (b.enqueue)
+      b.enqueue({
+        state: b,
+        src: h,
+        foe: h.aim,
+        slot: 0,
+        manual: !b.auto,
+        resolve: cleave,
+      });
     else cleave();
   } else if (k === 1) {
     b.cd[1] = 15;
@@ -474,7 +542,7 @@ function tactic(b, k) {
     for (let u of b.units)
       if (u.s === h.s && !u.dead && d2(h, u) < 213 ** 2) {
         let critical = u.hp < u.max * 0.42,
-          a = heal(b, u, u.me ? 381 : 63);
+          a = heal(b, u, u.me ? 148 : 21);
         if (!u.me && a) {
           b.heals++;
           b.score += a * 0.034;
@@ -483,7 +551,7 @@ function tactic(b, k) {
             if (critical) rescued[u.clan.i]++;
           }
         }
-        u.shield = Math.max(1.75, u.shield || 0);
+        u.shield = Math.max(0.46, u.shield || 0);
       }
     const n = Math.max(...rescued);
     if (n && b.t - b.lastThanks >= 39) {
@@ -500,17 +568,18 @@ function tactic(b, k) {
         if (!h.s && !b.phase && h.x <= 885 && laneAt(y) === 1)
           x = Math.min(x, 879);
         place(u, x, y);
-        u.shield = 2;
+        u.shield = 0.82;
         u.aim = null;
         n++;
       }
+    inspire80(b, h.clan, "結陣", 10, 1.12);
     b.cd[2] = 36;
-    if(b.classAttack)bridgeKit(b,2,h.aim,75);
+    if (b.classAttack) bridgeKit(b, 2, h.aim, 49);
     circle(b, h, 146, cyan);
     for (let u of h.clan.members)
       if (!u.dead) {
         u.inspire = 9;
-        u.shield = 2;
+        u.shield = 0.82;
       }
     say(b, 0, (n ? n + " 人應召到你身邊" : "原地結陣") + "，全堂九秒強攻！");
   }
@@ -519,6 +588,8 @@ function answer(b) {
   if (!b.call || b.call.until <= b.t || b.hero.dead || b.finish !== null)
     return;
   const l = b.call.lane;
+  for (const g of b.groups)
+    if (g.s === b.side && g.route === l) inspire80(b, g, "合圍", 14, 1.17);
   moveOrder(b, l);
   let h = b.hero,
     ally = b.groups[6 * b.side + 5].members
@@ -560,6 +631,8 @@ function requestAid(b) {
   b.support = { g, from, lane, until: b.t + 32, arrived: false };
   b.radioReady = b.t + 55;
   g.route = lane;
+  inspire80(b, g, "結陣", 22, 1.2);
+  inspire80(b, b.hero.clan, "合圍", 16, 1.16);
   for (let u of g.members) u.aim = null;
   say(b, 0, names[lane] + "要人！" + g.name + "可唔可以幫手？");
   say(b, g.i, g.captain + "收到！由" + names[from] + "調人過嚟，頂住先！");
@@ -582,6 +655,8 @@ function supportTick(b) {
     return;
   }
   g.route = lane;
+  inspire80(b, g, "結陣", 22, 1.2);
+  inspire80(b, b.hero.clan, "合圍", 16, 1.16);
   if (!a.arrived && b.frame % 6 === 0) {
     const n = g.members.filter(
       (u) => !u.dead && dist(u, route(b, lane)) < 145,
@@ -604,7 +679,7 @@ function headcounts(b, l, range = 108) {
   for (let u of b.units)
     if (!u.dead && d2(u, q) < range * range) {
       c[u.s]++;
-      mass[u.s] += u.me ? 6 : u.captain ? 2 : 1;
+      mass[u.s] += u.me ? 3 : u.captain ? 2 : 1;
     }
   return { c, mass };
 }
@@ -738,6 +813,11 @@ function action(b, u, dt) {
   let me = u.me,
     l = u.clan.route;
   if (u.hit < b.t - 5) heal(b, u, dt * u.max * 0.045);
+  if (!me && u.clan.retreat > b.t) {
+    u.aim = null;
+    march(b, u, { x: u.s ? 1470 : 210, y: lanes[l] }, dt);
+    return;
+  }
   if ((b.frame + u.id) % 7 === 0) choose(b, u);
   let t = u.aim,
     obj = point(b, u, l),
@@ -768,7 +848,7 @@ function action(b, u, dt) {
         +(k.has("a") || k.has("arrowleft")),
       dy =
         +(k.has("s") || k.has("arrowdown")) - +(k.has("w") || k.has("arrowup"));
-    if(k.axis) ({dx,dy}=k.axis);
+    if (k.axis) ({ dx, dy } = k.axis);
     if (dx || dy) {
       b.to = null;
       b.manual = 1;
@@ -776,12 +856,13 @@ function action(b, u, dt) {
       let x = u.x + (dx * u.v * dt) / len,
         y = u.y + (dy * u.v * dt) / len;
       if (
+        b.map80 !== 1 &&
         ((u.x <= L && x > L) || (u.x >= R && x < R)) &&
         Math.abs(y - lanes[laneAt(y)]) > 28
       )
         x = u.x;
       if (!b.phase && !u.s && u.x <= 885 && x > 885 && laneAt(y) === 1) x = 885;
-      if (Math.abs(dx)>.06) u.flip = dx < 0;
+      if (Math.abs(dx) > 0.06) u.flip = dx < 0;
       u.walk += 14 * dt;
       place(u, x, y);
       moving = true;
@@ -793,14 +874,14 @@ function action(b, u, dt) {
   }
   if (enemy && dist(u, enemy) <= u.range + (focus ? 43 : 0)) {
     if (u.cd <= 0) {
-      u.cd = me ? (b.pad?.active() ? .32 : .52) : u.role === 0 ? 0.93 : 1.22;
+      u.cd = me ? (b.pad?.active() ? 0.32 : 0.52) : u.role === 0 ? 0.93 : 1.22;
       u.swing = 0.23;
       u.flip = u.x > enemy.x;
       let hit =
         (me ? 41 : u.captain ? 19 : u.role === 1 ? 13 : 11) *
         (u.inspire > 0 ? 1.45 : 1) *
         (0.88 + 0.24 * dice(b));
-      if (b.side === 1 && !u.s) hit *= b.phase ? 1.32 : 1.21;
+      if (b.side === 1 && !u.s) hit *= b.phase ? 1.1 : 1.09;
       if (focus)
         hit *= u.s
           ? 0.62
@@ -811,11 +892,19 @@ function action(b, u, dt) {
                 ? 1.02
                 : 0.54
               : 0.37;
-      if(me && b.classAttack)bridgeKit(b,-1,enemy,hit);
-      else if(me && b.enqueue)b.enqueue({state:b,src:u,foe:enemy,manual:!b.auto,resolve(){
-        if(!enemy.dead&&dist(u,enemy)<=u.range+(focus?43:0))strike(b,u,enemy,hit);
-      }});
-      else strike(b,u,enemy,hit);
+      if (me && b.classAttack) bridgeKit(b, -1, enemy, hit);
+      else if (me && b.enqueue)
+        b.enqueue({
+          state: b,
+          src: u,
+          foe: enemy,
+          manual: !b.auto,
+          resolve() {
+            if (!enemy.dead && dist(u, enemy) <= u.range + (focus ? 43 : 0))
+              strike(b, u, enemy, hit);
+          },
+        });
+      else strike(b, u, enemy, hit);
       if (me || focus || u.role || dice(b) < 0.21)
         effect(
           b,
@@ -828,7 +917,7 @@ function action(b, u, dt) {
         );
     }
   }
-  if (me && u.cd<=0) b.pad?.swing(u,b.t);
+  if (me && u.cd <= 0) b.pad?.swing(u, b.t);
   if (moving || (me && b.manual)) return;
   if (me) {
     march(b, u, obj, dt);
@@ -843,14 +932,14 @@ function action(b, u, dt) {
   else march(b, u, obj, dt);
 }
 function separate(b) {
-  const bags = new Map();
+  const { bins, links } = b;
+  bins.fill(-1);
   for (let u of b.units) {
     if (u.dead) continue;
     let id = ((u.x / 26) | 0) + ((u.y / 26) | 0) * 100;
     for (let n of [-101, -100, -99, -1, 0, 1, 99, 100, 101]) {
-      let group = bags.get(id + n);
-      if (!group) continue;
-      for (let v of group) {
+      for (let index = bins[id + n]; index >= 0; index = links[index]) {
+        const v = b.units[index];
         let x = u.x - v.x,
           y = u.y - v.y,
           z = x * x + y * y;
@@ -862,8 +951,8 @@ function separate(b) {
         if (!v.me) place(v, v.x - x * amt, v.y - y * amt);
       }
     }
-    if (!bags.has(id)) bags.set(id, []);
-    bags.get(id).push(u);
+    links[u.id] = bins[id];
+    bins[id] = u.id;
   }
   if (!b.phase)
     for (let u of b.units)
@@ -876,7 +965,7 @@ function capture(b, l, dt) {
   if (l === 1 && b.phase < 2) return;
   let lead = counts.mass[1] - counts.mass[0];
   if (l === 1 && b.side === 1 && b.fort[0].hold === 0)
-    lead -= Math.min(19, counts.mass[0] * 0.63);
+    lead -= Math.min(6, counts.mass[0] * 0.21);
   if (lead) {
     f.m = clamp(
       f.m +
@@ -947,7 +1036,8 @@ function artillery(b, dt) {
       q = route(b, 1);
     if (s) q = !b.phase && b.cart.hp > 0 ? b.cart : { x: q.x - 127, y: q.y };
     b.blast = { s, x: q.x, y: q.y, t: 2.7 };
-    b.guns = 16;
+    b.guns = b.map80 === 1 ? 21 : b.map80 === 2 ? 13 : 16;
+    if (b.map80 === 2) b.blast.t = 1.8;
     effect(b, "arc", b.fort[2], q, 2.7, sides[s], 4);
   }
 }
@@ -968,7 +1058,7 @@ function assault(b, dt) {
     } else {
       let close = [0, 0];
       for (let u of b.units)
-        if (!u.dead && d2(u, c) < 117 * 117) close[u.s] += u.me ? 9 : 1;
+        if (!u.dead && d2(u, c) < 117 * 117) close[u.s] += u.me ? 3 : 1;
       c.x = Math.min(848, c.x + dt * clamp(13 + close[0] - close[1], 5, 34));
       if (b.side === 1) heal(b, c, dt * 12);
       if (c.x >= 835 && (c.cd -= dt) <= 0) {
@@ -1020,7 +1110,7 @@ function advance(b, dt) {
     return;
   }
   for (let k = 0; k < 3; k++) b.cd[k] = Math.max(0, b.cd[k] - dt);
-  b.resolve?.(dt,b);
+  b.resolve?.(dt, b);
   commandHelp(b);
   intervention(b);
   if (b.nextCommand <= b.t) signal(b);
@@ -1028,7 +1118,12 @@ function advance(b, dt) {
   if (b.nextReport <= b.t) report(b);
   if (b.call && b.call.until <= b.t) b.call = null;
   b.hero.marching = false;
-  for (let u of b.units) action(b, u, dt);
+  if (b.frame % 12 === 1) formations80(b);
+  for (let u of b.units) {
+    u.px = u.x;
+    u.py = u.y;
+    action(b, u, dt);
+  }
   if (b.frame % 2 === 0) separate(b);
   for (let l of [0, 2, 1]) capture(b, l, dt);
   artillery(b, dt);
@@ -1045,6 +1140,7 @@ function mobilize(b, s) {
     let c = b.groups[6 * s + i];
     if (b.support?.g === c && b.support.lane !== 1) continue;
     c.route = 1;
+    inspire80(b, c, "結陣", 18, 1.2);
     for (let u of c.members) {
       if (u.dead) continue;
       place(u, x + u.ox * 0.67, q.y + u.oy * 1.65 + (i - 4) * 36);
@@ -1085,6 +1181,15 @@ function outfitField(b) {
     };
   b.equipment = 1 + k.percent / 100;
   b.allyAt = brief.ally ? 52 : Infinity;
+  b.calls80 =
+    (brief.orders80 || 0) &
+    ((brief.king ? 1 : 0) | (brief.ally ? 2 : 0) | (brief.counter ? 4 : 0));
+  for (const g of b.groups)
+    if (g.s === b.side) {
+      if (b.calls80 & 1) inspire80(b, g, "結陣", 24, 1.09);
+      if (b.calls80 & 4 && g.i === 0) inspire80(b, g, "合圍", 40, 1.25);
+      if (b.calls80 & 2) b.allyAt = 24;
+    }
   b.auto = false;
   for (const u of b.units)
     if (u.s === b.side) {
@@ -1128,6 +1233,7 @@ function commandHelp(b) {
     if (n) news(b, brief.ally + "醫隊馳援 · " + n + " 名袍澤回復氣血");
   }
   if (!b.auto || b.frame % 12) return;
+  b.delegated = true;
   if (b.hero.dead) {
     if (b.phase === 2) revive(b);
     return;
@@ -1142,11 +1248,12 @@ function commandHelp(b) {
             ? 2
             : 1;
     if (l !== b.chosen || b.manual) moveOrder(b, l);
+    if (l !== 1) requestAid(b);
     if (b.call && b.call.lane === l && dist(b.hero, route(b, l)) > 300)
       answer(b);
-    b.nextDrive = b.t + 8;
+    b.nextDrive = b.t + 12;
   }
-  if (b.t > 7) {
+  if (b.t > 7 && b.frame % 96 === 0) {
     if (
       b.units.some((u) => !u.dead && u.s !== b.side && dist(u, b.hero) < 166) ||
       dist(b.hero, route(b, 1)) < 167
@@ -1164,5 +1271,35 @@ function commandHelp(b) {
     )
       tactic(b, 1);
     if (dist(b.hero, route(b, b.chosen)) < 185) tactic(b, 2);
+  }
+}
+
+function inspire80(b, g, drill, time, power) {
+  g.drill = drill;
+  g.boost = Math.max(g.boost, b.t + time);
+  g.morale = Math.max(g.morale, power);
+}
+function formations80(b) {
+  for (const g of b.groups) {
+    if (g.retreat > b.t) continue;
+    if (g.retreat) {
+      g.retreat = 0;
+      inspire80(b, g, "結陣", 7, 1.1);
+    }
+    if (g.boost <= b.t) {
+      g.morale = 1;
+      g.drill = "";
+    }
+    let losses = 0;
+    for (const u of g.members) if (u.dead) losses++;
+    if (losses > N / 2 && b.t >= g.next) {
+      g.drill = "撤退重整";
+      g.retreat = b.t + 6;
+      g.next = b.t + 24;
+      g.morale = 0.8;
+      g.regroup++;
+      if (g.s === b.side && g.regroup === 1)
+        say(b, g.i, g.name + "折損過半，退六秒再結陣！");
+    }
   }
 }

@@ -242,7 +242,7 @@ const stampKinds = [
   [
     "出兵、國戰、會戰",
     ["war", "defence", "siege", "guildwar", "province"],
-    "camp(0)",
+    "standardHub()",
   ],
   ["押鏢、跑商", ["cart", "trade", "familyCart"], "camp(1)"],
   [

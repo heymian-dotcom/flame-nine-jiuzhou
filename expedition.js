@@ -590,7 +590,7 @@ function completeMarch() {
 function soulPanel() {
   const r = p.r;
   let body =
-    "<p>遠征、野外首領、軍營勝仗同副本都可以取得魂玉。每次啟用一隻戰魂，行走江湖同軍營戰鬥都有效。</p>";
+    "<p>遠征、野外首領、練兵場勝仗同副本都可以取得魂玉。每次啟用一隻戰魂，行走江湖同練兵場戰鬥都有效。</p>";
   soulCards.forEach(([name, move, desc, id, col], i) => {
     let lv = r.soulLevel[i],
       cost = 3 + lv * 2;

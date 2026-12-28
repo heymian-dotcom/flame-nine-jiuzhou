@@ -381,7 +381,7 @@ function journal() {
     suggest(
       "九州國戰",
       "帶兵去" + cities[(p.stage - 1) % 9] + "，升級同賺軍功。",
-      "軍營",
+      "練兵場",
       "camp(0)",
     );
   body += "<h3>最近七個遊玩日</h3>";

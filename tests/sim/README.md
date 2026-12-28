@@ -23,3 +23,21 @@ node tests/sim/run.js idle 1461 21 > test-results-sim/idle-1461.jsonl
 node tests/sim/compare.js > test-results-sim/hours.jsonl
 node tests/sim/verify.js test-results-sim
 ```
+
+## 三橋國戰
+
+每組用同一批 72 個種子，合共 216 場。第三戰區，裝備 +5%，無糧車、國令或者外交加成。六個職業各十二場，三張圖各廿四場，攻守對半。每步用正式版 advance 跑 1/24 秒，命中判定用 Chromium Canvas 路徑同正式版職業資料。唔畫畫面，獨立效能測試會量度全圖 216 人、四倍 CPU 降速下實際 rAF 次數同主角繪圖位置。
+
+* orders 每十二秒按據點決定路線，發求援，接同路元帥令，近身自動普攻。
+* full 同樣落令，另按住普攻，每半秒根據敵人距離同血量檢查三招。
+* auto 交畀遊戲內副將，唔再輸入。
+
+```sh
+for policy in orders full auto
+do
+  node tests/sim/bridge.js "$policy" 72 > "test-results-sim/$policy.jsonl"
+  node tests/sim/verify-bridge.js "$policy" "test-results-sim/$policy.jsonl"
+done
+```
+
+每組獨立驗收。勝率目標係所有職業、地形、攻守加埋計，唔表示每個單獨組合都有同一個勝率。

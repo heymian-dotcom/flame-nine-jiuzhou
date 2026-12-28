@@ -226,7 +226,7 @@ function stepPolitics(afterBattle = false) {
     Math.floor(seaRandom(turn, 19) * 8)
   ].i;
   if (!r.invasion && turn % 4 === 0 && a !== r.allyCountry - 1) {
-    r.invasion = a + 1;
+    r.invasion = a + 1; alert80(r);
     worldNews(4, a, r.origin);
     note(country(a) + "來犯 · 十國可應戰", "#ffc087");
   } else {
@@ -382,7 +382,7 @@ function nationPanel() {
     (r.invasion
       ? row(
           "<b>" + country(r.invasion - 1) + "來犯</b>　·　守住王都",
-          btn("守城", "launchGrand(1)", true),
+          btn("守城", "enterBridge(1)", true),
         )
       : "") +
     row(

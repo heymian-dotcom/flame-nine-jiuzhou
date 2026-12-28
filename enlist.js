@@ -211,7 +211,7 @@ function postMuster() {
         "村長失咗一趟鏢　·　去翠竹林搵線索",
         btn("跟主線", "claimStory()", true),
       ) +
-      row("軍侯急召　·　組軍攻城或護送皇鏢", btn("去軍營", "camp()")) +
+      row("軍侯急召　·　組軍攻城或護送皇鏢", btn("去練兵場", "camp()")) +
       row(
         "今日行程　·　國戰、打寶、江湖三條路線",
         btn("睇路線", "itinerary()"),

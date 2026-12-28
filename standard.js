@@ -30,6 +30,15 @@ const serial7 = () => restSerial(dayKey());
 function standardDefaults() {
   const ten = () => Array(10).fill(0);
   return {
+    bMap80: 0,
+    bTier80: 3,
+    bForm80: 2,
+    bOrders80: 7,
+    bLoss80: 0,
+    bEnemy80: 0,
+    bAlert80: 0,
+    bPay80: 0,
+    bSoulPay80: 0,
     bridgeRuns: 0,
     bridgeVictories: 0,
     bridgeEngines: 0,
@@ -76,7 +85,14 @@ function readStandard(r, old) {
   }
   // The Phoenix was free to every existing account, including players
   // who had switched back to their class costume before upgrading.
-  if(!Object.hasOwn(old,"bPhoenix") || old.bRegalia===1)r.bPhoenix=true;
+  if (!Object.hasOwn(old, "bPhoenix") || old.bRegalia === 1) r.bPhoenix = true;
+  r.bTier80 = clamp(r.bTier80, 1, 5);
+  r.bMap80 = clamp(r.bMap80, 0, 2);
+  r.bForm80 = clamp(r.bForm80, 1, 3);
+  r.bLoss80 = clamp(r.bLoss80, 0, 30);
+  r.bSoulPay80 %= 5;
+  r.bPay80 %= 5;
+  r.bOrders80 &= 7;
   r.bGleam = Math.min(2, r.bGleam);
   r.bBadges =
     (r.bridgeRuns > 0 ? 1 : 0) +
@@ -162,6 +178,7 @@ function movePost(winner, loser) {
       .map((owner, j) => (owner === loser ? j : -1))
       .filter((j) => j >= 0);
   const spot =
+    eligible.find((j) => j === p.r.bLoss80 - 1 && winner === p.r.origin) ??
     eligible.find((j) => Math.floor(j / 3) === winner) ??
     eligible.find((j) => Math.floor(j / 3) === loser) ??
     eligible[0];
@@ -175,11 +192,26 @@ function place7(id) {
 function standardDawn(r = p.r) {
   const i = r.origin,
     t = serial7();
+  if (r.invasion && r.bEnemy80 !== r.invasion) alert80(r);
+  if (r.invasion && r.bAlert80 && t > r.bAlert80 && !bridgeSession) {
+    const foe = r.invasion - 1;
+    if (foe !== i && r.invasion !== r.allyCountry) {
+      const post = movePost(foe, i);
+      if (post) {
+        r.bLoss80 = post;
+        r.bVendetta[i] = foe + 1;
+        r.bAfter[i] = t;
+        note("王城無人應戰，失守 " + place7(post) + "。即刻可以反攻！");
+      }
+    }
+    r.invasion = r.bEnemy80 = r.bAlert80 = 0;
+  }
   if (r.bThreat[i] && r.bThreatDay[i] <= t && !r.invasion) {
     const rival = r.bThreat[i];
     r.bThreat[i] = 0;
     if (rival !== i + 1 && rival !== r.allyCountry) {
       r.invasion = rival;
+      alert80(r);
       worldNews(4, rival - 1, i);
       note(country(rival - 1) + "回師反攻，去「國戰」守城！");
     }
@@ -198,8 +230,36 @@ function warSeat() {
     i = r.origin;
   return r.crowned[i] ? p.name : leaders7[i][5];
 }
+function alert80(r) {
+  r.bEnemy80 = r.invasion;
+  r.bAlert80 = serial7();
+}
+const fronts80 = [
+  ["三橋烽火", "moat", "三橋分兵，南炮每十六秒轟中路"],
+  ["平原會戰", "field", "跨線馳援，騎兵加速，南營重炮廿一秒一發"],
+  ["山城巷戰", "road", "窄巷結陣，南崖每十三秒落石"],
+];
+function plan80(map, bit = 0) {
+  const r = p.r;
+  if (bit) r.bOrders80 ^= bit;
+  else r.bMap80 = map;
+  save();
+  standardHub();
+}
+function armyColors80(h, side) {
+  const me = states[h].color,
+    foe = [0, 5, 6, 8].includes(h) ? "#64beff" : "#ff7654";
+  return side ? [foe, me] : [me, foe];
+}
+function promote80(r, won) {
+  r.bForm80 += won ? 1 : -1;
+  if (r.bForm80 === 4 || r.bForm80 === 0) {
+    r.bTier80 = clamp(r.bTier80 + (won ? 1 : -1), 1, 5);
+    r.bForm80 = 2;
+  }
+}
 function standardHub() {
-  if (game) return toast("先返回軍營，再開三橋國戰。");
+  if (game) return toast("先返回練兵場，再開三橋國戰。");
   today();
   standardDawn();
   const r = p.r,
@@ -210,15 +270,37 @@ function standardHub() {
     v = r.bVendetta[h],
     ready = vengeance7(),
     ally = r.allyCountry,
-    prep = kit7();
-  let html = `<div class="stdHero" style="--field:${artURL("moat")}">
- <div><small>${country()}　✦　${office()} · ${houses7[h][0]}</small><b>三橋烽火</b>
+    prep = kit7(),
+    front = fronts80[r.bMap80];
+  let html = `<div class="stdHero" style="--field:${artURL(front[1])}">
+ <div><small>${country()}　✦　${office()} · ${houses7[h][0]}</small><b>${front[0]} · 戰區 ${r.bTier80}/5</b>
  <div>十二家族　216 人　六分鐘爭旗</div></div>
  <div class="stdAvatar">${glorySprite(p.r.bRegalia || 1, p.r.bRegalia ? p.r.mounted : true)}</div></div>
- <div class="stdNews">${r.invasion ? country(d) + "大軍壓境，" + states[h].city + "告急！" : r.bThreat[h] ? country(r.bThreat[h] - 1) + "喺邊境集結，準備反攻。" : leaders7[h][1] + "帶隊候命，等你一齊搶北橋。"}　${ally ? "盟友 " + country(ally - 1) + "會派醫隊。" : ""}</div>
+ <div class="stdNews">${r.invasion ? country(d) + "大軍壓境，" + states[h].city + "告急！過午夜冇應戰會失去一個據點。" : r.bThreat[h] ? country(r.bThreat[h] - 1) + "喺邊境集結，準備反攻。" : leaders7[h][1] + "帶隊候命，等你一齊搶北橋。"}　${ally ? "盟友 " + country(ally - 1) + "會派醫隊。" : ""}</div>
+ <div class="stdNote">${fronts80.map(([label], j) => btn(label, "plan80(" + j + ")", j === r.bMap80)).join("")}<br>${front[2]}。淨勝兩場升區，淨負兩場降區。開過代戰只收六成獎勵。裝備每仗累積 3/5，勝仗魂玉另計，滿一件即派。</div>
+ <div class="stdNote">${[
+   ["王令", "登基", !!r.crowned[h]],
+   ["盟醫", "結盟", !!ally],
+   ["復仇", "反攻", ready],
+ ]
+   .map(([label, why, ok], j) =>
+     btn(
+       (ok && r.bOrders80 & (1 << j) ? "✓ " : "") +
+         label +
+         (ok ? "" : " · " + why),
+       "plan80(0," + (1 << j) + ")",
+       !!(ok && r.bOrders80 & (1 << j)),
+       !ok,
+     ),
+   )
+   .join(
+     "",
+   )}<br>王令開局結陣，盟醫提早到，復仇反攻先合圍。各有一次軍令可以喺戰場用。</div>
  <div class="stdPick">
  <button class="red7" onclick="enterBridge(0)"><small>攻打${country(i)} · ${states[i].city}</small><b>領軍攻城</b><small>護車破門　斬將奪旗</small></button>
  <button class="blue7" onclick="enterBridge(1)"><small>迎擊${country(d)} · ${states[h].city}</small><b>誓守王城</b><small>截車救將　反攻奪旗</small></button></div>`;
+  if (r.bLoss80 && r.bLands[r.bLoss80 - 1] !== h)
+    html += row("待收復 · " + place7(r.bLoss80), "打贏持有國可奪回");
   if (v)
     html += row(
       "<b>舊怨 · " +
@@ -269,7 +351,7 @@ function standardHub() {
     "standard",
     "九州國戰",
     html,
-    btn("經典軍營", "camp(0)") +
+    btn("練兵場", "camp(0)") +
       btn("十國戰事", "warCouncil()") +
       btn("戰前兵書", "brief7()"),
   );
@@ -518,6 +600,7 @@ function betray7(i, confirmed = false) {
   r.enemies = h;
   r.origin = i;
   r.invasion = h + 1;
+  alert80(r);
   r.countryMoves++;
   r.passport = true;
   r.joinedDay = dayKey();
@@ -714,7 +797,7 @@ function enterBridge(side, counter = false) {
   const loading = document.createElement("div");
   loading.id = "stdLoader";
   loading.innerHTML =
-    "<b>三橋烽火</b><span>十二家族集結中…</span>" +
+    `<b>${fronts80[r.bMap80][0]} · 戰區 ${r.bTier80}/5</b><span>十二家族集結中…</span>` +
     btn("返回國戰", "exitBridge()");
   document.body.append(loading);
   if (window.inlineThree) frame.srcdoc = window.inlineThree;
@@ -746,6 +829,11 @@ function enlist7(source, begin = false) {
   return {
     side: q.side,
     city: states[q.pair[1]].city,
+    map80: r.bMap80,
+    tier80: r.bTier80,
+    orders80: r.bOrders80,
+    colors: armyColors80(h, q.side),
+    eco80: r.ecoMode || reduceMotion.matches,
     king: !!r.crowned[h],
     kit: q.kit,
     seed: 48731 + 53 * r.bridgeRuns + 11 * h + q.foe - 1,
@@ -762,7 +850,7 @@ function enlist7(source, begin = false) {
     music: quietSession ? 0 : r.music,
     art: Object.fromEntries(
       [
-        "moat",
+        fronts80[r.bMap80][1],
         "army",
         "engines",
         "items",
@@ -782,7 +870,8 @@ function exitBridge(after = 0) {
   bridgeSession = null;
   window.fieldQuiet7 = false;
   clearTimeout(q.timer);
-  for (const pad of touchPads) if (pad.box.ownerDocument===q.frame.contentDocument) pad.dispose();
+  for (const pad of touchPads)
+    if (pad.box.ownerDocument === q.frame.contentDocument) pad.dispose();
   q.frame.remove();
   $("stdLoader")?.remove();
   keys.clear();
@@ -825,6 +914,10 @@ function settle7(source, b) {
     cash0 = r.warCash,
     flags = r.bBadges,
     day = serial7();
+  const delegated = !!(b.delegated || b.auto);
+  const pay = (n) => (delegated ? Math.round(n * 0.6) : n);
+  const oldTier = r.bTier80;
+  promote80(r, win);
   r.bridgeRuns++;
   r.bridgeScore += score;
   r.bridgeBest = Math.max(r.bridgeBest, score);
@@ -846,7 +939,8 @@ function settle7(source, b) {
   const moved = movePost(winner, loser);
   r.bFame[winner] = Math.min(100, r.bFame[winner] + 15);
   r.bFame[loser] = Math.max(0, r.bFame[loser] - 10);
-  if (b.side && r.invasion === d + 1) r.invasion = 0;
+  if (moved === r.bLoss80 && win) r.bLoss80 = 0;
+  if (b.side && r.invasion === d + 1) r.invasion = r.bEnemy80 = r.bAlert80 = 0;
   if (!win || b.side) {
     if (
       !r.bVendetta[h] ||
@@ -865,14 +959,14 @@ function settle7(source, b) {
   }
   const before = p.lv,
     extra = win && q.counter,
-    money = win ? 36000 + Math.min(50000, 10 * score) : 8000,
-    ingots = win ? 88 + (extra ? 100 : 0) : 12;
+    money = pay(win ? 36000 + Math.min(50000, 10 * score) : 8000),
+    ingots = pay(win ? 88 + (extra ? 100 : 0) : 12);
   p.cash += money;
   p.gold += ingots;
   p.kills += b.takedowns;
-  r.mastery[r.job] += Math.floor(b.takedowns / 4);
-  r.merit += win ? 25 : 5;
-  r.warCash += (win ? 10 : 3) + (extra ? 20 : 0);
+  r.mastery[r.job] += pay(Math.floor(b.takedowns / 4));
+  r.merit += pay(win ? 25 : 5);
+  r.warCash += pay((win ? 10 : 3) + (extra ? 20 : 0));
   r.bMail = [
     dayKey(),
     h,
@@ -889,11 +983,12 @@ function settle7(source, b) {
   if (b.takedowns) record("battle", b.takedowns);
   if (win) {
     r.bridgeVictories++;
-    p.wins[0]++;
-    p.stage = p.wins[0] + 1;
-    r.souls[0]++;
-    record(b.side ? "defence" : "war");
-    r.contribution += 20;
+    if (delegated) r.bSoulPay80 += 3;
+    if (!delegated || r.bSoulPay80 >= 5) r.souls[0]++;
+    r.bSoulPay80 %= 5;
+    record("war", 1, !!b.side);
+    if (b.side) record("defence");
+    r.contribution += pay(20);
     if (b.side && r.invasion && r.invasion !== d + 1)
       note(country(r.invasion - 1) + "再犯邊境！");
   } else {
@@ -901,12 +996,18 @@ function settle7(source, b) {
     shiftPower(d, h, 15);
     worldNews(2, d, h, 15);
   }
-  experience(Math.round(need() * (win ? 5 + Math.min(3, score / 1500) : 1.2)));
-  const reward = drop(
-    win ? Math.min(6, Math.max(4, Math.max(...p.gear.map((x) => x.g)))) : 3,
+  experience(
+    pay(Math.round(need() * (win ? 5 + Math.min(3, score / 1500) : 1.2))),
   );
-  addLoot(reward);
-  if (r.autoEquip) wearBest();
+  if (delegated) r.bPay80 += 3;
+  const reward =
+    (!delegated || r.bPay80 >= 5) &&
+    drop(
+      win ? Math.min(6, Math.max(4, Math.max(...p.gear.map((x) => x.g)))) : 3,
+    );
+  if (delegated) r.bPay80 %= 5;
+  if (reward) addLoot(reward);
+  if (reward && r.autoEquip) wearBest();
   if (r.bridgeRuns >= 1) r.bBadges |= 1;
   if (r.bridgeVictories >= 3 || r.bridgeRuns >= 5) r.bBadges |= 2;
   const newSkin =
@@ -931,7 +1032,8 @@ function settle7(source, b) {
   render();
   note("三橋" + (win ? "大捷" : "惜敗") + " · " + outcome);
   return (
-    "等級 " +
+    fronts80[r.bMap80][0] +
+    " · 等級 " +
     before +
     " → " +
     p.lv +
@@ -944,7 +1046,9 @@ function settle7(source, b) {
     "\n" +
     outcome +
     "　" +
-    gearTitle(reward) +
+    (reward ? gearTitle(reward) : "裝備進度 " + r.bPay80 + "/5") +
+    (delegated ? " · 代戰六成" : "") +
+    (oldTier !== r.bTier80 ? " · 戰區 " + oldTier + " → " + r.bTier80 : "") +
     (newSkin ? "　解鎖 " + newSkin : "")
   );
 }
