@@ -728,7 +728,8 @@ function conclude() {
 }
 function tick(now) {
   if (scene === "field" && !paused) {
-    if(!parent.stopRemaining(b)) accum += Math.max(0, Math.min(0.25, (now - last) / 1000)) * rate;
+    const delta=Math.max(0, Math.min(0.25, (now - last) / 1000)) * rate;
+    if(!parent.spendStop(b,delta)) accum += delta;
     while (accum >= stepS && b.finish === null && !parent.stopRemaining(b)) {
       advance(b, stepS);
       accum -= stepS;

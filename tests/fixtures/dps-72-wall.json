@@ -1,0 +1,24 @@
+[
+  {
+    "job": 0,
+    "manual": false,
+    "seconds": 60.000000000000355,
+    "total": 1118924
+  },
+  { "job": 0, "manual": true, "seconds": 60.00000000001904, "total": 1255368 },
+  {
+    "job": 1,
+    "manual": false,
+    "seconds": 59.999999999977796,
+    "total": 1307024
+  },
+  { "job": 1, "manual": true, "seconds": 59.999999999969326, "total": 1586880 },
+  { "job": 2, "manual": false, "seconds": 60.00000000003646, "total": 1118924 },
+  { "job": 2, "manual": true, "seconds": 60.00000000007204, "total": 1255368 },
+  { "job": 3, "manual": false, "seconds": 60.00000000007204, "total": 1118924 },
+  { "job": 3, "manual": true, "seconds": 60.00000000007204, "total": 1255368 },
+  { "job": 4, "manual": false, "seconds": 60.00000000001332, "total": 1238510 },
+  { "job": 4, "manual": true, "seconds": 59.99999999986325, "total": 1326504 },
+  { "job": 5, "manual": false, "seconds": 59.99999999986325, "total": 1118924 },
+  { "job": 5, "manual": true, "seconds": 59.99999999986325, "total": 1255368 }
+]

@@ -31,6 +31,19 @@ test("7.2 reference damage, six jobs × manual and automatic for 60 seconds", as
   console.log("DPS maximum relative error", Math.max(...errors));
   expect(Math.max(...errors)).toBeLessThan(0.03);
 });
+test("60 Hz wall clock includes manual hit stop without lowering DPS", async ({
+  page,
+  fastForward,
+}) => {
+  const baseline = require("./fixtures/dps-72-wall.json");
+  const current = await page.evaluate(simulate, true);
+  const errors = current.map((v, i) =>
+    Math.abs(1 - v.total / baseline[i].total),
+  );
+  expect(errors).toHaveLength(12);
+  console.log("DPS at 60Hz maximum relative error", Math.max(...errors));
+  expect(Math.max(...errors)).toBeLessThan(0.03);
+});
 test("contact pose and damage agree frame by frame for every combo step and attack skill", async ({
   page,
   fastForward,

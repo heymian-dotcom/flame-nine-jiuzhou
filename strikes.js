@@ -185,6 +185,22 @@ function stopRemaining(state, now = performance.now()) {
     (state.hitStops?.at(-1)?.end || 0) > now
   );
 }
+// Stop the action, not the real-time attack clock. Otherwise 35–80 ms
+// of feedback per hit lowers sustained damage by about 13% at 60 Hz.
+function spendStop(state, dt, now = performance.now()) {
+  if (!stopRemaining(state, now)) return false;
+  const actor = state.hero || state.h;
+  if (actor) {
+    if (Number.isFinite(actor.cd)) actor.cd -= dt;
+    if (Number.isFinite(actor.fire)) actor.fire -= dt;
+  }
+  const cooldowns = state.cool || state.cd;
+  if (Array.isArray(cooldowns))
+    for (let i = 0; i < cooldowns.length; i++)
+      cooldowns[i] = Math.max(0, cooldowns[i] - dt);
+  if (state.bufferedAction) state.bufferedAction.ready -= dt;
+  return true;
+}
 function rememberFall(m) {
   const boss = m.boss || m.apex,
     life = boss ? 1.4 : 0.42;

@@ -1887,6 +1887,7 @@ function worldFrame(now) {
   let dt = Math.min(0.18, (now - W.last) / 1000);
   W.last = now;
   if (!$("realm").hidden && !menu && !document.hidden) {
+    if(spendStop(W,dt,now))dt=0;
     while (dt > 0.000001 && !stopRemaining(W,now)) {
       let step = Math.min(dt, 0.05);
       worldStep(step);
