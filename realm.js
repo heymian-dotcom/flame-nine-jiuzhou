@@ -1327,7 +1327,7 @@ function worldPanel(which) {
           ) +
           row("烽火奪旗", btn("出戰", "beginFront('fort')")) +
           row("九州爭霸 · 攻城領軍餉", btn("戰況圖", "frontierPanel()", true)) +
-          row("國戰、運鏢、魔將討伐", btn("軍營", "camp()")),
+          row("練兵、運鏢、魔將討伐", btn("練兵場", "camp()")),
         open("家族", "guild") + back,
       );
       break;

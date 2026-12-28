@@ -7670,3 +7670,10 @@ article:has(#content:is([data-type="glory7"],[data-type="standard"])){width:min(
 .idleTimes,.idleTabs {display:flex;gap:4px;margin:4px 0 9px}
 .idleTimes button,.idleTabs button {min-height:41px;min-width:0;flex:1;padding:5px 0;font-size:14px}
 #content[data-type=aidPanel] p {line-height:1.52}
+
+@media (orientation:portrait){
+  body:has(#threeFront) #fish80 {left:max(6px,2.4vw);top:calc(clamp(112px,30vw,150px) + 6px);background:#1c130ceb;border:1px solid #e7bb79;color:#ffe5b6}
+}
+@media (orientation:portrait) and (max-height:696px){
+  body:has(#threeFront) #fish80 {top:108px}
+}

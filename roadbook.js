@@ -148,7 +148,7 @@ function pathAction(k) {
     capital: "capitalPanel()",
     general: "generalDetail(activeCity())",
     patrol: "patrolPanel()",
-    war: "warCouncil()",
+    war: "standardHub()",
     cart: "camp(1);convoyPanel()",
     defence: "warCouncil()",
     familyCart: "clanPanel()",

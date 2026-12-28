@@ -224,7 +224,7 @@ function carePanel(i) {
         : row(
             "御獸糧 " +
               r.petFeed +
-              "　·　每級提升攻擊同戰技 5%<br><small>異獸會跟你落野外、副本，軍營定期施展戰技。</small>",
+              "　·　每級提升攻擊同戰技 5%<br><small>異獸會跟你落野外、副本，練兵場定期施展戰技。</small>",
             btn(
               lv >= 30 ? "已滿" : "餵 " + feed + " 糧",
               "nurture(" + i + ")",

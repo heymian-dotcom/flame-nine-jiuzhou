@@ -764,13 +764,13 @@ nav button {
     border: 1px solid #92613f;
     border-bottom: 0;
   }
-  #fronts b { color: #ff9980; margin-right: .55em }
-  #fronts strong { color: #98d6ff; margin-left: .55em }
+  #fronts b { color: var(--armyA); margin-right: .55em }
+  #fronts strong { color: var(--armyB); margin-left: .55em }
   #fronts span::after {
     content: "";
     display: block;
     height: 4px;
-    background: linear-gradient(90deg,#e9532e var(--balance),#3587cd var(--balance));
+    background: linear-gradient(90deg,var(--armyA) var(--balance),var(--armyB) var(--balance));
   }
   #warView.roomy #warTip {
     position: absolute;
@@ -824,4 +824,11 @@ nav button {
   #hud .handControls .strikeKey { bottom:12px; right:6%; font-size:28px }
   #hud #aid {left:22%}
   #hud #rally {left:25%}
+}
+
+#commands80 {display:flex; flex-flow:row wrap; gap:8px}
+#commands80 button {min-height:44px; padding:6px 10px; border:1px solid #bd8749; border-radius:6px; color:#ffdc90; background:#3b2518}
+#formations80 {color:#f7d9a5;font-size:.87em}
+@media (orientation:portrait){
+  #news {width:62%}
 }

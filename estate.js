@@ -332,7 +332,7 @@ function mentorPanel() {
       )
       .join("");
     body +=
-      "<p>軍營斬敵都計入功課。每堂學完要返學堂交功課，徒弟嘅招式亦會加強。</p>";
+      "<p>練兵場斬敵都計入功課。每堂學完要返學堂交功課，徒弟嘅招式亦會加強。</p>";
   }
   modal(
     "mentor",
@@ -701,7 +701,7 @@ function placeGroups() {
         ["江湖恩怨", "duelPanel()"],
         ["通緝榜", "duelPanel(1)"],
         ["段位勳章", "duelMedal()"],
-        ["軍營戰令", "panel('quests')"],
+        ["練兵場戰令", "panel('quests')"],
         ["連刷副本", "idlePanel80(1)"],
       ],
     ],

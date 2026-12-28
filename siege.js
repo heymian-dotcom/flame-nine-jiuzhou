@@ -531,7 +531,7 @@ function siegeResult(win) {
     r.souls[(oldWins + s.part) % 3] += 3 * (1 + s.tier);
     if (final) {
       r.siegeWins++;
-      record("war");
+      record("skirmish");
       record("siege");
       p.r.siegeAgainst = 0;
     }

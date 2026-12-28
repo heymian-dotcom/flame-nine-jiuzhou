@@ -245,7 +245,7 @@ function cupWardrobe() {
     r.flags.filter(Boolean).length +
     "/6　上榜獎牌 " +
     r.medals +
-    "</center><p>戰旗附帶稱號，裝備後喺江湖同軍營生效，同時只可以揀一面。下週同轉生後仍然保留。</p>" +
+    "</center><p>戰旗附帶稱號，裝備後喺江湖同練兵場生效，同時只可以揀一面。下週同轉生後仍然保留。</p>" +
     cupFlag
       .map(([t, c, cost, tip], i) =>
         row(

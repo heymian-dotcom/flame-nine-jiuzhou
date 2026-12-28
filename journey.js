@@ -217,7 +217,9 @@ const dungeonNames = [
     dungeon: "通關副本",
     spy: "敵境刺探",
     brick: "奪磚歸營",
-    war: "國戰勝利",
+    war: "三橋國戰勝利",
+    practice: "練兵場勝利",
+    skirmish: "攻城勝利",
     cart: "護送皇鏢",
     duel: "魔將討伐",
     tower: "試煉登樓",
@@ -686,7 +688,7 @@ const bountySet = [
   ["fish", 2],
   ["tower", 2],
 ];
-function record(k, n = 1) {
+function record(k, n = 1, sharedVictory=false) {
   today();
   let r = p.r,
     a = currentStory(),
@@ -703,7 +705,7 @@ function record(k, n = 1) {
   salaryFor(k, n);
   restCredit(k, n);
   orderCredit(k, n);
-  nationalCredit(k, n);
+  if(!sharedVictory)nationalCredit(k, n);
   outCredit(k, n);
   homeRecord(k, n);
   chronicleCredit(k, n);
@@ -1041,7 +1043,8 @@ function seek(k, z) {
   closePanel();
   let r = p.r;
   z = z || levelZone();
-  if (["war", "cart", "duel"].includes(k))
+  if(k==="war")return standardHub();
+  if (["cart", "duel"].includes(k))
     return camp(["war", "cart", "duel"].indexOf(k));
   if (k === "dungeon") return worldPanel("dungeons");
   if (k === "raid" || k === "fort") return beginFront(k);

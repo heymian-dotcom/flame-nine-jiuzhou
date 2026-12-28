@@ -35,11 +35,32 @@ const { mkdirSync } = require("node:fs");
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(480);
     if (scene === "rescue") await page.clock.fastForward(4200);
-    else if (scene === "idle") {
+    else if (scene === "bridge") {
+      await page.evaluate(() => enterBridge(0));
+      await page.waitForLoadState("networkidle");
+      await page.clock.runFor(120);
+      const tab = page.frames().find((f) => f.url().includes("three.html"));
+      await tab.waitForLoadState("load");
+      await tab.evaluate(async () => {
+        await ready;
+        await document.fonts.ready;
+      });
+      await page.clock.runFor(250);
+      await tab.evaluate(() => {
+        while (b.frame < 482) advance(b, stepS);
+        info();
+        draw();
+      });
+      await page.screenshot({
+        path: resolve(dir, name + ".png"),
+        timeout: 8000,
+      });
+      return;
+    } else if (scene === "idle") {
       await page.evaluate(() => aidPanel());
     } else if (scene === "pool") {
       await page.evaluate(() => {
-        p.lv=199;
+        p.lv = 199;
         grantLevels(30);
         seasonPanel(0);
       });
