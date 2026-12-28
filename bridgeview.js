@@ -103,10 +103,12 @@ function image(name, i, x, y, w, mirror = false, flash = false) {
       t.scale(-1, 1);
     }
     t.drawImage(a, ...box, 0, 0, w * 2, w * 2);
+    part.foot=name==="engines"?0:parent.rigFoot(a,...box)*w;
     sprites.set(key, part);
   }
   if (flash) c.globalAlpha = 0.63;
-  c.drawImage(sprites.get(key), x - w / 2, y - w, w, w);
+  const sprite=sprites.get(key);
+  c.drawImage(sprite,x-w/2,y-w+sprite.foot,w,w);
   if (flash) c.globalAlpha = 1;
 }
 function oval(x, y, rx, ry, fill, line, width = 2) {
@@ -158,7 +160,7 @@ function unit(u, tick) {
     hero = u.me,
     cap = u.captain,
     size = hero ? 85 : cap ? 64 : 46,
-    bob = ~~(Math.sin(u.walk) * 2.6 + Math.cos(tick * 2 + u.id)),
+    bob = Math.sin(u.walk)*1.1,
     swing = Math.max(0, u.swing) * 23 * (u.flip ? -1 : 1);
   oval(x, y, hero ? 32 : cap ? 26 : 16, hero ? 10 : 6, "#160f09a6");
   if (hero) {
@@ -178,9 +180,9 @@ function unit(u, tick) {
   if(!hero) {c.translate(x,y);parent.recoilPose(c,u,tick);c.translate(-x,-y)}
   if (
     !hero ||
-    !parent.drawBridgeHero(c, u, x + swing, y + 4 + bob, tick, assets.celestial)
+    !parent.drawBridgeHero(c,u,x,y,tick,assets.celestial)
   )
-    image(skin[0], skin[1], x + swing, y + 4 + bob, size, skin[2], u.flash > 0);
+    image(skin[0], skin[1], x + swing, y + bob, size, skin[2], u.flash > 0);
   c.restore();
   if (u.shield > 0 && hero) oval(x, y - 36, 46, 49, "#7affd628", "#ccffec", 3);
   if (!cap) {

@@ -55,7 +55,10 @@ function standardDefaults() {
     bRoadDay: 0,
     bTrips: 0,
     bMail: Array(60).fill(0),
-    bRegalia: 1,
+    bRegalia: 0,
+    bPhoenix: false,
+    bPlume: true,
+    bCloak: true,
     bGleam: 2,
     bBadges: 0,
   };
@@ -71,6 +74,9 @@ function readStandard(r, old) {
         return Math.min(n, 1e9);
       });
   }
+  // The Phoenix was free to every existing account, including players
+  // who had switched back to their class costume before upgrading.
+  if(!Object.hasOwn(old,"bPhoenix") || old.bRegalia===1)r.bPhoenix=true;
   r.bGleam = Math.min(2, r.bGleam);
   r.bBadges =
     (r.bridgeRuns > 0 ? 1 : 0) +

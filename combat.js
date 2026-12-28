@@ -409,7 +409,7 @@ function castMantle(c, a, v) {
   }
   c.restore();
 }
-function weaponMotion(c, a, v, t) {
+function weaponMotion(c, a, v, t, carried=false) {
   const col = a.base,
     edge = a.edge,
     burst = a.slot === 2,
@@ -437,6 +437,7 @@ function weaponMotion(c, a, v, t) {
       if (a.slot === 0 || a.job === 3)
         arcCut(c, reach * 0.84, theta + Math.PI, 2.6 * k, col, edge);
     }
+    if(carried){c.restore();return}
     c.rotate(theta - 0.26);
     const grip = 14 + 21 * arm;
     trailLine(c, [0, 8, grip - 8, 15, grip, 0], "#69391c", 8);
@@ -448,12 +449,14 @@ function weaponMotion(c, a, v, t) {
     const d = Math.min(a.length, 414),
       flight = a.contact ? k : Math.min(1, v / 0.39);
     if (a.job === 1) {
+      if(!carried){
       c.beginPath();
       c.arc(0, 0, 52, -1.23, 1.23);
       c.lineWidth = 5;
       c.strokeStyle = edge;
       c.stroke();
       trailLine(c, [17, -49, flight * 32 - 17, 0, 17, 49], "#fffad4", 2);
+      }
       for (let i = skill ? -2 : 0; i <= (skill ? 2 : 0); i++) {
         c.save();
         c.rotate(i * 0.133);
@@ -746,7 +749,7 @@ function drawStroke(c, h, t, size = 1) {
         7,
         j % 2 ? "#7dffc3" : colors[p.gear[4].g],
       );
-  } else weaponMotion(c, a, v, t);
+  } else weaponMotion(c,a,v,t,rigUsed.get(h)?.t===t);
   c.restore();
   if (a.slot === 3 || v < 0.11) return;
   c.save();
