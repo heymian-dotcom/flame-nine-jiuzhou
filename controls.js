@@ -39,6 +39,7 @@ function striking(k = keys) {
 function clearHands() {
   releaseStick();
   skillAim = queuedCast = null;
+  $("cancel80").hidden=true;
   for (const pad of touchPads) pad.reset();
 }
 function mountPad(root, k, takeOver = null) {
@@ -188,6 +189,11 @@ function releaseStick(e) {
 }
 function castByHand(i, aim) {
   if (menu || W.dead || W.clear || W.citadel || $("realm").hidden) return;
+  if(W.cool[i]>0){
+    if(p.r.touchBuzz&&navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(16);
+    tone(290,140,.065,.025,"triangle");
+    if(W.cool[i]>attackBuffer)toast("回氣中 · "+W.cool[i].toFixed(1)+" 秒");
+  }
   const wait=Math.max(W.cool[i],recoveryLeft());
   if (wait > 1e-6) {
     if (wait <= attackBuffer)
@@ -237,7 +243,7 @@ function bindActions(root, selector, aimable = false) {
   const receipts = receiptList(root.ownerDocument);
   root.addEventListener("pointerdown", (e) => {
     const el = e.target.closest(selector);
-    if (!el || el.disabled || e.button !== 0 || e.pointerType === "mouse") return;
+    if (!el || el.disabled || e.button !== 0 || (e.pointerType === "mouse" && !(aimable&&el.matches("#hotbar .skill")))) return;
     e.preventDefault();
     const receipt = {id:e.pointerId, x:e.clientX, y:e.clientY, at:performance.now()};
     receipts.unshift(receipt);
@@ -245,11 +251,15 @@ function bindActions(root, selector, aimable = false) {
     const i =
       aimable && el.matches("#hotbar .skill") ? Number(el.dataset.slot) : -1;
     const aim = i >= 0 && i < 3 && !p.r.tapOnly && !skillAim;
-    const entry = { el, i, id: e.pointerId, x: e.clientX, y: e.clientY, aim, receipt };
+    const entry = { el, i, id: e.pointerId, x: e.clientX, y: e.clientY, aim, receipt, start:performance.now() };
     presses.set(e.pointerId, entry);
     el.setPointerCapture(e.pointerId);
     el.classList.add("pressed9");
-    if (aim) skillAim = entry;
+    if (aim) {
+      skillAim = entry;
+      $("cancel80").hidden=false;
+      $("cancel80").classList.remove("escape");
+    }
     else if (i >= 0) castByHand(i, null);
     else el.click();
   });
@@ -259,8 +269,10 @@ function bindActions(root, selector, aimable = false) {
     const x = e.clientX - q.x,
       y = e.clientY - q.y,
       d = Math.hypot(x, y);
-    q.cancel = d > 126;
-    q.vector = d > 11 ? { x: x / d, y: y / d } : null;
+    const box=$("cancel80").getBoundingClientRect();
+    q.cancel=e.clientY<=box.bottom&&e.clientX>=box.left&&e.clientX<=box.right;
+    $("cancel80").classList.toggle("escape",q.cancel);
+    q.vector = d > 11 ? { x: x / d, y: y / d, power:Math.min(1,d/96) } : null;
     q.el.classList.toggle("cancel9", q.cancel);
   });
   function finish(e) {
@@ -272,7 +284,12 @@ function bindActions(root, selector, aimable = false) {
     q.el.classList.remove("pressed9", "cancel9");
     if (q === skillAim) {
       skillAim = null;
-      if (e.type === "pointerup" && !q.cancel) castByHand(q.i, q.vector);
+      $("cancel80").hidden=true;
+      if (e.type === "pointerup" && !q.cancel) {
+        const charge=jobKits[p.r.job].skills[q.i].charge;
+        const aim=charge?{...q.vector,charge:clamp((performance.now()-q.start)/1000/charge,0,1)}:q.vector;
+        castByHand(q.i,aim);
+      }
     }
   }
   for (const evt of ["pointerup", "pointercancel", "lostpointercapture"])
@@ -300,7 +317,7 @@ function controlsPanel() {
       option("搖桿大小", "padSize", padSizes[r.padSize]) +
       option("搖桿靈敏度", "padGain", padGains[r.padGain]) +
       option("江湖出招", "tapOnly", r.tapOnly ? "按下即放" : "拖動瞄準") +
-      "<p>輕點自動揀敵。拖動攻擊招式揀方向，放手出招，拉到紅色就取消。輕功跟搖桿方向。</p>" +
+      "<p>輕點自動揀敵。拖招揀方向同距離，拖遠咗會用最遠距離。拖入頂部紅區再放手取消。輕功跟搖桿方向。</p>" +
       option("命中震屏", "shakeOff", r.shakeOff ? "關" : "開") +
       (navigator.vibrate
         ? option("手機震動", "touchBuzz", r.touchBuzz ? "開" : "關")

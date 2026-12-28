@@ -88,55 +88,7 @@ function extraTargets(focus, type, targets) {
     .slice(0, type === 2 ? 2 : 8);
 }
 function drawAim(c) {
-  if (!skillAim || !W.hero || W.dead) return;
-  const { cancel, i, vector } = skillAim,
-    h = W.hero;
-  const radius = [W.stats.range + 86, 420, 390][i];
-  const t = strikeFocus(
-    h,
-    W.mobs.filter((m) => canStrike(m, h, radius)),
-    vector,
-  );
-  const angle = vector
-    ? Math.atan2(vector.y, vector.x)
-    : t
-      ? Math.atan2(t.y - h.y, t.x - h.x)
-      : h.face < 0
-        ? Math.PI
-        : 0;
-  const tint = cancel ? "#ff5654" : "#77edff";
-  c.save();
-  c.translate(h.x, h.y);
-  c.strokeStyle = tint;
-  c.fillStyle = tint + "1a";
-  c.lineWidth = 3;
-  c.beginPath();
-  c.arc(0, 0, radius, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  if (t && !cancel) {
-    c.beginPath();
-    c.ellipse(t.x - h.x, t.y - h.y, 52, 25, 0, 0, Math.PI * 2);
-    c.strokeStyle = "#fff3a1";
-    c.lineWidth = 6;
-    c.stroke();
-  }
-  if (cancel) textW("鬆開取消", 0, -192, 29, "#ffaf97");
-  c.rotate(angle);
-  c.fillStyle = tint + "5e";
-  c.beginPath();
-  c.moveTo(0, 0);
-  c.arc(0, 0, radius, -0.27, 0.27);
-  c.closePath();
-  c.fill();
-  c.fillStyle = tint;
-  c.beginPath();
-  c.moveTo(radius, 0);
-  c.lineTo(radius - 42, 17);
-  c.lineTo(radius - 34, 0);
-  c.lineTo(radius - 42, -17);
-  c.fill();
-  c.restore();
+  previewKit(c);
 }
 function beginStroke(h, now, foe, slot = -1, dir = null, skin = p.r.bRegalia, queued = false) {
   const old = blows.get(h);

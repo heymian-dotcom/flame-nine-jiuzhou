@@ -416,6 +416,7 @@ function draw() {
   if (b.blast) txt("炮擊！", b.blast.x, b.blast.y + 65, "#fff3b0", 30);
   if (!h.dead) {
     unit(h, t);
+    parent.fieldKitDraw(c,b);
     parent.drawStroke(c,h,t,.81);
   }
   c.restore();
@@ -570,6 +571,13 @@ async function begin(side) {
   scene = "field";
   b = field(side, seed++);
   b.stroke = parent.beginStroke;
+  b.kit=parent.fieldKit();
+  b.hero.range=b.kit.range;
+  b.classAttack=parent.fieldKitAttack;
+  const spells=document.querySelectorAll(".actions .spell b");
+  spells[0].textContent=b.kit.names[0];
+  spells[2].textContent=b.kit.names[2];
+  spells[2].parentElement.title=b.kit.names[2]+" · 同時拉族集結";
   b.enqueue = parent.queueStrike;
   b.resolve = parent.resolveStrikes;
   b.buffer = parent.bufferAction;

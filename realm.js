@@ -158,6 +158,8 @@ function paintUnit(u) {
   let x = u.x,
     y = u.y,
     bob = u.walk ? Math.sin(W.time * 16) * 4 : Math.sin(W.time * 2 + x) * 1.5;
+  if(u.liftUntil>W.time&&!reduceMotion.matches&&!r.ecoMode)
+    y-=Math.sin(Math.PI*(u.liftUntil-W.time)/.43)*64;
   if (u.guard) oval(x, y, 135, 115, "#fa40131a", "#ffe3ae66");
   oval(x, y, size * 0.37, size * 0.105, "#27140461");
   if (!u.falling && (hero || W.target === u || u.elite))
@@ -296,6 +298,8 @@ function paintUnit(u) {
   c.restore();
   tileFlash=false;
   if (u.falling) return;
+  if(u.burn)textW("灼燒 "+u.burn,x,y-size-35,17,"#ffae76");
+  if(hero&&kitHint())textW(kitHint(),x,y+29,17,jobKits[r.job].color);
   if (W.standard === u) tile("emblems", 3, x + size * 0.46, y - size * 0.4, 56);
   const label =
     y - size - 7 - (hero ? (W.jump?.lift || 0) + (inAir() ? 14 : 0) : 0);
@@ -599,6 +603,7 @@ function drawWorld() {
   }
   for (let a of W.nodes) if (a.kind !== "npc") paintNode(a);
   floorWake(c,h,W.time);
+  kitPaint(c);
   drawAim(c);
   drawFalls();
   let units = [

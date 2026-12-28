@@ -35,7 +35,40 @@ const { mkdirSync } = require("node:fs");
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(480);
     if (scene === "rescue") await page.clock.fastForward(4200);
-    else if (scene === "strike") {
+    else if (scene === "aim") {
+      await page.evaluate(() => {
+        p.lv = 120;
+        p.r.job = 1;
+        travel(1);
+        p.r.afk = false;
+        W.mobs = [];
+        W.nodes = [];
+        W.hero.x = 1100;
+        W.hero.y = 660;
+        W.stats = worldStats();
+        for (const [x, y] of [
+          [112, -46],
+          [215, -89],
+          [276, 44],
+          [-163, -44],
+          [92, 118],
+        ]) {
+          const foe = spawn(1100 + x, 660 + y, 2);
+          foe.stun = 5;
+        }
+        W.announceTime = 0;
+        worldArt("beast");
+        skillAim = {
+          i: 0,
+          vector: { x: 0.921, y: -0.39, power: 1 },
+          start: performance.now() - 700,
+        };
+      });
+      await page.evaluate(async () => {
+        await Promise.all([W.back.decode(), worldArt("beast").decode()]);
+      });
+      await page.waitForLoadState("networkidle");
+    } else if (scene === "strike") {
       await page.evaluate(() => {
         p.lv = 120;
         travel(1);

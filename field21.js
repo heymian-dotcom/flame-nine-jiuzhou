@@ -27,6 +27,7 @@ function m21Create(i, l, n = 0) {
       i,
       l,
       n,
+      kit:fieldKit(),
       boss,
       hard,
       mod,
@@ -183,37 +184,28 @@ function m21Use(b, k) {
     (b.f===2?4.5:5.8)-(b.seal===1?0:b.seal===6?1:0),
     b.f===1?10:14,b.f===2?10:14,24
   ][k];
+  if(k===0||k===2) {
+    const foes=()=>b.units.filter(u=>u.hp>0&&!u.barrier);
+    const aim=b.aim?.hp>0?b.aim:nearest(h,foes());
+    if(k===2)b.focus=5;
+    fieldKitAttack(b,h,aim,k,foes,(u,mult)=>{
+      m21Hurt(b,u,mult*(k===2?66:b.seal===1?112:82));
+      if(k===0&&u.kind!==5)u.stun=1.4;
+    },m21KitMove,!!b.pad);
+    return;
+  }
   queueStrike({state:b,src:h,foe:b.aim,slot:[0,3,2,1][k],manual:!!b.pad,
     resolve:()=>m21Resolve(b,k)});
 }
+function m21KitMove(h,x,y){
+ h.x=clamp(x,32,968);h.y=clamp(y,90,480);
+}
 function m21Resolve(b,k){
-  const h=b.h;
   if(k===3)return m21Technique(b);
-  if (k === 0) {
-    for (let u of b.units)
-      if (u.hp > 0 && distance(h, u) <= 228) {
-        m21Hurt(b, u, b.seal === 1 ? 112 : 82);
-        if (u.kind !== 5) u.stun = 1.4;
-      }
-    b.effects.push({ x: h.x, y: h.y, kind: "slash", life: 0.47, t: 0.47 });
-  } else if (k === 1) {
-    b.guard = b.seal === 2 ? 4 : 3;
-    for (let u of [h, b.wagon])
-      u.hp = Math.min(
-        u.max,
-        u.hp + (b.support ? 26 : 18) + (b.seal === 5 ? 12 : 0),
-      );
-  } else {
-    b.focus = 5;
-    for (let u of b.units
-      .filter((u) => u.hp > 0)
-      .sort((a, d) => distance(h, a) - distance(h, d))
-      .slice(0, b.seal === 4 ? 8 : 6)) {
-      m21Hurt(b, u, 66);
-      b.shots.push({ x: h.x, y: h.y, target: u, t: 0.24, color: "#9afff4" });
-    }
-  }
-  if (b === m21Battle) tone([410, 310, 680][k], [94, 860, 210][k], 0.22);
+  b.guard=b.seal===2?4:3;
+  for(const u of [b.h,b.wagon])
+    u.hp=Math.min(u.max,u.hp+(b.support?26:18)+(b.seal===5?12:0));
+  if(b===m21Battle)tone(310,860,.22);
 }
 function m21Zone(b, kind) {
   const h = b.h,
@@ -336,7 +328,7 @@ function m21Step(b, dt) {
       .filter(
         (u) =>
           !u.barrier &&
-          distance(h, u) < 305 &&
+          distance(h, u) < b.kit.range &&
           !(u.kind === 5 && alive.some((v) => v.kind === 4)),
       )
       .sort((a, d) => distance(a, h) - distance(d, h));
@@ -346,10 +338,9 @@ function m21Step(b, dt) {
     if (b.lifesteal > 0) h.hp = Math.min(h.max, h.hp + 4);
     h.flip = (b.aim || targets[0]).x < h.x;
     let u = targets.includes(b.aim) ? b.aim : targets[0];
-    queueStrike({state:b,src:h,foe:u,manual:b.pad?.active(),resolve(){
-      if(u.hp>0&&!u.barrier&&distance(h,u)<305)m21Hurt(b,u,17);
-    }});
-    b.shots.push({ x: h.x, y: h.y, target: u, t: 0.17, color: "#ffe99a" });
+    fieldKitAttack(b,h,u,-1,()=>b.units.filter(m=>!m.barrier),
+      (m,n)=>m21Hurt(b,m,17*n),m21KitMove,b.pad?.active());
+    if(b.kit.range>150)b.shots.push({x:h.x,y:h.y,target:u,t:.17,color:b.kit.color});
     b.allies.forEach((a, j) => {
       let v = targets[(j + (b.f === 2 ? 1 : 0)) % targets.length];
       m21Hurt(b, v, 3.5);

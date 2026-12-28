@@ -7643,3 +7643,13 @@ article:has(#content:is([data-type="glory7"],[data-type="standard"])){width:min(
   left:50%; transform:translateX(-50%); width:min(94vw,490px);
   z-index:2147483646; background:#721f13;
 }
+
+#cancel80 {
+  position:fixed;z-index:12;left:20%;right:20%;top:0;
+  text-align:center;pointer-events:none;
+  border:1px solid #ffa491;border-top:0;border-radius:0 0 24px 24px;
+  background:#551409df;color:#ffe9c6;
+  font:bold 15px/1.25 serif;
+  padding:calc(14px + env(safe-area-inset-top)) 6px 18px;
+}
+#cancel80.escape {background:#a32511;color:white}

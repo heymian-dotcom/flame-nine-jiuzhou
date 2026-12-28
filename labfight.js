@@ -578,7 +578,7 @@ function labStep(dt) {
   bufferedCast();
   const {dx,dy}=readDrive();
   schoolTick(W, dt);
-  labNavigate(v, dx, dy, dt);
+  if(!(h.castingUntil>W.time)) labNavigate(v, dx, dy, dt);
   const list = W.mobs.filter(
     (m) =>
       m.alive &&
@@ -596,7 +596,7 @@ function labStep(dt) {
   if (h.hp <= 0) return labFinish(false);
   labPoint(v, dt);
   if (v.done) return;
-  for (const m of W.mobs) if(!(W.time<m.staggerUntil)) labThink(v, m, dt);
+  for (const m of W.mobs) if(!(W.time<m.staggerUntil||W.time<m.frozenUntil)) labThink(v, m, dt);
   labTickDanger(v, dt);
   if (h.hp <= 0) return labFinish(false);
   relicPulse(dt);

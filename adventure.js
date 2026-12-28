@@ -97,7 +97,7 @@ function newMap(type, name, map, lv, x = 1152, y = 715) {
     hero: { x, y, face: 1, cd: 0, swing: 0, lastHit: -10, hp: worldStats().hp },
     nodes: [],
     mobs: [],
-    strikes: [], recovery:null, bufferedAction:null, hitStops:[], corpses:[], bossFall:null, fallRewards:[],
+    kitEffects:[], strikes: [], recovery:null, bufferedAction:null, hitStops:[], corpses:[], bossFall:null, fallRewards:[],
     effects: [],
     warnings: [],
     companions: [],
@@ -818,7 +818,7 @@ function deal(m, power, hero = true) {
   if (hero && (resolvingStrike?.held ?? striking()) && m.boss && (W.hall || W.voyage || W.out || W.lab || W.trial))
     power *= 1.35;
   let a = W.stats,
-    crit = hero && Math.random() < a.crit,
+    crit = hero && Math.random() < a.crit + (resolvingStrike?.job===3 && (W.hero.x-m.x)*m.face<0 ? .4 : 0),
     d = Math.round(
       power *
         (W.standard?.alive && m !== W.standard ? 0.29 : 1) *
@@ -874,7 +874,7 @@ function deal(m, power, hero = true) {
   if (m.hp <= 0) lootMob(m);
 }
 function hurt(amount) {
-  if (W.jump) return;
+  if (W.jump || W.hero.immune>W.time) return;
   let a = W.stats,
     h = W.hero;
   let damage = Math.ceil(
@@ -889,6 +889,7 @@ function hurt(amount) {
       (W.buff === 2 ? 0.6 : 1) *
       (W.shield > 0 ? 0.28 : 1),
   );
+  damage=kitIncoming(damage);
   h.hp -= damage;
   h.lastHit = W.time;
   h.hit = 0.12;
@@ -896,6 +897,7 @@ function hurt(amount) {
   floatingHit(h, damage, false, "#ff8566", 16, false, true);
 }
 function walkW(u, to, v, dt) {
+  if (u.rootUntil>W.time||u.castingUntil>W.time) return;
   let d = distance(u, to);
   if (d < 1) return;
   let k = Math.min(1, (dt * v) / d);
@@ -908,105 +910,8 @@ function walkW(u, to, v, dt) {
   u.x = clamp(u.x, 180, 2115);
   u.y = clamp(u.y, 280, 1080);
 }
-function worldCast(i, automatic = false, aim = null) {
-  if (W.citadel) return;
-  if (menu || W.dead || W.cool[i] > 0 || W.clear) return;
-  let a = (W.stats = worldStats()),
-    h = W.hero,
-    j = p.r.job;
-  if (i === 3) {
-    if (h.hp >= a.hp && (automatic || W.type!=="town")) {
-      if(!automatic) toast("氣血已滿");
-      return;
-    }
-    beginStroke(h,W.time,null,3);
-    if (W.type==="town") {
-      fxW("halo", h.x, h.y, {r:130,c:"#58e680"});
-      return;
-    }
-    h.hp = Math.min(a.hp, h.hp + a.hp * 0.48 * skillScale(i));
-    if (j === 5) W.shield = 5;
-    pop(h, "回春", "#9fffaa");
-    fxW("halo", h.x, h.y, { r: 130, c: "#58e680" });
-    tone(320, 930, 0.45);
-  } else {
-    let range = [a.range + 86, 420, 390][i],
-      targets = W.mobs.filter(m=>canStrike(m,h,range));
-    const focus = strikeFocus(h,targets,aim);
-    if (!focus && (automatic || W.type!=="town")) {
-      if (!automatic) toast("射程內未有敵人");
-      return;
-    }
-    const rune=steelIndex(), oldX=h.x, oldY=h.y;
-    const move=queueStrike({src:h,slot:i,aim,foe:focus,manual:!automatic,
-      held:striking(),resolve(){
-        resolveSkill();
-        if(focus && W.hero===h && !W.clear && !menu)afterSkill(i,W);
-      }});
-    const stroke=move.pose;
-    h.face=stroke.face;
-    h.swing=.25;
-    if(!automatic && focus) W.enemy=focus;
-    if (
-      focus && !W.jump &&
-      i === 1 &&
-      (j === 0 || j === 3) &&
-      !W.out &&
-      !W.lab &&
-      !(W.voyage && W.dangers) &&
-      !(W.hall && (W.hall.warning || hallPoint()))
-    ) {
-      const {dx,dy} = readDrive();
-      const dir = aim || (dx || dy ? {x:dx,y:dy} : null);
-      if (dir) {
-        const len = Math.hypot(dir.x,dir.y) || 1;
-        h.x = clamp(h.x + 320 * dir.x / len,180,2115);
-        h.y = clamp(h.y + 320 * dir.y / len,280,1080);
-        if (dir.x) h.face = Math.sign(dir.x);
-      } else {
-        h.x = clamp(focus.x - 24,180,2115);
-        h.y = clamp(focus.y + 20,280,1080);
-      }
-    }
-    function resolveSkill() {
-      const targets=W.mobs.filter(m=>canStrike(m,h,range));
-      const focus=strikeFocus(h,targets,aim);
-      if (!focus) return;
-      const nearby=extraTargets(focus,rune,targets);
-      const ordered=[focus,...targets.filter(m=>m!==focus)];
-      for (const m of ordered) {
-        if (i === 1 && j !== 0 && j !== 3) m.stun = m.boss || m.apex ? 0.45 : 2.7;
-        const mult=m===focus ? (rune===0 ? 1.25 : rune===1 && glassGuard(m) ? 1.15 : 1) : 1;
-        deal(m, a.atk * skillDamage(i,m,j) * [1.95,2.55,4.25][i] *
-          (j===4 && i===2 ? 1.4:1) * mult);
-        if(W.hero!==h || W.clear || menu) return;
-      }
-      // Extra damage goes through the same shields, caps, boss protections
-      // and loot path as any other attack. Immune targets never trigger it.
-      if(stroke.hit) {
-        if(rune===1 && focus.alive && !glassGuard(focus))
-          focus.stun=Math.max(focus.stun || 0,1.2);
-        if(rune===4) {
-          h.hp=Math.min(a.hp,h.hp+a.hp*.04);
-          pop(h,"靈泉 +4%","#88ffca");
-        }
-        for(const extra of nearby) {
-          if(!extra.alive) continue;
-          if(rune===2) fxW("bolt",extra.x,extra.y,{c:"#d6b3ff"},.3);
-          deal(extra,a.atk * (rune===2 ? .92:.64),false);
-          if(W.hero!==h || W.clear || menu) return;
-        }
-        if(rune===3) fxW("halo",focus.x,focus.y,{r:155,c:"#ff7623"},.37);
-      }
-    }
-    if (i===2 || (oldX!==h.x || oldY!==h.y))
-      fxW("halo",h.x,h.y,{r:range,c:stroke.base},.31);
-    pop(h, hotbarNames(j)[i], "#ffdc80", 23);
-    tone(310, 52, 0.22, 0.12, "triangle");
-    if (!focus) return;
-  }
-  if(i===3)afterSkill(i,W);
-  W.cool[i] = [3.5, 7, 14, 16][i] * a.cd;
+function worldCast(i,automatic=false,aim=null){
+  return kitCast(i,automatic,aim);
 }
 function approachTarget(t, dt) {
   const h = W.hero,
@@ -1030,23 +935,8 @@ function approachTarget(t, dt) {
   )
     walkW(h, t, a.speed * (W.type === "brick" && W.carry ? 0.62 : 1), dt);
   if (d <= a.range + 10 && h.cd <= 0) {
-    const active=!!striking(), job=r.job;
-    queueStrike({src:h,foe:t,manual:active,held:active,resolve:s=>{
-      const target=canStrike(t,h,a.range+10) ? t :
-        nearest(h,W.mobs.filter(m=>canStrike(m,h,a.range+10)));
-      if(!target)return;
-      if (active && s.heavy) pop(h,"重擊","#ffdb75",23);
-      if (job===0 || job===2) {
-        for (const m of W.mobs) {
-          if (m!==target && canStrike(m,job===0?h:target,100))
-            deal(m,a.atk*.68);
-          if(W.hero!==h||W.clear||menu)return;
-        }
-      }
-      // Four shadow cuts have the same average combo bonus as three
-      // normal cuts, preserving the pre-migration sustained damage.
-      deal(target,a.atk*(s.heavy&&active?(job===3?1.64:1.48):1));
-    }});
+    const active=!!striking();
+    kitAttack(t,active);
     h.swing = 0.24;
     h.cd = (r.job===1 ? .39 : .51) * (active ? .62 : 1);
     h.face = t.x > h.x ? 1 : -1;
@@ -1065,7 +955,7 @@ function approachTarget(t, dt) {
   }
 }
 function thinkMob(m, dt) {
-  if(m.alive && W.time<m.staggerUntil){m.walk=false;return}
+  if(m.alive && (W.time<m.staggerUntil || W.time<m.frozenUntil)){m.walk=false;return}
   if (m.boss && aidActive()) return;
   let r = p.r,
     h = W.hero;
@@ -1258,7 +1148,8 @@ function petStep(dt, enemy) {
     if (a.id !== id) a.aid = 2;
     a.id = id;
     allyMove(a, dt, enemy);
-    let aim = enemy;
+    const spirit=r.job===4&&id===4&&group.lastIndexOf(4)===i;
+    let aim=spirit&&h.marked?.alive&&W.time<h.markUntil ? h.marked : enemy;
     if (id >= 15 && id < 21) {
       a.officer = id - 15;
       aim = companyTarget(W, a, enemy, W.mobs);
@@ -1283,7 +1174,7 @@ function petStep(dt, enemy) {
       distance(aim, a) < (a.officer !== undefined ? 511 : 415) &&
       a.cd < 0
     ) {
-      a.cd = 1.16;
+      a.cd = spirit?.69:1.16;
       a.swing = 0.23;
       a.face = a.x < aim.x ? 1 : -1;
       fxW(
@@ -1303,7 +1194,10 @@ function petStep(dt, enemy) {
               : id > 5
                 ? 0.33 + r.guild * 0.022
                 : 0.2 + Math.min(0.85, r.petLevel * 0.04);
+      if(spirit)factor=1.64+Math.min(.35,r.petLevel*.02);
+      const before=aim.hp;
       deal(aim, W.stats.atk * factor, false);
+      if(spirit)h.spiritDamage=(h.spiritDamage||0)+Math.max(0,before-aim.hp);
     }
   });
 }
@@ -1385,6 +1279,7 @@ function worldStep(dt) {
     a = (W.stats = worldStats());
   W.elapsed += dt;
   W.time += dt;
+  kitStep(dt);
   resolveStrikes(dt);
   if(menu||W.clear||W.hero!==h)return;
   W.announceTime -= dt;

@@ -247,7 +247,7 @@ function branchMove(s, scene, gain) {
       ? g.units.filter((m) => m.side && m.hp > 0)
       : g.mobs.filter((m) => m.alive)
   )
-    .filter((m) => distance(h, m) < 539)
+    .filter((m) => distance(h, m) < 539 && (!resolvingStrike?.area || resolvingStrike.area.contains(m)))
     .sort((a, b) => distance(a, h) - distance(b, h));
   const colour = ["#ffb873", "#88e5ff", "#dc9eff"][s.slot];
   const harm = (u, n, stun = 0) => {
@@ -268,7 +268,7 @@ function branchMove(s, scene, gain) {
     foes.slice(0, n).forEach((u) => harm(u, p, stun));
   const pulse = (n, scale, spread, gap = 1) => {
     const list = (g.schoolAuras ??= []);
-    list.push({ left: n, t: gap, gap, scale: gain * scale, spread, c: colour });
+    list.push({ left: n, t: gap, gap, scale: gain * scale, spread, c: colour, area:resolvingStrike?.area });
     if (list.length > 10) list.shift();
   };
   if (war) {
@@ -376,7 +376,7 @@ function schoolTick(g, dt) {
       war
         ? g.units.filter((m) => m.side && m.hp > 0)
         : g.mobs.filter((m) => m.alive)
-    ).filter((m) => distance(h, m) < 463);
+    ).filter((m) => distance(h,m)<463 && (!a.area || a.area.contains(m)));
     for (let m of list.slice(0, a.spread)) {
       const dmg = g.stats.atk * a.scale;
       if (war) {
