@@ -111,6 +111,7 @@ function newMap(type, name, map, lv, x = 1152, y = 715) {
     announceTime: 0,
     elapsed: 0,
     dead: 0,
+    personal80:false,coached80:false,asked80:false,
     clear: false,
     dirty: true,
     enemy: null,
@@ -663,6 +664,7 @@ function pop(a, s, c = "#fff3ac", size = 19) {
   );
 }
 function lootMob(a) {
+  idleRecord80(a);
   let r = p.r,
     wild = W.type === "wild";
   rememberFall(a);
@@ -720,6 +722,7 @@ function lootMob(a) {
     W.training.xp += xp;
   }
   const pay = Math.round((18 + 3 * a.lv) * (a.boss ? 32 : a.elite ? 6 : 1));
+  idleSample80(0,a,xp,pay);
   p.cash += pay;
   if (aidActive()) W.training.coins += pay;
   if (a.elite) r.book++;
@@ -768,6 +771,8 @@ function lootMob(a) {
       }
     }
     item.l = wild?Math.min(p.lv,a.lv+Math.ceil(a.lv*.3)+4):p.lv;
+    if(wild&&r.afk&&!a.boss&&!a.summon&&r.idleRate80[0]===r.zone)r.idleRate80[6]++;
+    if(overflow80(item))return;
     const before = aidActive() ? p.gear.slice() : null;
     addLoot(item);
     afterFall(() => {
@@ -807,7 +812,7 @@ function lootMob(a) {
     );
 }
 function deal(m, power, hero = true) {
-  if (!m?.alive || (m.boss && aidActive())) return;
+  if (!m?.alive || (m.boss && aidActive()) || firstBoss80(m,hero)) return;
   // Keep pressure on a boss with a held attack. Only player blows
   // and skills earn the bonus, before shields, limits and immunity.
   if (hero && (resolvingStrike?.held ?? striking()) && m.boss && (W.hall || W.voyage || W.out || W.lab || W.trial))
@@ -942,13 +947,7 @@ function approachTarget(t, dt) {
   if (r.afk && t.alive && !skillAim && !queuedCast) {
     if (d < a.range + 64 && W.cool[0] === 0) worldCast(0, true);
     else if (d < 298 && !W.cool[1]) worldCast(1, true);
-    else if (
-      d < 290 &&
-      !W.cool[2] &&
-      (t.elite ||
-        W.mobs.filter((m) => m.alive && distance(m, h) < 380).length >= 3)
-    )
-      worldCast(2, true);
+    // Keep the third slot available for manual timing.
   }
 }
 function thinkMob(m, dt) {
@@ -1252,7 +1251,8 @@ function worldStep(dt) {
     W.effects=W.effects.filter(e=>(e.t-=dt)>0);
     return;
   }
-  if (W.clear || menu || $("realm").hidden) return;
+  if (W.clear || menu || window.fishing80 || $("realm").hidden) return;
+  idleSample80(dt);
   const r = p.r,
     h = W.hero,
     a = (W.stats = worldStats());
@@ -1325,7 +1325,7 @@ function worldStep(dt) {
     walkW(h, W.to, a.speed * (W.type === "brick" && W.carry ? 0.62 : 1), dt);
     if (distance(h, W.to) < 5) W.to = null;
   }
-  const live = W.mobs.filter((x) => x.alive && !(x.boss && aidActive()));
+  const live = W.mobs.filter((x) => x.alive && !(x.boss && (aidActive()||W.training&&!W.training.patrol&&!x.apex&&!r.idleBoss80[r.zone])));
   if (aidActive() && W.target?.boss) W.target = null;
   if (W.target && ((!W.target.kind && !W.target.alive) || W.target.timer))
     W.target = null;
@@ -1480,6 +1480,7 @@ function worldStep(dt) {
     if (["fort", "raid"].includes(W.type)) return failFront("兵敗沙場");
     if (W.type === "wild") {
       W.dead = 4;
+      trainingTick(dt);
       note("四秒後喺本區復活，已獲獎勵保留");
       return;
     }

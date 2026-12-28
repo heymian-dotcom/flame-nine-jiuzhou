@@ -737,7 +737,7 @@ function conclude() {
   $("payout").textContent = parent.settle7(window, b);
 }
 function tick(now) {
-  if (scene === "field" && !paused) {
+  if (scene === "field" && !paused && !parent.fishing80) {
     const delta=Math.max(0, Math.min(0.25, (now - last) / 1000)) * rate;
     if(!parent.spendStop(b,delta)) accum += delta;
     while (accum >= stepS && b.finish === null && !parent.stopRemaining(b)) {
@@ -810,7 +810,12 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && scene === "field") pause(true);
 });
 window.addEventListener("blur", () => {
-  if (scene === "field") pause(true);
+  if (scene !== "field") return;
+  b.pad.reset();
+  b.keys.clear();
+  // Focusing the parent's text-only dialog must not open the tactical
+  // pause sheet as well. A real switch to a different window still pauses.
+  if (!parent.fishing80 && !parent.document.hasFocus()) pause(true);
 });
 requestAnimationFrame(tick);
 

@@ -1,6 +1,6 @@
 "use strict";
 // Foreground jobs use normal combat. Away jobs are separate and pay only on recall.
-const aidTimes = [10, 30, 60, 120],
+const aidTimes = [10, 30, 60, 120, 240],
   aidAway = [30, 60, 120, 240],
   aidStops = ["到時停", "首件龍魂或以上", "下個天關等級"],
   aidPaths = ["跟級轉圖", "留守現區"];
@@ -20,7 +20,7 @@ function stewardDefaults() {
   };
 }
 function readSteward(r) {
-  r.aidMinutes %= 4;
+  r.aidMinutes %= aidTimes.length;
   r.aidAwayIndex %= 4;
   r.aidRoute %= 2;
   r.aidStop %= 3;
@@ -43,7 +43,7 @@ function aidInTown() {
 function aidBegin(away = false) {
   let r = p.r;
   if (!aidInTown() || r.aidStart || aidActive()) return;
-  let z = r.aidRoute && r.zone ? r.zone : levelZone();
+  let z = r.idleSite80 && canReach(r.idleSite80) ? r.idleSite80 : r.aidRoute && r.zone ? r.zone : levelZone();
   if (!canReach(z)) return;
   stopTraining(true);
   r.afk = false;
@@ -55,7 +55,7 @@ function aidBegin(away = false) {
     saveWorld();
     return aidAwayPanel();
   }
-  if (p.bag.length >= 89) return toast("背包要留至少兩格，請先整理");
+  if (!r.idleOverflow80 && p.bag.length >= 89) return toast("背包要留至少兩格，請先整理");
   closePanel();
   travel(z);
   guide("kill");
@@ -105,7 +105,8 @@ function aidSort(t, item, old) {
   if (old.some((a, i) => a !== p.gear[i])) t.swaps++;
   if (!p.r.aidRecycle && !p.r.aidCompact) return;
   // Include swaps from this run only. Existing bag contents never enter the candidate set.
-  t.found.add(item);
+  for(const a of t.found)if(!p.gear.includes(a)&&!p.bag.includes(a))t.found.delete(a);
+  if(item.g<=3)t.found.add(item);
   for (const a of t.found) {
     // A new upgrade can make an earlier drop redundant even if it was never worn.
     if ((a.i !== item.i && !old.includes(a)) || a.keep || a.g > 3) continue;
@@ -145,7 +146,7 @@ function aidTick(t) {
   if (t.t >= t.until) return aidFinish(3);
   if (r.aidStop === 1 && t.gear.some(Boolean)) return aidFinish(4);
   if (r.aidStop === 2 && p.lv >= t.mark) return aidFinish(5);
-  if (p.bag.length >= 89) return aidFinish(7);
+  if (!r.idleOverflow80 && p.bag.length >= 89) return aidFinish(7);
   if (!r.aidRoute && !W.dead && levelZone() > r.zone) {
     W.training = null;
     travel(levelZone());
@@ -155,7 +156,7 @@ function aidTick(t) {
     t.zones++;
     note("託管轉場 · " + W.name);
   }
-  aidPrint(t, 1);
+  if(Math.floor(t.t)!==r.aidReceipt[1])aidPrint(t, 1);
 }
 function aidTime(s) {
   return (
@@ -211,7 +212,7 @@ function aidReport() {
     "aidReport",
     "回營戰報",
     aidSummary() + "<p>戰利品已入袋。首領、天關同廿一城留返畀你親自出戰。</p>",
-    btn("託管", "aidPanel()") +
+    btn("掛機", "aidPanel()") +
       btn("背包", "panel('bag')") +
       btn("天關", "seasonPanel()") +
       btn("廿一城", "m21Panel()", true),
@@ -314,68 +315,4 @@ function aidSetting(key, i) {
   save();
   aidPanel();
 }
-function aidPanel() {
-  if (p.r.aidStart) return aidAwayPanel();
-  if (!aidInTown()) return toast("先完成手上戰事，回到城鎮或野外");
-  let r = p.r;
-  if (aidActive())
-    return modal(
-      "aidPanel",
-      "打寶託管",
-      aidSummary() +
-        "<p>開住面板會暫停戰鬥，關閉就繼續打。收隊後可親自追王。</p>",
-      btn("繼續", "closePanel()") + btn("我接手", "aidFinish()", true),
-    );
-  const group = (key, list) =>
-    '<div class="m21Switch">' +
-    list
-      .map((s, i) =>
-        btn(s, "aidSetting('" + key + "'," + i + ")", r[key] === i),
-      )
-      .join("") +
-    "</div>";
-  modal(
-    "aidPanel",
-    "打寶託管",
-    '<div class="aidBand"><strong>小怪交畀我</strong><span>自動打怪、拾取、換強裝　·　唔掂首領</span></div>' +
-      "<h3>在線練功</h3>" +
-      group(
-        "aidMinutes",
-        aidTimes.map((v) => v + " 分"),
-      ) +
-      group("aidRoute", [
-        "跟級轉圖",
-        r.zone ? "留守" + zones[r.zone][0] : "留守推薦區",
-      ]) +
-      group("aidStop", aidStops) +
-      row(
-        "背包 " +
-          p.bag.length +
-          " / 90<br><small>本次新拾、較弱嘅普通重複裝可換銅錢。舊裝、鎖定裝保留。</small>",
-        btn(
-          r.aidRecycle ? "回收已開" : "開啟回收",
-          "aidSetting('aidRecycle'," + !r.aidRecycle + ")",
-          r.aidRecycle,
-        ),
-      ) +
-      row(
-        "龍魂重複裝<br><small>只回收今次新拾、同部位同詞綴、戰力不高於另一件嘅龍魂。神武以上保留。</small>",
-        btn(
-          r.aidCompact ? "龍魂回收中" : "回收龍魂",
-          "aidSetting('aidCompact'," + !r.aidCompact + ")",
-          r.aidCompact,
-        ),
-      ) +
-      "<p>前台先會打，切去其他分頁會暫停。夠鐘、到目標或背包將滿即停。重新開遊戲會交還控制權。</p>" +
-      "<h3>離線派遣</h3>" +
-      group(
-        "aidAwayIndex",
-        aidAway.map((n) => n + " 分"),
-      ) +
-      "<p>派遣後可關機，回來收隊領經驗同裝備。背包少過兩格時，新掉落會折算銅錢。兩種託管都唔會消耗元寶。</p>",
-    (r.aidReceipt[0] ? btn("戰報", "aidReport()") : "") +
-      btn("背包", "panel('bag')") +
-      btn("離線派遣", "aidBegin(true)") +
-      btn("開始打寶", "aidBegin()", true),
-  );
-}
+function aidPanel(){return idlePanel80()}

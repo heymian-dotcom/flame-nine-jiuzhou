@@ -71,7 +71,7 @@
         </button>
         <div id="marchPair">
           <button id="marchOpen" onclick="m21Panel()"><span>廿一城</span><small></small></button>
-          <button id="aidOpen" onclick="aidPanel()"><span>託管</span><small></small></button>
+          <button id="aidOpen" onclick="fish80()"><span>摸魚</span><small></small></button>
         </div>
       </aside>
       <button id="booster" onclick="satchel()" hidden></button>
@@ -244,6 +244,8 @@
       <div id="hint">點地面移動 · 點敵軍鎖定 · 靠近自動揮刀</div>
     </section>
     <div id="cancel80" hidden>拖到呢度取消</div>
+    <button id="fish80" hidden onclick="fish80()">摸魚</button>
+    <dialog id="plain80" aria-label="暫停"><div><strong>備忘</strong><p>已暫停</p><button autofocus onclick="fish80()">返回</button></div></dialog>
     <div id="overlay" hidden>
       <article><div id="content"></div></article>
     </div>
@@ -340,6 +342,7 @@
     <script src="splendor.js?v=7.2"></script>
     <script src="storage.js?v=8.0"></script>
     <script src="balance.js?v=8.0"></script>
+    <script src="idle.js?v=8.0"></script>
     <script src="journey.js?v=7.2"></script>
     <script src="frontier.js?v=7.2"></script>
     <script src="calendar.js?v=7.2"></script>

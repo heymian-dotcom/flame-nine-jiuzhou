@@ -150,8 +150,8 @@ function icon(i) {
     '%"></i>'
   );
 }
-// A phone opened upright starts silently. Don't change saved sound preferences.
-let quietSession = matchMedia("(orientation: portrait)").matches;
+// Restored from the active character when the save has been validated.
+let quietSession=false;
 function tone(f = 410, end = 220, t = 0.1, v = 0.04, type = "sine") {
   if (quietSession || !p.sound) return;
   try {
@@ -278,6 +278,7 @@ function attrs(gear = p.gear) {
   };
 }
 function target(m = mode) {
+  if(series?.kind==='army'&&series.id===m)return Math.max(1,playedArmy80(m));
   return m === 0 ? p.stage : p.wins[m] + 1;
 }
 function place(m = mode) {
@@ -944,9 +945,10 @@ function loadCharacter(q, label) {
         " 嘅存檔取代目前進度？",
     )
   ) {
-    const loaded = { ...fresh(), ...q, r: readRealm(q.r) };
+    const loaded = { ...fresh(), ...q, r: readRealm(q.r,q.wins) };
     if (!writeSnapshot(label)) return toast("未能備份目前角色，已取消載入。請先匯出存檔。");
     p = settle80(loaded);
+    quietSession=p.r.quiet80;paintQuiet();mixScore();
     scheduleSnapshot();
     W.lastTraining = null;
     W.training = null;

@@ -9,7 +9,7 @@ const saves80 = (() => {
     crypto.randomUUID?.() ||
     Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
   const slotKey = (s) => key + "-" + s;
-  let rev = 0,
+  let returnAt=0,rev = 0,
     head = null,
     rawLegacy = null,
     broken = null,
@@ -152,6 +152,7 @@ const saves80 = (() => {
         raw = localStorage.getItem(slotKey(head));
         const item = decode(raw);
         if (item.rev !== rev || item.writer !== ptr.writer) throw Error();
+        returnAt=item.savedAt;
         return item.data;
       }
       return validate(JSON.parse(raw));
@@ -255,6 +256,7 @@ const saves80 = (() => {
     lastPointer = pointer;
     head = slot;
     rev = record.rev;
+    if(document.hidden)returnAt=record.savedAt;
     window.storageWarning = false;
     banner?.remove();
     banner = null;
@@ -299,7 +301,13 @@ const saves80 = (() => {
       const fn = deferred;
       deferred = null;
       fn();
-    } else if (!issue) write();
+    } else if (!issue) {
+      const last=returnAt;
+      returnAt=0;
+      if(last)offlineEarn80(last);
+      write();
+      showOffline80();
+    }
   }
   function fallback(id) {
     try {
@@ -389,7 +397,7 @@ const saves80 = (() => {
     try {
       data = validate(q);
       const converted = recastCharacter(structuredClone(data));
-      data = { ...fresh(), ...converted, r: readRealm(converted.r) };
+      data = { ...fresh(), ...converted, r: readRealm(converted.r,converted.wins) };
       settle80(data);
       validate(data);
     } catch {

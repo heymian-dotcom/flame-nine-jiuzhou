@@ -6,9 +6,7 @@ function m21Notice(special) {
   $("marchOpen").lastElementChild.textContent = r.m21Wins[d - 1]
     ? "已定"
     : "第 " + d + " 日";
-  $("aidOpen").lastElementChild.textContent = aidActive()
-    ? Math.ceil((W.training.until - W.training.t) / 60) + " 分"
-    : "打寶";
+  $("aidOpen").lastElementChild.textContent = "暫停";
   $("aidOpen").classList.toggle("isOn", aidActive());
 }
 const m21Chapters = ["煙雨初行", "萬里揚帆", "劍指天闕"];

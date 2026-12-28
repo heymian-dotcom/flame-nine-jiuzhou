@@ -30,6 +30,8 @@ module.exports = function hour80(mode) {
   };
   launch();
   for (let i = 0; i < 7200; i++) {
+    if (menu === "coach80")
+      throw Error("Unexpected coach during manual dungeon combat");
     if (menu || W.clear) {
       if (menu === "failed") losses++;
       else wins++;
@@ -40,6 +42,8 @@ module.exports = function hour80(mode) {
       } else launch();
     }
     if (W.dead) losses += 0.5 / 4;
+    // Clear the first boss by hand before repeating a dungeon.
+    keys.striking = mode === "dungeon" && !clearedRoom80(0, 0) && W.room === 4;
     fastForward(0.5);
   }
   const n = p.lv - 450,

@@ -4,6 +4,7 @@
   "scripts": {
     "lint": "node tests/lint.js",
     "test": "npm run lint && playwright test",
+    "test:perf": "playwright test --config=playwright.perf.config.js",
     "test:webkit": "playwright test --project=webkit"
   },
   "engines": {

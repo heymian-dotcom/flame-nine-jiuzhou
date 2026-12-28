@@ -398,6 +398,7 @@ function hit(u, power, hero = false) {
     );
   u.hp -= damage;
   if(u===g.hero && damage>0)u.guardFlash=g.t;
+  if(hero&&damage>0&&(resolvingStrike?.manual||striking()))g.personal80=true;
   if (hero && damage>0) registerContact(g.hero,u,g.t,crit,u.hp<=0);
   u.hit = 0.105;
   if (
@@ -564,7 +565,7 @@ function control(g, enemies, dt) {
     if (target && target.hp > 0) {
       let d = distance(h, target);
       if (d < 150 && !g.cd[0]) cast(0, true);
-      else if (d < 300 && !g.cd[2] && g.t > 3) cast(2, true);
+      // The third skill is always reserved for the player.
       else if (d < 345 && !g.cd[1]) cast(1, true);
     }
   }
@@ -808,7 +809,10 @@ function finish(win) {
 
   let loot = [];
   if (win) {
-    p.wins[mode]++;
+    if(series?.kind!=="army"){
+       p.wins[mode]++;
+       if(g.personal80)p.r.armyRooms80[mode*3+p.rank]=p.wins[mode];
+    }
     p.stage = p.wins[0] + 1;
     loot = [
       drop(
@@ -1382,7 +1386,7 @@ function loop(now) {
   if (!g || g.ended) return;
   let dt = Math.min((now - last) / 1000, 0.12) * g.speed;
   last = now;
-  if (!g.paused) {
+  if (!g.paused&&!window.fishing80) {
     if(spendStop(g,dt,now))dt=0;
     while (dt > 0 && !g.ended && !stopRemaining(g,now)) {
       let s = Math.min(dt, 1 / 32);

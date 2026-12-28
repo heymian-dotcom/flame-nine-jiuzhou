@@ -58,6 +58,15 @@ function player80({ profile, seed }) {
           }
         }
         keys.striking = !!(active || W.voyage || W.target?.boss);
+        // A person taps the reserved ultimate at an elite or boss.
+        if (
+          W.target?.alive &&
+          (W.target.elite || W.target.boss) &&
+          !W.cool[2] &&
+          !W.dangers &&
+          distance(W.hero, W.target) < 260
+        )
+          castByHand(2);
         if (W.voyage) {
           dt = 0.1;
           const goal = W.dangers && towardSpot(W.dangers),
