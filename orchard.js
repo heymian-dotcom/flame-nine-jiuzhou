@@ -17,9 +17,9 @@ function startKin(trial = false) {
     };
   newMap(
     "hall",
-    "家族果園 · " + (trial ? "試戰" : kinTierNames[t]),
+    "家族果園 · " + (trial ? "練習 · 敵人隨能力調整" : kinTierNames[t]),
     "orchard0",
-    p.lv,
+    20+i*42,
     920,
     655,
   );
@@ -83,8 +83,9 @@ function startKin(trial = false) {
   let b = (v.boss = hallGuard(1494, 654, "master"));
   W.target = W.enemy = b;
   b.name = z.boss;
-  b.max = b.hp = Math.ceil(a.atk * [211, 311, 431][t] * (1 - r.guild * 0.004));
-  b.atk = a.hp * [0.065, 0.082, 0.103][t];
+  const base=trial?a:region80(W.lv);
+  b.max=b.hp=Math.ceil(base.atk*[211,311,431][t]);
+  b.atk = base.hp * [0.065, 0.082, 0.103][t];
   keys.clear();
   $("counter").hidden = false;
   announce(z.boss);
@@ -141,14 +142,14 @@ function kinEnemy(u, dt) {
   else if (u.cd <= 0) {
     u.cd = 1.24;
     u.swing = 0.18;
-    if (aim === h) hurt(u.atk);
+    if(aim===h){if(u.boss||u.elite)warning80(u,u.atk);else hurt(u.atk)}
     else if (aim !== target || v.guard <= 0) aim.hp -= u.atk;
   }
 }
 function kindred(i, rank = 1) {
   let v = W.hall,
     m = hallGuard(i.x, i.y, "guard"),
-    a = W.stats;
+    a = v.trial?W.stats:region80(W.lv);
   m.name = "果園妖兵";
   m.kinMob = true;
   m.hp = m.max = Math.ceil(a.atk * rank * [2.82, 3.94, 5.1][v.tier]);

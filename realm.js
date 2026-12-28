@@ -558,7 +558,8 @@ function drawWorld() {
     c.fillStyle = "#f623265e";
     c.strokeStyle = "#ff301b";
     c.lineWidth = 4;
-    if (q.shape === 0) oval(q.x, q.y, q.r, q.r, c.fillStyle, c.strokeStyle, 4);
+    if(q.shape===3)c.fillRect(q.x-83,0,166,1296);
+    else if (q.shape === 0) oval(q.x, q.y, q.r, q.r, c.fillStyle, c.strokeStyle, 4);
     else {
       c.fillRect(
         0,
@@ -838,7 +839,7 @@ function worldPanel(which) {
     case "story":
       box(
         "第 " + s.z + " 章 · " + s.title,
-        nightLink() +
+        poolLine80()+nightLink() +
           "<h3>" +
           zones[s.z][0] +
           " · Lv." +
@@ -862,7 +863,7 @@ function worldPanel(which) {
                   : "未接取",
             );
           }).join("") +
-          "<p>完成每步獲得一級經驗、秘笈及橙裝，章末必得赤裝。</p>",
+          "<p>完成每步獲得一級經驗、秘笈同裝備。</p>"+storyList80(),
         open("懸賞", "bounty") +
           btn("烽火家書", "paperPanel()") +
           open("軍令", "military") +
@@ -1680,7 +1681,7 @@ function updateWorldUI(force = false) {
     [0, 3, 6].some((i) => r.stalls[i] && r.stalls[i + 1] <= r.minutes),
   );
   setWorld("wallet", icon(7) + num(p.cash) + "　" + icon(6) + num(p.gold));
-  setWorld("region", W.name + " ﹀");
+  setWorld("region", (W.type==="wild"&&a.power>=2*region80(W.lv).power?"碾壓 · ":"")+W.name+" ﹀");
   const activeTonic = bonusHud();
   $("booster").hidden = !activeTonic || !!W.voyage;
   setWorld("booster", activeTonic);
@@ -1693,7 +1694,7 @@ function updateWorldUI(force = false) {
           "</b><span>" +
           eventTip() +
           "</span></button>"
-        : (r.sagaPinned && nightOn()
+        : (storyHud80() || (r.sagaPinned && nightOn()
             ? nightPin()
             : '<button onclick="claimStory()"><b>◆ 主線 · ' +
               s.title +
@@ -1701,7 +1702,7 @@ function updateWorldUI(force = false) {
               (r.progress === s.goal
                 ? "完成 · 領取獎勵"
                 : objectives[s.kind] + "　" + r.progress + "/" + s.goal) +
-              "　›</span></button>") +
+              "　›</span></button>")) +
           (r.pinPaper
             ? trackLetter()
             : '<button onclick="claimBounty()"><b>◇ 懸賞 · ' +
@@ -1879,7 +1880,7 @@ function updateWorldUI(force = false) {
     W.uiCheck = W.time + 1;
     courtNotice();
     W.dirty = false;
-    let gain = attrs(optimal()).power - a.power;
+    let gain = attrs(optimal()).power - attrs().power;
     $("lootHint").hidden = bossFalling() || gain <= 0;
     setWorld("lootHint", icon(8) + "換裝　↑ " + num(gain));
     $("dock").lastChild.classList.toggle("dot", !!estateReady());
@@ -1892,6 +1893,7 @@ function updateWorldUI(force = false) {
   mapDraw();
 }
 function worldFrame(now) {
+  refundNotice80();
   let dt = Math.min(0.18, (now - W.last) / 1000);
   W.last = now;
   if (!$("realm").hidden && !menu && !document.hidden) {

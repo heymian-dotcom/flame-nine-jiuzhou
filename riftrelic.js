@@ -266,6 +266,7 @@ function reachedLoot(i) {
   );
 }
 function makeWild(i, keep = false) {
+  if(lockedGear80())return;
   const r = p.r,
     h = wilds[i],
     n = keep ? 2 : 8;

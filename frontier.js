@@ -218,7 +218,7 @@ function beginFront(k, i = -1) {
     k,
     k === "fort" ? "烽火奪旗" : "截擊敵鏢",
     k === "fort" ? "field" : "road",
-    p.lv,
+    54+24*Math.max(0,i)+60*r.season,
     530,
     680,
   );
@@ -240,7 +240,7 @@ function beginFront(k, i = -1) {
     let a = (W.wagon = spawn(286, 645, 0, true, false));
     a.id = 1;
     a.max = a.hp =
-      Math.max(W.stats.atk * 35, a.hp * 11) * (1 + 0.08 * r.season);
+      Math.max(region80(W.lv).atk*35,a.hp*11) * (1 + 0.08 * r.season);
     a.wagon = true;
     a.name = foe() + "糧車";
     a.face = 1;

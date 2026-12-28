@@ -277,7 +277,7 @@ function beginMarch(route) {
     if (![1, 2, 3].includes(route)) return marchPanel();
     r.expRoute = route;
     r.expSeed = dayKey();
-    r.expLv = p.lv;
+    r.expLv = Math.min(2400,90+62*r.expStage+96*r.expCycle);
   }
   const [title, map] = marchLands[marchRegion()];
   newMap("march", title + " · " + (r.expStage + 1), map, r.expLv);
@@ -308,15 +308,16 @@ function marchWave() {
   const angle = rand(0, 6.28);
   let count = [18, 22, 19, 24, 26, 16][i] + (stage % 3) * 2;
   const enemyPower = 1 + stage * 0.018 + Math.min(2, r.expCycle * 0.08);
+  const band=region80(W.lv);
   const base = 115 + W.lv * 38 + Math.pow(W.lv, 1.18) * 10;
   const normalHP =
     base *
-    Math.max(1, Math.pow(a.atk / base / 2.1, 0.58)) *
+    Math.max(1, Math.pow(band.atk / base / 2.1, 0.58)) *
     enemyPower *
     [1.3, 2.2, 3.65][r.expTier];
   const normalAtk =
     (1250 + W.lv * 178) *
-    Math.max(1, Math.sqrt(a.hp / (2050 + W.lv * 285))) *
+    Math.max(1, Math.sqrt(band.hp / (2050 + W.lv * 285))) *
     Math.sqrt(enemyPower) *
     [1, 1.43, 2][r.expTier];
   const bossId = (r.expSeed + stage + r.expCycle + i) % 6;

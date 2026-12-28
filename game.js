@@ -81,7 +81,7 @@ const $ = (id) => document.getElementById(id),
     "#ff9e97",
   ],
   factors = [
-    1, 1.5, 2.2, 3.6, 5.5, 8.4, 12.8, 16.8, 22.0, 29.0, 38.0, 50.0, 66, 87, 72,
+    1, 1.5, 2.2, 3.6, 5.5, 8.4, 12.8, 16.8, 22.0, 29.0, 38.0, 50.0, 66, 87, 88,
     89, 116, 154, 195, 249, 318, 397, 518, 662,
   ],
   stats = ["攻擊", "氣血", "防禦", "移速", "氣血", "攻擊"];
@@ -333,6 +333,7 @@ function optimal() {
   return best;
 }
 function wearBest() {
+  if(lockedGear80(false))return;
   const gear = optimal();
   p.bag = [...p.bag, ...p.gear].filter((a) => !gear.includes(a));
   p.gear = gear;
@@ -771,6 +772,7 @@ function claim(i) {
   toast("獎勵已入袋");
 }
 function swap(i) {
+  if(lockedGear80())return;
   let a = p.bag[i];
   p.bag[i] = p.gear[a.i];
   p.gear[a.i] = a;
@@ -820,6 +822,7 @@ function forgeRow() {
     : "";
 }
 function batchForge() {
+  if(lockedGear80())return;
   const { steps, total, levels } = batchPlan();
   if (!steps || !confirm("使用 " + num(total) + " 銅錢強化 " + steps + " 次？"))
     return;
@@ -829,6 +832,7 @@ function batchForge() {
   toast("強化完成 · 合共提升 " + steps + " 級");
 }
 function forge(i) {
+  if(lockedGear80())return;
   if (p.forge[i] >= 30) return toast("已滿級");
   if (p.cash < cost(i)) return toast("銅錢不足，運鏢可獲得大量銅錢");
   p.cash -= cost(i);
@@ -942,7 +946,7 @@ function loadCharacter(q, label) {
   ) {
     const loaded = { ...fresh(), ...q, r: readRealm(q.r) };
     if (!writeSnapshot(label)) return toast("未能備份目前角色，已取消載入。請先匯出存檔。");
-    p = loaded;
+    p = settle80(loaded);
     scheduleSnapshot();
     W.lastTraining = null;
     W.training = null;

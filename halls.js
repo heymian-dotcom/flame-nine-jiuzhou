@@ -17,7 +17,7 @@ function enterHall(i, path) {
     hpRatio: r.hpRatio,
     afk: r.afk,
   };
-  newMap("hall", t.name + " · " + (stage + 1) + " 室", t.art, p.lv, 945, 707);
+  newMap("hall", t.name + " · " + (stage + 1) + " 室", t.art, t.lv, 945, 707);
   const v = (W.hall = {
     i,
     stage,
@@ -124,7 +124,7 @@ function enterHall(i, path) {
 function hallGuard(x, y, kind) {
   const v = W.hall,
     t = (v.kin ? clanGuardians : v.general ? cityBook : palaces)[v.i],
-    a = W.stats;
+    a = v.trial?W.stats:region80(t.lv||W.lv);
   const boss = kind === "master",
     elite = ["twin", "rock", "courier", "lord"].includes(kind);
   let b = spawn(x, y, t.j, elite || boss, boss || kind === "lord");
@@ -144,6 +144,7 @@ function hallGuard(x, y, kind) {
       loot: 7,
       archer: 4.5,
     }[kind] || 6.3;
+  b.recommended=v.trial?0:region80(t.lv||W.lv,v.tier).power;
   b.hp = b.max = Math.round(a.atk * health * f);
   b.atk = a.hp * (boss ? 0.072 : elite ? 0.045 : 0.0168) * scale;
   b.name = boss
@@ -219,7 +220,7 @@ function hallEnemyStep(b, dt) {
         { tx: tgt.x, ty: tgt.y - 45, c: "#ffad61" },
         0.29,
       );
-    if (tgt === h) hurt(b.atk * (v.omen === 2 ? 1.1 : 1));
+    if (tgt===h){const amount=b.atk*(v.omen===2?1.1:1);if(b.boss||b.elite)warning80(b,amount);else hurt(amount)}
     else tgt.hp -= b.atk * 0.83;
   }
 }
@@ -403,7 +404,7 @@ function hallTick(dt) {
         t: 2.2,
         shape: 0,
         r: 156,
-        source: { alive: true, atk: W.stats.hp * 0.041 },
+        source: { alive: true, atk:region80(W.lv).hp*.041 },
       });
     if (v.omen === 6)
       for (let b of live.slice(0, 5)) {

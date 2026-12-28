@@ -40,6 +40,7 @@ function seriesPanel(kind = "army", id = mode, numRounds = 9, pick = 1) {
       )
       .join("") +
     "</div>";
+  if (army)body+="<p>今日連戰 "+r.chain80+" 場。第 10 場起，每場經驗少一成，最少一成，換日重置。下一場有 "+Math.max(10,100-10*Math.max(0,r.chain80-8))+"% 經驗。</p>";
   if (!army)
     body +=
       '<h3>每間房完成後選擇</h3><div class="rank">' +

@@ -90,7 +90,7 @@ const zones = [
     "sky",
     [2, 4, 0],
     3,
-    "仙境隨主將等級成長，蛟王有機會留下天命裝。",
+    "仙境守軍駐守 Lv.180 關口，蛟王有機會留下天命裝。",
   ],
   [
     "焚星煉獄",
@@ -268,6 +268,7 @@ const dayKey = () => {
 };
 const blank = () => ({
   ...pacingDefaults(),
+  ...balanceDefaults80(),
   ...marchDefaults(),
   ...stewardDefaults(),
   ...horizonDefaults(),
@@ -614,6 +615,7 @@ if (initial80) {
   p = recastCharacter(p);
   p.r = readRealm(p.r);
 }
+settle80(p);
 scheduleSnapshot();
 // A short play history doubles as a quick return to open checkpoints. The
 // record contains only totals, never a second copy of a save.
@@ -637,6 +639,7 @@ function today() {
   if (r.dailyMinutes >= 1 || Object.keys(r.today).length)
     r.recentDays = [...dayRecord(), ...r.recentDays.slice(0, 40)];
   r.day = dayKey();
+  r.chain80=0;
   r.paid = 0;
   r.bids.fill(0);
   r.dailyBuys.fill(0);
@@ -815,7 +818,7 @@ function worldStats(armyMode = false) {
     currentSea = !armyMode && W?.deep && !W.voyage?.trial ? r.abyssBuild : null,
     tactic = !armyMode && W?.type === "march" ? r.expTactic : null,
     b = !armyMode && W?.type === "tower" ? r.boons : [0, 0, 0];
-  return {
+  const stats80 = {
     ...a,
     atk: Math.round(
       a.atk *
@@ -885,6 +888,8 @@ function worldStats(armyMode = false) {
       (!armyMode && W.ritual === 4 && W.chillFree <= 0 ? 0.63 : 1),
     range: jobs[r.job][3],
   };
+  stats80.power=battlePower80(stats80);
+  return stats80;
 }
 function points() {
   return p.lv + p.r.rebirth * 25 - p.r.talent.reduce((a, b) => a + b, 0);
@@ -936,6 +941,8 @@ function improve(k, i = 0) {
     r.ally = Math.max(r.ally, 1);
   }
   if (k === "jewel") {
+    if(lockedGear80())return;
+    if(r.jewels[i]>=30)return toast("每件裝備最多鑲嵌 30 級");
     if (r.gem < r.jewels[i] + 1) return toast("寶石不足");
     r.gem -= ++r.jewels[i];
   }
@@ -1062,12 +1069,11 @@ function guide(k) {
     r.sagaCredit < storyTask[1] &&
     isNightLocation(k, storyTask[2])
   );
-  W.harvest = W.nightGather
-    ? storyTask[1] - r.sagaCredit
-    : Math.max(
-        6,
-        currentStory().kind === k ? currentStory().goal - r.progress : 6,
-      );
+  const line=currentStory(),[kind,goal]=bountySet[r.bounty];
+  W.harvest=W.nightGather?storyTask[1]-r.sagaCredit:
+   line.kind===k&&line.z===r.zone&&line.goal>r.progress?line.goal-r.progress:
+   k===kind&&goal>r.done?goal-r.done:
+   Math.max(1,(dailyList.find(x=>x[0]===k)?.[1]||1)-(r.today[k]||0));
   r.afk = ["kill", "elite", "boss"].includes(k);
   if (k === "boss" && !W.mobs.some((a) => a.boss && a.hp > 0))
     note("首領重生中，先清理附近妖獸");

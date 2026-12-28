@@ -220,11 +220,7 @@ function prepareSiege(g) {
   const r = p.r,
     part = r.siegePart,
     hero = g.hero;
-  const unit = clamp(
-    hero.atk * 0.5 + (103 + 29 * p.lv) * 0.5,
-    hero.atk * 0.49,
-    hero.atk * 1.22,
-  );
+  const unit=region80(72+part*35,r.siegeTier).atk;
   let s = (g.siege = {
     part,
     unit,

@@ -14,7 +14,10 @@ function bossTestSetup() {
     Math.random = () =>
       (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     Object.assign(p, JSON.parse(initial));
-    p.lv = 2400;
+    // Compare held vs assisted at the encounter's own level. A 2400
+    // character now kills the level 18 demon before the 8 s sample ends.
+    p.lv = mode==="sanctum"?demonBook[0][1]:mode==="hall"?palaces[0].lv:mode==="voyage"?horizons[0].lv:2400;
+    if(["voyage","sanctum","hall"].includes(mode))p.gear=p.gear.map(a=>({...a,l:p.lv,g:grade80(p.lv)}));
     Object.assign(p.r, {
       afk: true,
       job: 0,

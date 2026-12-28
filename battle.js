@@ -184,13 +184,10 @@ function start(siege = false, plan = null) {
       auto: series?.kind === "army" ? true : p.auto,
       speed: p.speed,
       f:
-        Math.max(
-          1 + 0.32 * n + 0.018 * n * n,
-          1 + Math.max(0, p.lv - 7) * 0.1,
-        ) *
+        (1+.32*n+.018*n*n)*
         mult[p.rank] *
         (mode === 1 ? [1, 1.55, 2.35][p.r?.convoy || 0] : 1),
-      friend: Math.max(1 + 0.19 * n, 1 + Math.max(0, p.lv - 7) * 0.079),
+      friend: 1+.19*n,
       stats: a,
       shake: 0,
       combo: 0,
@@ -199,17 +196,6 @@ function start(siege = false, plan = null) {
       flash: 0,
       alive: 0,
     });
-  // Keep normal battles approachable even after a long chain. High ranks
-  // retain their escalating difficulty.
-  if (!p.rank && !siege) {
-    const limit =
-      mode === 1
-        ? g.friend * (1.9 + 1.4 * (p.r?.convoy || 0))
-        : mode === 2
-          ? 1 + 0.34 * p.lv
-          : 1 + 1.18 * p.lv;
-    g.f = Math.min(g.f, limit * (series?.kind === "army" ? 1 : 1.1));
-  }
   g.hero = soldier(
     0,
     0,
@@ -788,15 +774,6 @@ function finish(win) {
     cash = g.kills * 16 + (win ? [2600, 12500, 3200][mode] * n : 0),
     gold = win ? [35, 25, 55][mode] : 0;
   xp = Math.round(xp * bonus[p.rank]);
-  if (win && p.lv >= 180)
-    xp = Math.max(
-      xp,
-      Math.round(
-        need() *
-          ([1.85, 1.12, 1.68][mode] + Math.min(1.3, g.kills * 0.004)) *
-          (1 + 0.25 * p.rank),
-      ),
-    );
   cash = Math.round(
     cash *
       bonus[p.rank] *
@@ -810,9 +787,7 @@ function finish(win) {
   );
   if (g.waybill) [xp, cash] = wayPay(g, win, xp, cash);
   gold = Math.round(gold * bonus[p.rank]);
-  xp = paceXP(
-    win ? Math.max(xp, Math.round(need() * [2.5, 1.5, 1.7][mode])) : xp,
-  );
+  xp=chainReward80(g,paceXP(xp));
   tallyXP(xp);
   p.kills += g.kills;
   if (p.r) {

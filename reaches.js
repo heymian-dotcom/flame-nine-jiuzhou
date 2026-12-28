@@ -1,32 +1,9 @@
 "use strict";
-// Foothills use the character's level. Better gear shortens a fight, with a floor
-// for highly trained builds so the lord has time to cast its signature move.
+// Rift identity is local. Health and damage come from the same region curve.
 function riftSpawn(m) {
   const region = W.rift;
   const h = (m.rift = wilds[region.c * 6 + m.id]);
   m.name = m.boss ? h.boss : h.mob;
-  const a = W.riftStats || (W.riftStats = worldStats());
-  if (m.boss) {
-    const target = region.lv / 25000;
-    const attackRef = Math.min(
-      a.atk * 1.37,
-      m.lv * 9700 * Math.pow(target, 0.18),
-    );
-    m.hp = m.max = Math.ceil(
-      Math.max(
-        a.atk * (152 + region.c * 25),
-        attackRef * (174 + region.j * 8 + region.c * 31),
-      ),
-    );
-    m.atk = Math.round(a.hp * (0.049 + 0.004 * region.c));
-  } else {
-    const u = m.elite ? 3.65 : 0.77;
-    const area = 1 + region.j * 0.063 + region.c * 0.085;
-    m.hp = m.max = Math.ceil(
-      u * clamp(m.lv * 5600 * area, a.atk * 0.62, a.atk * 1.69),
-    );
-    m.atk = Math.ceil(a.hp * (m.elite ? 0.022 : 0.008));
-  }
 }
 function riftKills(m) {
   const r = p.r,

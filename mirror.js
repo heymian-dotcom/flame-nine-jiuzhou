@@ -173,6 +173,7 @@ function mirrorRefresh(percent) {
   saveWorld();
 }
 function mirrorChange(fromPanel = false) {
+  if(lockedGear80())return;
   const r = p.r;
   if (!r.mirrorOpen || !mirrorAllowed() || (!fromPanel && menu)) return;
   if (W.mirrorDelay > 0)
@@ -251,6 +252,7 @@ function mirrorToggle(i) {
   mirrorPick(i);
 }
 function mirrorExchange(i) {
+  if(lockedGear80())return;
   let alt = mirrorItems(),
     g = alt[i];
   if (!g || !mirrorAllowed()) return;

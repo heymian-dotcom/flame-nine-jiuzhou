@@ -200,11 +200,14 @@ function tallyXP(n) {
   const was = p.lv,
     r = p.r;
   p.xp += Math.max(0, Math.round(n));
-  while (p.lv < summitLevel && p.xp >= need()) {
+  while (!gateDue80() && p.lv < summitLevel && p.xp >= need()) {
     p.xp -= need();
     p.lv++;
   }
-  if (p.lv >= summitLevel && p.xp >= need()) {
+  if(gateDue80()){
+    r.pool80+=p.xp;p.xp=0;
+    if(was<p.lv)note("先親手打贏天關 · 多出嘅經驗已存入歷練池");
+  }else if (p.lv >= summitLevel && p.xp >= need()) {
     const ticks = Math.floor(p.xp / need()),
       bonus =
         Math.floor((r.meritRounds + ticks) / 10) -

@@ -276,22 +276,14 @@ function sanctumDetail(i) {
 function startSanctum(i, tier = p.r.trialTier) {
   let [name, lv] = demonBook[i];
   if (p.lv < lv) return;
-  newMap("sanctum", name, "temple", p.lv, 845, 692);
+  newMap("sanctum", name, "temple", lv, 845, 692);
   const a = (W.stats = worldStats()),
     t = tier,
     b = spawn(1270, 639, i, true, true);
-  // A geared hero shortens the fight. Cap how far an undergeared
-  // character falls behind without erasing their equipment advantage.
-  const weighted =
-    0.68 * a.atk +
-    0.32 *
-      clamp(
-        (340 + p.lv * 40) * (1 + Math.log2(1 + p.lv / 25)),
-        a.atk * 0.24,
-        a.atk * 2,
-      );
+  const base=region80(lv),weighted=base.atk;
+  b.recommended=region80(lv,t).power;
   b.hp = b.max = Math.round(weighted * [218, 330, 485][t] * (1 + i * 0.055));
-  b.atk = a.hp * [0.03, 0.048, 0.062][t];
+  b.atk = base.hp * [0.03, 0.048, 0.062][t];
   b.demon = true;
   b.name = name;
   b.next = 2;
@@ -353,7 +345,7 @@ function summonWard(t) {
     m.name = "鎖魂獸";
     m.sealGuard = true;
     m.hp = m.max = Math.round(t.power * (6 + t.t * 2));
-    m.atk = W.stats.hp * 0.029;
+    m.atk=region80(W.lv).hp*.029;
     t.guards.push(m);
   }
   const name = ["紅袖", "岳騰", "青蘿"][t.bind];
@@ -572,7 +564,7 @@ function demonThink(b, dt) {
     b.cd = 1.48;
     b.swing = 0.2;
     fxW("shot", b.x, b.y - 113, { tx: h.x, ty: h.y - 24, c: "#fd8546" }, 0.32);
-    hurt(b.atk);
+    warning80(b,b.atk);
   }
   if ((b.next -= dt) <= 0) {
     trialPattern(t);

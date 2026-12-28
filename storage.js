@@ -390,6 +390,7 @@ const saves80 = (() => {
       data = validate(q);
       const converted = recastCharacter(structuredClone(data));
       data = { ...fresh(), ...converted, r: readRealm(converted.r) };
+      settle80(data);
       validate(data);
     } catch {
       show("呢份存檔無效，請揀其他檔案。");

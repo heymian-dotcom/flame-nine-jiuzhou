@@ -225,8 +225,12 @@ function courtEnd(v, win) {
       horizonTier[t] + "　破招 " + v.passes + "/3",
       Math.ceil(W.elapsed) + " 秒",
     );
+  if(win&&gateDue80()&&i===r.gate80&&!v.personal){
+    win=false;body+=row("天關突破要親手出招","歷練已存起");
+  }
   if (win) {
     r.heavenWins[i]++;
+    gateWin80(v);
     r.heavenStars[i] |= 1 << t;
     r.heavenTime[i] = Math.min(r.heavenTime[i] || 999, Math.ceil(W.elapsed));
     const piece = courtPiece(i);

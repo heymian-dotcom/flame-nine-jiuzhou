@@ -455,13 +455,14 @@ function challenge(i, practice) {
   const tier = r.duelRank;
   newMap(
     "rival",
-    (practice ? "切磋" : "交鋒") + " · " + t.name,
+    (practice ? "練習 · 敵人隨能力調整" : "交鋒") + " · " + t.name,
     "duel0",
-    p.lv,
+    20+i*20,
     970,
     701,
   );
-  const a = (W.stats = worldStats());
+  W.stats=worldStats();
+  const a=practice?W.stats:region80(W.lv);
   const b = spawn(1384, 668, t.job, true, true);
   b.name = t.name + " · " + jobs[t.job][0];
   b.challenger = true;

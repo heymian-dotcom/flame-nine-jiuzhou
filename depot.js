@@ -329,6 +329,7 @@ function depotMove(i) {
   depotView();
 }
 function depotWear(i) {
+  if(lockedGear80())return;
   if (menu !== "depotPick" || vaultView.side) return;
   const r = p.r,
     g = r.depot[i];
