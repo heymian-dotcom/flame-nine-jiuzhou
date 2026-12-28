@@ -397,7 +397,7 @@ const saves80 = (() => {
     try {
       data = validate(q);
       const converted = recastCharacter(structuredClone(data));
-      data = { ...fresh(), ...converted, r: readRealm(converted.r,converted.wins) };
+      data = { ...fresh(), ...converted, r: readRealm(converted.r,converted.wins,converted.lv) };
       settle80(data);
       validate(data);
     } catch {

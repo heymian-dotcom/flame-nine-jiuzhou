@@ -947,7 +947,7 @@ async function loadCharacter(q, label) {
         " 嘅存檔取代目前進度？",
     )
   ) {
-    const loaded = { ...fresh(), ...q, r: readRealm(q.r,q.wins) };
+    const loaded = { ...fresh(), ...q, r: readRealm(q.r,q.wins,q.lv) };
     if (!writeSnapshot(label)) return toast("未能備份目前角色，已取消載入。請先匯出存檔。");
     p = settle80(loaded);
     quietSession=p.r.quiet80;paintQuiet();mixScore();

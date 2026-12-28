@@ -7,12 +7,28 @@ function idleDefaults80() {
     quiet80: false,
     armyRooms80: Array(9).fill(0),
     idleOverflow80: false,
+    idlePreset80: false,
     idleRate80: [0, 0, 0, 0, 0, 0, 0],
     idleNotice80: Array(11).fill(0),
     idleSite80: 0,
     firstRooms80: Array(6).fill(0),
     idleBoss80: Array(69).fill(0),
   };
+}
+function previousHunts80(r, old, level) {
+  if (Array.isArray(old.idleBoss80)) return;
+  // 7.2 had two disabled switches even before the first session. Keep
+  // configured runs and every explicit 8.0 setting as they were.
+  if (!r.aidReceipt[0] && !r.aidRecycle && !r.aidCompact)
+    r.idlePreset80 = true;
+  // Beyond the early regions use the actual book of boss kills. Early
+  // regions only had a shared counter, bounded by the character's level.
+  for (let z = 1; z < zones.length; z++) {
+    const known = z >= 45 ? r.riftBoss[z - 45] :
+      z >= 21 ? r.horizonBook[24 + z - 21] :
+      level >= zones[z][1] && r.counts.boss >= z;
+    if (known || (z >= 13 && r.huntVisits[z - 13])) r.idleBoss80[z] = 1;
+  }
 }
 function idleSample80(dt, enemy = null, xp = 0, coins = 0) {
   const r = p.r;
@@ -219,11 +235,28 @@ function idleRecord80(m) {
 function overflow80(item) {
   const t = W.training;
   if (!t || !p.r.idleOverflow80 || p.bag.length < 89) return false;
-  const pay = (item.g + 1) * 200;
+  const previous = p.gear[item.i];
+  const upgrade = better(item);
   t.picked = (t.picked || 0) + 1;
-  t.coins = (t.coins || 0) + pay;
-  t.recycled = (t.recycled || 0) + 1;
-  p.cash += pay;
+  if (!upgrade && !item.keep) {
+    aidCredit80(t, item);
+    return true;
+  }
+  // Never let addLoot choose an old item to evict. Preserve locked slots,
+  // and store the displaced original before paying out any subsequent swaps.
+  seenLoot(item);
+  const equip = upgrade && !previous.keep && !item.keep;
+  const spare = equip ? previous : item;
+  if (equip) {
+    p.gear[item.i] = item;
+    t.swaps = (t.swaps || 0) + 1;
+    p.r.lootHigh80[item.i] = Math.max(p.r.lootHigh80[item.i], item.g);
+    if (item.g >= 3) t.gear[item.g - 3]++;
+  }
+  if (!spare.keep && t.found?.delete(spare)) aidCredit80(t, spare);
+  else if (depotFree()) p.r.depot.push(spare);
+  else p.bag.unshift(spare);
+  if (equip) t.found?.add(item);
   return true;
 }
 function idleStatus80() {
@@ -239,8 +272,15 @@ function idlePlace80(z) {
   save();
   aidPanel();
 }
+function applyAidPreset80() {
+  const r = p.r;
+  if (!r.idlePreset80) return;
+  r.aidRecycle = r.aidCompact = true;
+  r.idlePreset80 = false;
+}
 function idleBegin80(patrol = false) {
   if (!aidInTown() || p.r.aidStart || W.training) return;
+  applyAidPreset80();
   if (patrol) {
     if (p.lv < zones[13][1]) return toast("要先到 Lv." + zones[13][1]);
     p.r.huntMode = 1;
@@ -304,8 +344,17 @@ function idlePanel80(page = 0) {
       .join("") +
     "</div>";
   const running = !!W.training;
+  const recycle = r.idlePreset80 || r.aidRecycle, compact = r.idlePreset80 || r.aidCompact;
   let body = tabs,
     actions = btn("返回", "closePanel()");
+  let start = btn(page === 1 ? "開始" : "開始掛機", "idleBegin80(" + (page === 1) + ")", true, page === 1 && p.lv < zones[13][1]);
+  if (!running && page !== 2 && aidNeedsSpace80() && (!page || p.lv >= zones[13][1])) {
+    const count = aidSpace80(), enough = p.bag.length - count < 89;
+    body += '<p class="idleBanner">' + (enough
+      ? "背包就滿，整理會將 " + count + " 件未鎖舊裝移去藏兵閣，唔會賣走。"
+      : "請先整理背包或者藏兵閣，預留兩格空位。") + "</p>";
+    start = btn(enough ? "整理舊裝再開始" : "打開藏兵閣", "aidArrange80(" + (page === 1) + ")", true);
+  }
   if (running) {
     body += aidActive() ? aidSummary() : reportTraining(W.training);
     body += "<p>開住面板會暫停。關閉就繼續，第三招留返畀你撳。</p>";
@@ -331,25 +380,25 @@ function idlePanel80(page = 0) {
       "</div>" +
       "<h3>回收規則</h3>" +
       row(
-        "弱過身上嘅普通新裝",
+        "同部位較弱新裝（所有階）",
         btn(
-          r.aidRecycle ? "換錢" : "保留",
-          "aidSetting('aidRecycle'," + !r.aidRecycle + ")",
-          r.aidRecycle,
+          recycle ? "換錢" : "保留",
+          "aidSetting('aidRecycle'," + !recycle + ")",
+          recycle,
         ),
       ) +
       row(
-        "同詞綴重複龍魂",
+        "同階同級同詞綴嘅重複新裝",
         btn(
-          r.aidCompact ? "換錢" : "保留",
-          "aidSetting('aidCompact'," + !r.aidCompact + ")",
-          r.aidCompact,
+          compact ? "換錢" : "保留",
+          "aidSetting('aidCompact'," + !compact + ")",
+          compact,
         ),
       ) +
       row(
         "剩低一格背包",
         btn(
-          r.idleOverflow80 ? "新掉落換錢" : "收隊",
+          r.idleOverflow80 ? "先換強裝，餘下換錢" : "收隊",
           "aidSetting('idleOverflow80'," + !r.idleOverflow80 + ")",
           r.idleOverflow80,
         ),
@@ -361,24 +410,23 @@ function idlePanel80(page = 0) {
           "aidSetting('aidStop'," + ((r.aidStop + 1) % 3) + ")",
         ),
       ) +
-      "<p>自動拾取同換強裝，舊裝同鎖定裝唔會回收。滿袋折價係每件（階數＋1）× 200 銅錢。放手 1.1 秒自動行，第三招你話事。</p>";
+      "<p>自動換強裝，舊裝同鎖定裝唔會回收。每件回收價（階數＋1）× 200 銅錢。放手 1.1 秒自動行，第三招你話事。</p>";
     actions =
       btn("戰報", "aidReport()", false, !r.aidReceipt[0]) +
       btn(
         r.afk ? "關自動" : "原地練功",
         r.afk ? "stopIdle80()" : "idleQuick80()",
       ) +
-      btn("開始掛機", "idleBegin80()", true);
+      start;
   } else if (page === 1) {
     body +=
       row(
         "巡獵 · " + huntModeTitle(),
-        btn("路線", "huntDesk()") +
-          btn("開始", "idleBegin80(true)", true, p.lv < zones[13][1]),
+        btn("路線", "huntDesk()") + start,
       ) +
       row("練兵場重溫", btn("連戰", "seriesPanel('army',0)")) +
       row("副本掃蕩", btn("連刷", "seriesPanel('dungeon',0)")) +
-      "<p>只可以連刷親手打贏過嘅難度。首次通關可以請陪練，天關、城主同國戰留返畀你上場。</p>" +
+      "<p>巡獵沿用打寶回收設定。只可以連刷親手打贏過嘅難度。首次通關可以請陪練，天關、城主同國戰留返畀你上場。</p>" +
       paceChoice();
   } else {
     const rate = offlineRate80(z);
