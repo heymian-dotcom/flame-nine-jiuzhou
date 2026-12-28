@@ -173,15 +173,15 @@ const marchCities = [
 const m21Seals = ["流螢", "赤獅", "金穗", "星沙", "海月", "寒墨", "朝陽"],
   m21Relics = ["玉扣", "兵符", "將印"],
   m21Boons = [
-    "烈斬多一段傷害",
+    "首招威力提升",
     "護陣延長一秒",
     "加快行軍兩成",
-    "齊射多穿兩人",
+    "第三招齊射增援",
     "救護多回 12 點",
-    "烈斬冷卻減一秒",
+    "首招冷卻減一秒",
     "武將傷害加一成",
   ],
-  m21Names = ["護糧", "奪旗", "破陣", "城主"],
+  m21Names = ["護糧", "奪旗", "破陣", "城主", "皇旗", "奇襲", "輪迴征", "演練"],
   m21Orders = [
     ["驛道", "渡口", "林徑", "浮橋", "關隘", "城門"],
     ["點烽", "搶灘", "固守", "解圍", "連營", "拔旗"],
@@ -205,7 +205,14 @@ function marchDefaults() {
   return {
     m21Start: d,
     m21Through: d,
-    m21Front: Array(63).fill(0),
+    m21Front: Array(63).fill(0), // Original outposts remain the permanent bonus ledger.
+    m21Road80: Array(63).fill(0),
+    m21Old80: Array(21).fill(0),
+    m21Event80: 0,
+    m21CycleDay80: d,
+    m21Times80: Array(21 * 7).fill(0),
+    m21Week80: 0,
+    m21WeekBest80: Array(21).fill(0),
     m21Choice: Array(21).fill(0),
     m21Wins: Array(21).fill(0),
     m21Best: Array(21).fill(0),
@@ -223,7 +230,7 @@ function m21Day(r = p.r) {
   );
   return r.m21Through - r.m21Start + 1;
 }
-function readMarch21(r) {
+function readMarch21(r, old = {}) {
   if (!r.m21Start || r.m21Start > 3000000) r.m21Start = restSerial(dayKey());
   r.m21Front = r.m21Front
     .slice(0, 63)
@@ -232,6 +239,34 @@ function readMarch21(r) {
   r.m21Choice = r.m21Choice.map((i) => Math.min(2, i));
   r.m21Formation %= 3;
   r.m21Gold &= 2097151;
+  r.m21Event80 &= 2097151;
+  r.m21CycleDay80 = Math.max(
+    r.m21Start,
+    Math.min(r.m21CycleDay80, r.m21Start + 36525),
+  );
+  r.m21Road80 = r.m21Road80.map((n) => Math.min(2, n));
+  if (!Array.isArray(old.m21Road80))
+    for (let i = 0; i < 21; i++) {
+      // Six ordinary battles replace 72, round once per city. Assign the spare
+      // credit to the route with the highest fractional completion.
+      const lanes = r.m21Front.slice(i * 3, i * 3 + 3);
+      const cleared = lanes.reduce((s, n) => s + n, 0);
+      const count =
+        cleared + Number(r.m21Wins[i] > 0) + Number(!!(r.m21Gold & (1 << i)));
+      r.m21Old80[i] = count;
+      const road = lanes.map((n) => Math.floor(n / 12));
+      let missing = Math.ceil(cleared / 12) - road.reduce((a, n) => a + n, 0);
+      for (const j of [0, 1, 2].sort(
+        (a, b) => (lanes[b] % 12) - (lanes[a] % 12),
+      )) {
+        if (missing > 0 && road[j] < 2) {
+          road[j]++;
+          missing--;
+        }
+      }
+      r.m21Road80.splice(i * 3, 3, ...road);
+      if (count === 74) r.m21Event80 |= 1 << i;
+    }
   if (r.m21Seal > 7 || !m21Complete(r.m21Seal - 1, r)) r.m21Seal = 0;
   m21Day(r);
   readSteward(r);
@@ -240,39 +275,71 @@ function m21Complete(q, r = p.r) {
   return q >= 0 && q < 7 && r.m21Wins.slice(q * 3, q * 3 + 3).every(Boolean);
 }
 function m21Stars(i, r = p.r) {
-  return m21Quotas.reduce(
-    (s, k, j) => s + Number(r.m21Front[i * 3 + j] >= k),
-    0,
-  );
+  return r.m21Road80.slice(i * 3, i * 3 + 3).filter((n) => n === 2).length;
 }
 function m21Total(i, r = p.r) {
-  return r.m21Front.slice(i * 3, i * 3 + 3).reduce((s, n) => s + n, 0);
+  return (
+    r.m21Road80.slice(i * 3, i * 3 + 3).reduce((s, n) => s + n, 0) +
+    Number(!!r.m21Wins[i]) +
+    Number(!!(r.m21Gold & (1 << i))) +
+    Number(!!(r.m21Event80 & (1 << i)))
+  );
+}
+function m21Round80(r = p.r) {
+  const day = (r.m21CycleDay80 = Math.max(
+    r.m21CycleDay80,
+    restSerial(dayKey()),
+  ));
+  const week = Math.max(0, Math.floor((day - r.m21Start - 21) / 7) + 1);
+  let seed = (week * 179 + 4573) >>> 0;
+  const pool = Array.from({ length: 21 }, (_, i) => i),
+    towns = [];
+  while (towns.length < 3) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    towns.push(pool.splice(seed % pool.length, 1)[0]);
+  }
+  return { week, towns };
+}
+function m21Affix80(i, week) {
+  return Math.floor(seaRandom(week * 73 + i * 43, 1147) * 7) % 7;
 }
 function m21CanFight(i, l, r = p.r) {
   if (
     !Number.isInteger(i) ||
     i < 0 ||
     i >= m21Day(r) ||
-    !r.m21Choice[i] ||
     !Number.isInteger(l) ||
     l < 0 ||
-    l > 4
+    l > 7
   )
     return false;
+  if (l === 7) return i === 0 && p.lv >= 2400;
+  if (l === 6) {
+    const round = m21Round80(r);
+    return !!round.week && round.towns.includes(i);
+  }
+  if (!r.m21Choice[i]) return false;
   if (l < 3) return true;
+  if (l === 5) return !!(r.m21Gold & (1 << i));
   if (l === 4) return m21Stars(i, r) === 3 && !!r.m21Wins[i];
-  return r.m21Front.slice(i * 3, i * 3 + 3).some((n) => n >= m21One);
+  return (
+    !!r.m21Wins[i] ||
+    m21Stars(i, r) >= 1 ||
+    (!!r.m21Old80[i] &&
+      r.m21Front.slice(i * 3, i * 3 + 3).some((n) => n >= m21One))
+  );
 }
 function empireAmp() {
   if (!p.r?.m21Wins) return 1;
-  let r = p.r;
+  const r = p.r,
+    earned = r.m21Front.map((n, j) =>
+      Math.max(n, 12 * (r.m21Road80?.[j] || 0)),
+    );
   return (
     1 +
     (r.m21Wins.filter(Boolean).length * 3 +
-      r.m21Front.filter((n) => n === 24).length +
-      Math.floor(
-        r.m21Front.reduce((a, n) => a + Math.floor(n / m21One), 0) / 6,
-      ) +
+      earned.filter((n) => n === 24).length +
+      Math.floor(earned.reduce((a, n) => a + Math.floor(n / m21One), 0) / 6) +
       r.m21Wins.filter((_, i) => r.m21Gold & (1 << i)).length * 2) /
       1000
   );
@@ -291,12 +358,40 @@ function m21Prize(b) {
   const r = p.r,
     i = b.i,
     l = b.l,
-    boss = l >= 3,
+    boss = l === 3 || l === 4,
     j = 3 * i + l,
     lines = [],
     newRelic = boss && !r.m21Wins[i],
     gold = l === 4 && !(r.m21Gold & (1 << i));
-  if (boss) {
+  if (l === 7) return ["演練完畢，唔消耗物資，唔記入正式戰績。"];
+  if (l === 6) {
+    const id = i * 7 + b.mod,
+      old = r.m21Times80[id],
+      t = Math.ceil(10 * b.t);
+    r.m21Times80[id] = Math.min(old || Infinity, t);
+    if (r.m21Week80 !== b.cycle) {
+      r.m21Week80 = b.cycle;
+      r.m21WeekBest80.fill(0);
+    }
+    r.m21WeekBest80[i] = Math.min(r.m21WeekBest80[i] || Infinity, t);
+    lines.push(
+      m21Mods[b.mod] +
+        " · " +
+        t / 10 +
+        " 秒" +
+        (old
+          ? " · 舊紀錄 " +
+            old / 10 +
+            " 秒 · " +
+            (t < old ? "快咗" : "慢咗") +
+            Math.abs(t - old) / 10 +
+            " 秒"
+          : " · 首次留名"),
+    );
+  } else if (l === 5) {
+    r.m21Event80 |= 1 << i;
+    lines.push(m21TerrainNames80[i][0] + " · 奇襲成功");
+  } else if (boss) {
     r.m21Wins[i]++;
     if (l === 3)
       r.m21Best[i] = Math.min(r.m21Best[i] || Infinity, Math.ceil(b.t));
@@ -313,11 +408,12 @@ function m21Prize(b) {
       r.m21Gold |= 1 << i;
       lines.push("皇旗到手 · 全境戰力 +0.2%");
     }
-  } else if (b.n === r.m21Front[j] && r.m21Front[j] < 24) {
-    r.m21Front[j]++;
-    if (r.m21Front[j] === 24)
-      lines.push(m21Names[l] + "全線收復 · 本城援軍增強 · 全境戰力 +0.1%");
-    else if (r.m21Front[j] % 4 === 0) lines.push("據點收復 · 城主可挑戰");
+  } else if (b.n === r.m21Road80[j] && r.m21Road80[j] < 2) {
+    r.m21Road80[j]++;
+    r.m21Front[j] = Math.max(r.m21Front[j], r.m21Road80[j] * 12);
+    if (r.m21Road80[j] === 2)
+      lines.push(m21Names[l] + "全線收復 · 城主可挑戰 · 全境戰力 +0.1%");
+    if (m21Stars(i) === 3) lines.push("三星達成 · 解鎖掃蕩");
   }
   r.m21Clears++;
   let cash = boss ? 18000 : 3200,
@@ -328,10 +424,10 @@ function m21Prize(b) {
   r.book += books;
   experience(need() * (newRelic ? 2 : boss ? 0.6 : 0.14));
   lines.push(num(cash) + " 銅錢　" + goldDrop + " 元寶　" + books + " 秘笈");
-  if (boss || b.n % 4 === 3) {
+  if (boss || l >= 5 || b.n === 1) {
     r.universalSteel += gold ? 12 : boss ? 3 : 1;
     if (p.bag.length < 90) {
-      let a = drop(Math.min(6, (boss ? 5 : 3) + Number(Math.random() < 0.36)));
+      let a = drop(grade80());
       addLoot(a);
       if (r.autoEquip) wearBest();
       lines.push("獲得 " + grades[a.g] + slots[a.i]);

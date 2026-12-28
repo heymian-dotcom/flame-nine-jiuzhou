@@ -372,10 +372,10 @@ const seasonStory80 = [
     2400,
     "輪迴征",
     "二十一城再起狼煙。先試一場變陣，揀今輪三座城嘅進軍次序，挑戰自己嘅用時。",
-    "攻城演練",
-    () => challengeArmy(1, 0),
+    "輪迴演練",
+    () => m21Story80(),
     "廿一城",
-    () => m21Town(),
+    () => m21Panel(),
   ],
 ];
 function storyReady80(i) {

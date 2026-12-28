@@ -59,6 +59,7 @@ function m21Panel(page) {
     "m21Panel",
     "逐鹿廿一城",
     m21Crest(active) +
+      m21Weekly80() +
       '<div class="m21Split"><span>已開 ' +
       d +
       " 城　·　已勝 " +
@@ -96,7 +97,7 @@ function m21Panel(page) {
                     ? "今日"
                     : "出戰") +
             "<small>" +
-            (locked ? "未開" : n + "/72") +
+            (locked ? "未開" : n + "/9") +
             "</small></span></button>"
           );
         })
@@ -150,42 +151,54 @@ function m21Town(i = m21Day() - 1) {
     return modal(
       "m21Town",
       "選擇軍策",
-      s +
-        "<p>兩道軍策，揀一道帶兵出發。戰前可再更改。趕時間可以揀一條戰線，打贏四場就見到城主。</p>",
+      s + "<p>揀一道軍策出發，戰前隨時更改。任一路兩戰全勝就可以挑戰城主。</p>",
       back + btn("兵印", "m21Album(" + i + ")"),
     );
+  const total = m21Total(i),
+    stars = m21Stars(i);
   s +=
     '<div class="m21Split"><span>收復 ' +
-    m21Total(i) +
-    " / 72 戰</span><span>" +
-    m21Stars(i) +
-    " 路援軍　·　對城主 +" +
-    m21Stars(i) * 9 +
+    total +
+    ' / 9 戰</span><span class="cityStars80">' +
+    "★".repeat(stars) +
+    "☆".repeat(3 - stars) +
+    "　援軍 +" +
+    stars * 9 +
     "%</span></div>";
+  if (r.m21Old80[i])
+    s +=
+      "<p>舊版 " +
+      r.m21Old80[i] +
+      " / 74 戰。三線每十二場換一戰，餘數合計向上取整。已得兵印、皇旗同永久加成保留。全通另送奇襲首清。</p>";
+  s +=
+    '<p class="cityRule80"><b>' +
+    m21TerrainNames80[i][0] +
+    "</b>　" +
+    m21TerrainNames80[i][1] +
+    "。" +
+    (m21Cover80[i] ? "　地形掩護減傷 " + m21Cover80[i] + "%" : "") +
+    "</p>";
   for (let l = 0; l < 3; l++) {
-    let n = r.m21Front[3 * i + l],
-      j = Math.min(n, 23),
-      progress = Array.from(
-        { length: 6 },
-        (_, o) =>
-          '<i style="--done:' + clamp((n - o * 4) * 25, 0, 100) + '%"></i>',
-      ).join("");
+    const n = r.m21Road80[3 * i + l],
+      a = Math.min(1, n);
     s +=
       '<div class="m21Lane"><strong>' +
       m21Names[l] +
       "</strong><div>" +
-      (n === 24
+      (n === 2
         ? "全線收復"
-        : m21Orders[l][j >> 2] +
+        : m21Orders[l][a * 5] +
           " · 第 " +
-          ((j % 4) + 1) +
+          (a + 1) +
           " 戰　" +
-          m21Mods[m21Mod(i, l, j)]) +
+          m21Mods[m21Mod(i, l, a)]) +
       '<div class="m21Track">' +
-      progress +
+      [1, 2]
+        .map((v) => '<i style="--done:' + (v <= n ? 100 : 0) + '%"></i>')
+        .join("") +
       "</div></div>" +
       btn(
-        n === 24 ? "重溫" : n ? "繼續" : "出兵",
+        n === 2 ? "重溫" : n ? "繼續" : "出兵",
         "m21Ready(" + i + "," + l + ")",
         l === 0 && !n,
       ) +
@@ -201,7 +214,7 @@ function m21Town(i = m21Day() - 1) {
         ? r.m21Wins[i]
           ? "最快 " + r.m21Best[i] + " 秒 · " + m21Gift(i) + " 已入冊"
           : "首勝得 " + m21Gift(i)
-        : "任一路打通首四戰即可挑戰") +
+        : "任一路兩戰全勝就可挑戰") +
       "</small>",
     btn(
       r.m21Wins[i] ? "再戰" : "挑戰城主",
@@ -219,6 +232,28 @@ function m21Town(i = m21Day() - 1) {
         : "擊敗城主並收復三路後開啟") +
       "</small>",
     btn("奪皇旗", "m21Ready(" + i + ",4)", hard, !hard),
+  );
+  const special = m21CanFight(i, 5);
+  s += row(
+    "<b>" +
+      m21TerrainNames80[i][0] +
+      "奇襲</b><br><small>" +
+      (special ? "連破十三道急令，留神場地變化" : "奪皇旗後開啟") +
+      "</small>",
+    btn(
+      r.m21Event80 & (1 << i) ? "重溫" : "奇襲",
+      "m21Ready(" + i + ",5)",
+      special,
+      !special,
+    ),
+  );
+  s += row(
+    "<b>三星掃蕩</b><br><small>" +
+      (stars === 3
+        ? "軍糧 " + r.warSupplies + " · 每次一份，獎勵跟等級段"
+        : "三路各勝兩戰就開放") +
+      "</small>",
+    btn("掃蕩", "m21Sweep80(" + i + ")", false, stars < 3 || !r.warSupplies),
   );
   modal(
     "m21Town",
@@ -277,7 +312,7 @@ function m21Album(i) {
           ),
         )
         .join("") +
-      "<p>城主首勝加 0.3%，每條戰線全通加 0.1%，每六個據點加 0.1%，每面皇旗加 0.2%。</p>",
+      "<p>城主首勝加 0.3%，每條戰線全通加 0.1%，每兩戰收復六個據點，再加 0.1%，每面皇旗加 0.2%。</p>",
     btn("返回", i === undefined ? "m21Panel()" : "m21Town(" + i + ")"),
   );
 }
@@ -285,7 +320,7 @@ function m21Help(i) {
   modal(
     "m21Help",
     "行軍手札",
-    "<p>點地面或用 WASD 移動。靠近敵軍會自動攻擊，點敵人可以集火。避開紅色預警，走過青色藥草回復自己同糧車。</p><p>Q 烈斬附近敵人，E 護陣擋傷兼回血，R 齊射追擊遠敵並強化五秒。每戰打完自動存檔，失敗可以即刻再打。</p><p>護糧要跟住糧車。奪旗要清空旗圈再站入去。破陣要拆箭樓。每輪都要清晒敵人。城主召出陣眼時會免傷，先打陣眼。</p><h3>途中軍令</h3>" +
+    "<p>點地面或用 WASD 移動。靠近敵軍會自動攻擊，點敵人可以集火。避開紅色預警，走過青色藥草回復自己同糧車。</p><p>Q、R 用職業招式，E 護陣擋傷兼回血，F 用當地城技。城主換位時要解軍令同擊退伏兵。每戰打完自動存檔，失敗可以即刻再打。</p><p>護糧要跟住糧車。奪旗要清空旗圈再站入去。破陣要拆箭樓。每輪都要清晒敵人。城主召出陣眼時會免傷，先打陣眼。</p><h3>途中軍令</h3>" +
       m21Tasks.map((x) => row(x[0], "<small>" + x[1] + "</small>")).join("") +
       "<p>軍令完成後記得清埋伏兵。碰到鐵鎖要先企喺兩頭嘅金圈，解開統領護盾。</p>",
     btn("返回", "m21Town(" + i + ")"),
@@ -294,16 +329,12 @@ function m21Help(i) {
 function m21Ready(i, l) {
   if (!m21CanFight(i, l)) return;
   let r = p.r,
-    n = l >= 3 ? 0 : Math.min(23, r.m21Front[i * 3 + l]),
-    v = m21Mod(i, l, n),
+    n = l >= 3 ? 0 : Math.min(1, r.m21Road80[i * 3 + l]),
+    v = l === 6 ? m21Affix80(i, m21Round80().week) : m21Mod(i, l, n),
     a = marchCities[i];
   modal(
     "m21Ready",
-    l < 3
-      ? m21Names[l] + " · " + m21Orders[l][n >> 2] + " " + ((n % 4) + 1) + "/4"
-      : l === 4
-        ? "皇旗之戰"
-        : "決戰城主",
+    l < 3 ? m21Names[l] + " · " + (n + 1) + " / 2" : m21Names[l] + " · " + a[0],
     m21Crest(i) +
       "<p>" +
       [
@@ -312,7 +343,17 @@ function m21Ready(i, l) {
         "攻破每座箭樓，清除全部守軍。",
         "打到城主換位，記得先破金色陣眼。",
         "每次換位都會召來親兵同陣眼，亦會為你補血。",
+        "連闖急令，場地每八秒變化一次。",
+        "本週輪迴 · " + m21Mods[v] + "，" + m21Traits[v] + "。",
+        "免費演練，唔派獎，唔計正式戰績。",
       ][l] +
+      "<br>" +
+      m21TerrainNames80[i].join(" · ") +
+      "。<br>裝備 +" +
+      Math.round(100 * m21Boost80(worldStats())) +
+      "% · " +
+      steelArts[steelIndex()][0] +
+      (r.job === 3 ? " · 影刃追擊半血以下敵人增傷 30%" : "") +
       "<br>" +
       (l < 3
         ? "敵情 · " + m21Mods[v] + "　" + m21Traits[v]
@@ -324,7 +365,7 @@ function m21Ready(i, l) {
       [
         "鋒矢陣<small>傷害提高 9%</small>",
         "玄武陣<small>減傷兼強化護陣</small>",
-        "雁行陣<small>烈斬、齊射更快</small>",
+        "雁行陣<small>職業招式更快</small>",
       ]
         .map((s, j) =>
           btn(
@@ -336,8 +377,8 @@ function m21Ready(i, l) {
         .join("") +
       "</div><p><b>本城秘技 F　" +
       m21Arts[i].join(" · ") +
-      "</b><br>點地面走位，接近自動開打。閃開紅圈，執青色藥草回復。Q 烈斬　E 護陣　R 齊射。</p>",
-    btn("返回", "m21Town(" + i + ")") +
+      "</b><br>點地面走位，接近自動開打。閃開紅圈，執青色藥草回復。Q、R 職業招式　E 護陣。</p>",
+    btn("返回", l === 6 ? "m21Panel()" : "m21Town(" + i + ")") +
       btn("出戰", "m21Start(" + i + "," + l + ")", true),
   );
 }
@@ -381,4 +422,53 @@ async function m21Send(native) {
   } catch (e) {
     if (e.name !== "AbortError") window.prompt("複製以下文字", t);
   }
+}
+
+function m21Weekly80() {
+  const { towns, week } = m21Round80(),
+    r = p.r;
+  if (!week)
+    return '<p class="cityRule80">第廿二日起可以打輪迴征。每週三城，各有變陣，留低最快時間。</p>';
+  return (
+    "<h3>輪迴征 · 第 " +
+    week +
+    " 週</h3>" +
+    towns
+      .map((i) => {
+        const mod = m21Affix80(i, week),
+          best = r.m21Times80[i * 7 + mod],
+          now = r.m21Week80 === week && r.m21WeekBest80[i];
+        return row(
+          "<b>" +
+            marchCities[i][0] +
+            " · " +
+            m21Mods[mod] +
+            "</b><br><small>" +
+            (now ? "本週 " + now / 10 + " 秒" : "未出戰") +
+            (best ? " · 同詞綴最快 " + best / 10 + " 秒" : "") +
+            "</small>",
+          btn("出戰", "m21Ready(" + i + ",6)"),
+        );
+      })
+      .join("")
+  );
+}
+function m21Sweep80(i) {
+  const r = p.r;
+  if (!m21CanFight(i, 0) || m21Stars(i) !== 3 || r.warSupplies < 1 || m21Battle)
+    return;
+  if (p.bag.length >= 90) return toast("行囊滿咗，騰出一格先掃蕩。");
+  r.warSupplies--;
+  const reward = drop(grade80());
+  addLoot(reward);
+  if (r.autoEquip) wearBest();
+  p.cash += 3200;
+  r.book += 2;
+  saveWorld();
+  m21Town(i);
+  toast("軍糧 −1 · " + gearTitle(reward) + " · 銅錢 +3,200 · 秘笈 +2");
+}
+function m21Story80() {
+  const { week, towns } = m21Round80();
+  m21Start(week ? towns[0] : 0, week ? 6 : 7);
 }

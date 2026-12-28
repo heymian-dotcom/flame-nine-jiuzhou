@@ -35,7 +35,12 @@ const { mkdirSync } = require("node:fs");
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(480);
     if (scene === "rescue") await page.clock.fastForward(4200);
-    else if (scene === "bridge") {
+    else if (scene === "cities") {
+      await page.evaluate(() => {
+        p.r.m21Choice[0] = 1;
+        m21Town(0);
+      });
+    } else if (scene === "bridge") {
       await page.evaluate(() => enterBridge(0));
       await page.waitForLoadState("networkidle");
       await page.clock.runFor(120);

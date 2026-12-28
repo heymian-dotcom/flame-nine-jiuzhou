@@ -9,7 +9,7 @@ function m21Start(i, l) {
   const b = (m21Battle = m21Create(
     i,
     l,
-    l < 3 ? Math.min(23, p.r.m21Front[3 * i + l]) : 0,
+    l < 3 ? Math.min(1, p.r.m21Road80[3 * i + l]) : 0,
   ));
   menu = "siege21";
   $("overlay").hidden = true;
@@ -20,7 +20,12 @@ function m21Start(i, l) {
     '<div class="m21Stage"><div class="m21Top"><div><b>' +
     marchCities[i][0] +
     '</b><span id="m21Summary"></span></div><button onclick="m21Pause()">暫停</button></div><div class="m21Window"><canvas width="1600" height="800" id="m21Play" aria-label="點地面移動，點敵人集火"></canvas></div><div class="m21Order" id="m21Hint"></div><div class="m21Pad">' +
-    ["Q　"+b.kit.names[0], "E　護陣", "R　"+b.kit.names[2], "F　" + m21Arts[i][0]]
+    [
+      "Q　" + b.kit.names[0],
+      "E　護陣",
+      "R　" + b.kit.names[2],
+      "F　" + m21Arts[i][0],
+    ]
       .map(
         (s, k) =>
           '<button id="m21Key' +
@@ -32,7 +37,7 @@ function m21Start(i, l) {
           "<small></small></button>",
       )
       .join("") +
-    '</div><div hidden id="m21Rest"><div><h2>暫停行軍</h2><p>點地面或用 WASD 移動，接近自動出手，點敵人集火。避紅圈、走入青色藥草回血。<br>Q 近身群攻　E 無敵回血　R 齊射增傷<br>F ' +
+    '</div><div hidden id="m21Rest"><div><h2>暫停行軍</h2><p>點地面或用 WASD 移動，接近自動出手，點敵人集火。避紅圈、走入青色藥草回血。<br>Q、R 用職業招式　E 護陣回血<br>F ' +
     m21Arts[i].join(" · ") +
     "<br>撤兵保留已過關進度，今場要重新打。</p>" +
     btn("撤兵", "m21Exit(false)") +
@@ -40,8 +45,8 @@ function m21Start(i, l) {
     "</div></div></div>";
   document.body.appendChild(el);
   clearHands();
-  b.pad = mountPad(el.querySelector(".m21Stage"),b.keys);
-  bindActions(el,".m21Pad button");
+  b.pad = mountPad(el.querySelector(".m21Stage"), b.keys);
+  bindActions(el, ".m21Pad button");
   let v = $("m21Play"),
     g = v.getContext("2d");
   g.setTransform(1.6, 0, 0, 1.6, 0, 0);
@@ -73,8 +78,8 @@ function m21Start(i, l) {
     let delta = Math.min(0.22, (now - b.last) / 1000);
     b.last = now;
     if (!b.halt && !document.hidden && !window.fishing80) {
-      if(spendStop(b,delta,now))delta=0;
-      while (delta > 0 && !b.result && !stopRemaining(b,now)) {
+      if (spendStop(b, delta, now)) delta = 0;
+      while (delta > 0 && !b.result && !stopRemaining(b, now)) {
         let s = Math.min(0.04, delta);
         m21Step(b, s);
         delta -= s;
@@ -119,19 +124,30 @@ function m21Exit(over) {
     l = b.l,
     z = marchCities[i],
     win = b.result === 1;
-  if (!over) return m21Town(i);
+  if (!over) return l >= 6 ? m21Panel() : m21Town(i);
   let before = m21CanFight(i, 3),
     loot = win ? m21Prize(b) : [];
   tone(win ? 450 : 300, win ? 970 : 117, 0.54);
-  let next = win && l < 3 && p.r.m21Front[i * 3 + l] < 24;
-  let head = b.boss
-    ? (b.hard ? "皇旗 · " : "") + z[1]
-    : m21Names[l] +
-      " · " +
-      m21Orders[l][b.n >> 2] +
-      " " +
-      ((b.n % 4) + 1) +
-      "/4";
+  const next =
+    l >= 6
+      ? -1
+      : [0, 1, 2, 3, 4, 5].find(
+          (j) =>
+            m21CanFight(i, j) &&
+            (j < 3
+              ? p.r.m21Road80[3 * i + j] < 2
+              : j === 3
+                ? !p.r.m21Wins[i]
+                : j === 4
+                  ? !(p.r.m21Gold & (1 << i))
+                  : !(p.r.m21Event80 & (1 << i))),
+        );
+  let head =
+    l < 3
+      ? m21Names[l] + " · " + (b.n + 1) + "/2"
+      : l === 5
+        ? m21TerrainNames80[i][0] + "奇襲"
+        : m21Names[l] + " · " + z[1];
   modal(
     "m21After",
     win ? "大捷" : "重整旗鼓",
@@ -155,17 +171,21 @@ function m21Exit(over) {
             ? "糧車被毀，記得緊貼糧車，用護陣幫手回復。"
             : "用玄武陣配救援軍策，提高生存力。紅圈落地前開護陣，趁安全先再衝鋒。") +
           "已完成嘅戰役會保留。</p>"),
-    btn("回城", "m21Town(" + i + ")") +
-      (win && l < 3 && m21CanFight(i, 3) && !p.r.m21Wins[i]
+    btn("回城", l >= 6 ? "m21Panel()" : "m21Town(" + i + ")") +
+      (win && next !== 3 && l < 3 && m21CanFight(i, 3) && !p.r.m21Wins[i]
         ? btn("挑戰城主", "m21Ready(" + i + ",3)", true)
         : "") +
       (!win
         ? btn("再戰", "m21Start(" + i + "," + l + ")", true)
-        : next
-          ? btn("下一戰", "m21Start(" + i + "," + l + ")", true)
+        : next >= 0
+          ? btn(
+              "下一戰 · " + m21Names[next],
+              "m21Ready(" + i + "," + next + ")",
+              true,
+            )
           : btn(
-              b.boss ? "兵印" : "城圖",
-              b.boss ? "m21Album(" + i + ")" : "m21Panel()",
+              l >= 6 ? "輪迴征" : b.boss ? "兵印" : "城圖",
+              b.boss && l < 6 ? "m21Album(" + i + ")" : "m21Panel()",
               true,
             )),
   );
@@ -243,10 +263,14 @@ function m21Draw(b, g) {
     g.fillRect(u.x - width / 2, y, width * clamp(u.hp / u.max, 0, 1), 4);
   }
   function sprite(key, id, u, size, flip = false) {
-    if(u===h){
-      g.save();g.translate(u.x,u.y);
-      const done=rigDraw(g,u,size,b.t,flip?-1:1,h.walk,{flash:u.flash>.06});
-      g.restore();if(done)return;
+    if (u === h) {
+      g.save();
+      g.translate(u.x, u.y);
+      const done = rigDraw(g, u, size, b.t, flip ? -1 : 1, h.walk, {
+        flash: u.flash > 0.06,
+      });
+      g.restore();
+      if (done) return;
     }
     let a = worldArt(key);
     if (!a.naturalWidth) return;
@@ -262,9 +286,9 @@ function m21Draw(b, g) {
             height - 4,
           ];
     g.save();
-    g.translate(u.x,u.y+size*rigFoot(a,...r));
-    if(u===h) fighterPose(g,h,b.t,size,h.walk);
-    else recoilPose(g,u,b.t);
+    g.translate(u.x, u.y + size * rigFoot(a, ...r));
+    if (u === h) fighterPose(g, h, b.t, size, h.walk);
+    else recoilPose(g, u, b.t);
     if (flip) g.scale(-1, 1);
     if (u.flash > 0) g.globalAlpha = 0.67;
     g.drawImage(a, ...r, -size / 2, -size, size, size);
@@ -317,7 +341,24 @@ function m21Draw(b, g) {
   shade.addColorStop(1, "#10090368");
   g.fillStyle = shade;
   g.fillRect(0, 0, 1000, 500);
-  for (let u of b.zones) shape(u, 0.66 + 0.29 * Math.cos(u.t * 13));
+  if (b.terrain && b.terrain.left > 0) {
+    const t = b.terrain;
+    const danger = [1, 3, 4, 6, 10, 12, 13, 14, 18].includes(b.i),
+      color = danger ? "#ffc08a" : "#94fedd";
+    ellipse(t.x, t.y, t.r, t.r, danger ? "#91371a56" : "#14856e65", color, 3);
+    if (t.to) {
+      ellipse(t.to.x, t.to.y, 48, 48, "#14856e85", color);
+      path(t.x, t.y, t.to.x, t.to.y, color, 2);
+    }
+    tag(t.title, t.x, Math.max(94, t.y - t.r - 9), color, 21);
+  }
+  for (let u of b.zones)
+    shape(
+      u,
+      p.r.ecoMode || reduceMotion.matches
+        ? 0.77
+        : 0.66 + 0.29 * Math.cos(u.t * 13),
+    );
   if (e && !e.done && !e.wait) {
     if (e.falseSpots)
       for (let pt of e.falseSpots) tag("糧", pt.x, pt.y, gold, 28);
@@ -361,12 +402,13 @@ function m21Draw(b, g) {
     } else if (k === undefined)
       sprite("army", 1 + (b.allies.indexOf(u) % 3), u, 58, !!u.flip);
     else {
+      if (u.mirror) tag("鏡影", x, y - 52, "#b1f5ff", 19);
       if (b.aim === u) ellipse(x, y, 36, 13, "#c2431b70", "#ffba70", 3);
       if (king) sprite("marchLord" + ((b.i / 6) | 0), b.i % 6, u, size);
       else if (k === 4) {
         g.save();
         g.translate(x, y - 35);
-        g.rotate(b.t);
+        if (!p.r.ecoMode && !reduceMotion.matches) g.rotate(b.t);
         g.fillStyle = "#6f2815";
         g.strokeStyle = gold;
         g.lineWidth = 4;
@@ -428,8 +470,8 @@ function m21Draw(b, g) {
     ellipse(h.x, h.y, 59, 24, "#e3bb6e46", "#ffe992", 3);
   if (b.guard > 0) ellipse(h.x, h.y - 39, 52, 53, "#65fbd931", aqua, 3);
   if (b.focus > 0) ellipse(h.x, h.y, 48, 18, null, gold, 3);
-  fieldKitDraw(g,b);
-  drawStroke(g,h,b.t,.77);
+  fieldKitDraw(g, b);
+  drawStroke(g, h, b.t, 0.77);
   const mid = followField(g.canvas, h.x, 1000);
   if (b.msg > 0) tag(b.message, mid, 61, gold, 24);
   let hint = e
@@ -466,7 +508,8 @@ function m21Draw(b, g) {
       "　" +
       Math.floor(b.t) +
       "s";
-    $("m21Hint").textContent = hint;
+    $("m21Hint").textContent =
+      b.terrain && !e && b.terrain.left > 4 ? m21TerrainNames80[b.i][1] : hint;
     for (let j = 0; j < 4; j++) {
       let el = $("m21Key" + j);
       el.disabled = b.cd[j] > 0;
