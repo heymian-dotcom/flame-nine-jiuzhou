@@ -13,7 +13,7 @@ const { mkdirSync } = require("node:fs");
   try {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 1,
+      deviceScaleFactor: 3,
       isMobile: true,
       hasTouch: true,
     });
@@ -73,6 +73,7 @@ const { mkdirSync } = require("node:fs");
         }
       });
       await page.screenshot({
+        scale: "css",
         path: resolve(dir, name + ".png"),
         timeout: 8000,
       });
@@ -99,6 +100,7 @@ const { mkdirSync } = require("node:fs");
         draw();
       });
       await page.screenshot({
+        scale: "css",
         path: resolve(dir, name + ".png"),
         timeout: 8000,
       });
@@ -183,7 +185,11 @@ const { mkdirSync } = require("node:fs");
       updateWorldUI(true);
       drawWorld();
     });
-    await page.screenshot({ path: resolve(dir, name + ".png"), timeout: 8000 });
+    await page.screenshot({
+      scale: "css",
+      path: resolve(dir, name + ".png"),
+      timeout: 8000,
+    });
   } finally {
     await browser.close();
   }

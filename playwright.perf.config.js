@@ -4,7 +4,10 @@ module.exports = {
   ...base,
   testDir: "./tests/perf",
   testIgnore: [],
-  projects: base.projects.filter((p) => p.name === "chromium"),
+  projects: [2, 3].map((deviceScaleFactor) => ({
+    name: "chromium-" + deviceScaleFactor,
+    use: { browserName: "chromium", deviceScaleFactor },
+  })),
   globalTimeout: 600000,
   workers: 1,
 };

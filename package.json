@@ -6,7 +6,10 @@
     "lint": "node tests/lint.js",
     "test": "npm run lint && playwright test",
     "test:perf": "playwright test --config=playwright.perf.config.js",
-    "test:webkit": "playwright test --project=webkit"
+    "test:webkit": "playwright test --project=webkit",
+    "test:wire": "node tests/phone/wire.js",
+    "test:phone": "node tests/phone/run.js",
+    "test:maps": "node tests/phone/maps.js"
   },
   "engines": {
     "node": ">=22"

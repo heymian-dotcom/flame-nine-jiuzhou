@@ -9,6 +9,7 @@ const { once } = require("node:events");
   try {
     const p = await browser.newPage({
       viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
       isMobile: true,
       hasTouch: true,
     });

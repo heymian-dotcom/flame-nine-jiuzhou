@@ -19,6 +19,7 @@ const hour = require("./hour");
     for (const mode of modes) {
       const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 3,
         isMobile: true,
         hasTouch: true,
       });

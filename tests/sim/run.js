@@ -6,6 +6,7 @@ const { readFileSync } = require("node:fs");
   try {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
       isMobile: true,
       hasTouch: true,
     });
