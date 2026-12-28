@@ -7677,3 +7677,6 @@ article:has(#content:is([data-type="glory7"],[data-type="standard"])){width:min(
 @media (orientation:portrait) and (max-height:696px){
   body:has(#threeFront) #fish80 {top:108px}
 }
+
+.cityRule80{border-left:3px solid #d9af68; background:#72562b30; padding:.6em .85em; line-height:1.5}
+.cityStars80{color:#ffd777;letter-spacing:.04em}

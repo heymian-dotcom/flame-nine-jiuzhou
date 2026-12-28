@@ -267,7 +267,8 @@ test("fourteen dispatches open live encounters through the story journal", async
       p.r.gate80 = Math.floor(p.lv / 200);
       storyBrief80(i);
       openStory80(i);
-      result.push([i, W.type, !!game, !!bridgeSession, !!menu]);
+      result.push([i, W.type, !!(game||m21Battle), !!bridgeSession, !!menu]);
+      if(m21Battle)m21Exit(false);
     }
     return result;
   });

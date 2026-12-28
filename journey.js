@@ -566,7 +566,7 @@ function readRealm(old, wins=[]) {
   readExchange(r);
   readDragons(r);
   readPacing(r);
-  readMarch21(r);
+  readMarch21(r,old);
   normalizeHorizon(r, old, nat);
   readMall(r, old);
   r.tech = Array.from({ length: 24 }, (_, i) => Math.min(r.tech[i] || 0, 20));

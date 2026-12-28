@@ -125,3 +125,28 @@ jobs:
           name: wars-${{ matrix.policy }}
           path: wars.jsonl
           retention-days: 14
+
+  cities:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Measure first clears and 3780 seeded city encounters
+        run: |
+          node tests/server.js 3867 &
+          sleep 1
+          bash tests/sim/cities.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: city-replays
+          path: city-*.jsonl
+          retention-days: 14
