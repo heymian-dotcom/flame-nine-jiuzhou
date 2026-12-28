@@ -903,3 +903,74 @@ body #cancel80 {
     --kb: calc(var(--floor) + 10px);
   }
 }
+
+/* Keep the hero and red telegraphs clear in the short landscape viewport. */
+#app #aid b,
+#app #aid small,
+#app #rally b,
+#app .spell small,
+#app #news span {
+  font-size: 12px !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0 !important;
+}
+#app #news span {
+  padding: 0;
+  display: inline;
+  max-width: 100%;
+  white-space: normal;
+}
+#app #hud #aid b {
+  word-break: break-all;
+  white-space: normal;
+}
+#app #hud #aid small {
+  display: none;
+}
+#app .route::after {
+  font-size: 12px !important;
+  line-height: 12px;
+}
+#war #hud .hudbox:first-child {
+  flex-direction: column;
+  border-radius: 7px !important;
+  gap: 0 !important;
+}
+#war #hud .hudbox .bar {
+  width: 95%;
+  height: 5px;
+  flex-shrink: 0;
+}
+#war #hud center br {
+  display: none;
+}
+@media (orientation: landscape) and (min-width: 800px) {
+  #app #hud .self,
+  #realm.cup #cupHP {
+    width: 190px !important;
+  }
+  [data-k80^="o"] {
+    --ky: var(--T);
+    --kw: 68px;
+  }
+  #realm #cupHeader,
+  #app .headline {
+    width: 252px !important;
+  }
+  #realm #cupStatus,
+  #app #news {
+    inset: calc(var(--T) + 54px) var(--R) auto auto !important;
+    transform: none !important;
+    width: 244px !important;
+    min-height: 40px !important;
+  }
+  #app #hud [data-k80="call"] {
+    --ky: calc(var(--T) + 106px);
+  }
+  #war #hud center {
+    width: 310px !important;
+  }
+  #realm #fortPrompt {
+    top: calc(var(--T) + 102px) !important;
+  }
+}
