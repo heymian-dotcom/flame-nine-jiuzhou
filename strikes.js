@@ -111,7 +111,7 @@ function resolveStrikes(dt, state = W) {
     }
     s.done = true;
     s.pose.impactAt = now;
-    activeContacts.set(s.src, s.pose);
+    if(!s.wave) activeContacts.set(s.src, s.pose);
     const old = resolvingStrike;
     resolvingStrike = s;
     try {

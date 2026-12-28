@@ -430,14 +430,33 @@ function manualTarget(b, q) {
   b.manual = 1;
   b.hero.aim = null;
 }
+function bridgeKit(b,k,foe,power) {
+  const h=b.hero;
+  const enemies=()=>{
+    const list=b.units.filter(u=>!u.dead&&u.s!==h.s);
+    if(!h.s&&b.phase<2)list.push(route(b,1));
+    if(h.s&&!b.phase)list.push(b.cart);
+    return list;
+  };
+  const target=foe||enemies().sort((a,c)=>d2(h,a)-d2(h,c))[0];
+  b.classAttack(b,h,target,k,enemies,(u,n)=>{
+    const strength=u.clan?power:power*(h.s?2.1:1.7);
+    strike(b,h,u,n*strength);
+  },(u,x,y)=>{
+    if(((u.x<=L&&x>L)||(u.x>=R&&x<R))&&Math.abs(y-lanes[laneAt(y)])>28)return;
+    if(!b.phase&&!u.s&&u.x<=885&&laneAt(y)===1)x=Math.min(x,885);
+    place(u,x,y);
+  },!b.auto);
+}
 function tactic(b, k) {
   const h = b.hero;
   if (b.finish !== null || h.dead) return;
   if(!b.auto && b.buffer?.(b,b.cd[k],()=>tactic(b,k)))return;
   if(b.cd[k]>0)return;
-  if(k!==0)b.stroke?.(h,b.t,null,[0,3,2][k]);
+  if(k===1)b.stroke?.(h,b.t,null,3);
   if (k === 0) {
     b.cd[0] = 7.5;
+    if(b.classAttack)return bridgeKit(b,0,h.aim,88);
     function cleave(){
     circle(b, h, 170, gold);
     for (let u of b.units)
@@ -486,6 +505,7 @@ function tactic(b, k) {
         n++;
       }
     b.cd[2] = 36;
+    if(b.classAttack)bridgeKit(b,2,h.aim,75);
     circle(b, h, 146, cyan);
     for (let u of h.clan.members)
       if (!u.dead) {
@@ -791,7 +811,8 @@ function action(b, u, dt) {
                 ? 1.02
                 : 0.54
               : 0.37;
-      if(me && b.enqueue)b.enqueue({state:b,src:u,foe:enemy,manual:!b.auto,resolve(){
+      if(me && b.classAttack)bridgeKit(b,-1,enemy,hit);
+      else if(me && b.enqueue)b.enqueue({state:b,src:u,foe:enemy,manual:!b.auto,resolve(){
         if(!enemy.dead&&dist(u,enemy)<=u.range+(focus?43:0))strike(b,u,enemy,hit);
       }});
       else strike(b,u,enemy,hit);

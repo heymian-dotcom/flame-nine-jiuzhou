@@ -38,6 +38,7 @@ function skillPanel() {
     "　本　銅錢 " +
     num(p.cash) +
     "</center><p>轉職同轉生保留等級。每級傷害 +3.5% 或治療 +2%，升到十級可以悟出額外招式。</p>";
+  top += "<p>"+jobKits[r.job].passive+"</p>";
   let body = jobs[r.job][2]
     .map((name, i) => {
       const lv = currentSkill(i),
@@ -62,7 +63,7 @@ function skillPanel() {
         '%</b><br><small class="' +
         (lv >= 10 ? "learned" : "") +
         '">' +
-        (lv >= 10 ? "已領悟" : "十級") +
+        jobKits[r.job].tips[i]+"<br>"+(lv >= 10 ? "已領悟" : "十級") +
         " · " +
         effect +
         "</small><br><small>" +
