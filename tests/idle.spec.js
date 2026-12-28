@@ -20,6 +20,10 @@ test("returning after 8 hours pays 60% exactly once, respects the 12 hour cap an
     toggleQuiet(false);
     saveWorld();
   });
+  // Don't tear down the WebKit document mid-fetch while it is decoding
+  // the first frame. Closing during JSON load emits a spurious CORS error.
+  const loadedRig = () => rigSheet(p.r.job).ready.then(() => !!rigSheet(p.r.job).meta);
+  expect(await page.evaluate(loadedRig)).toBe(true);
   await page.close();
   const other = await context.newPage();
   await other.clock.setFixedTime(epoch + 8 * 3600000);
@@ -40,15 +44,18 @@ test("returning after 8 hours pays 60% exactly once, respects the 12 hour cap an
   expect(receipt.counts.boss || 0).toBe(0);
   expect(receipt.gates).toBe(0);
   const progress = await other.evaluate(() => [p.lv, p.xp, p.cash, p.r.pool80]);
+  expect(await other.evaluate(loadedRig)).toBe(true);
   await other.reload();
   await other.waitForFunction(() => menu === "offlineReport");
   expect(await other.evaluate(() => [p.lv, p.xp, p.cash, p.r.pool80])).toEqual(
     progress,
   );
   await other.evaluate(() => offlineAck80());
+  expect(await other.evaluate(loadedRig)).toBe(true);
   await other.reload();
   await other.waitForFunction(() => saves80.allowed());
   expect(await other.evaluate(() => p.r.idleNotice80[0])).toBe(0);
+  expect(await other.evaluate(loadedRig)).toBe(true);
   await other.close();
   const latest = await context.newPage();
   await latest.clock.setFixedTime(epoch + 32 * 3600000);
