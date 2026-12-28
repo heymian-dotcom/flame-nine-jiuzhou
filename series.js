@@ -68,9 +68,11 @@ function seriesPanel(kind = "army", id = mode, numRounds = 9, pick = 1) {
     "</p><p>自動施招、拾取、換裝，每次結算會存檔。敗陣、離開或關閉遊戲會停止，切到背景會暫停。戰鬥中點「停止」可以打完今場先停。</p>";
   if (army && !p.rank)
     body +=
-      "<p>普通難度嘅敵軍強度設有等級上限，單場出征上限比連戰高一成。精銳、煉獄嘅強度會持續上升。</p>";
+      "<p>每場重溫最後打贏嘅關卡。新關卡要單場出征。</p>";
   if (army && id === 1 && r.freight)
     body += "<p>首趟送貨，之後繼續運送普通官銀鏢。</p>";
+  if(army&&playedArmy80(id))body+="<p>已親手通關 · 第 "+playedArmy80(id)+" 關</p>";
+  if(army?!playedArmy80(id):!clearedRoom80(id))body+="<p>要先親手打贏呢個難度。連戰只重溫已過關卡。</p>";
   modal(
     "series",
     army ? "軍營連戰" : "連刷副本",
@@ -84,7 +86,9 @@ function seriesPanel(kind = "army", id = mode, numRounds = 9, pick = 1) {
   );
 }
 function startSeries(kind, id, total, bonus) {
+  if(kind==="army"?!playedArmy80(id):!clearedRoom80(id))return toast("先親手打贏呢個難度，再返嚟連刷");
   if (kind === "dungeon") {
+    if(p.r.run&&p.r.run.id===id&&p.r.run.hard!==p.r.hard)return toast("請先完成之前難度嘅副本");
     if (p.lv < dungeonLevel[id]) return;
     if (
       p.r.run &&
@@ -198,7 +202,7 @@ function seriesComplete(win) {
     previous = performance.now();
   function count(now) {
     if (series !== s || !s.waiting || $("seriesState") !== marker) return;
-    if (!document.hidden)
+    if (!document.hidden&&!window.fishing80)
       remaining -= Math.max(0, Math.min(0.15, (now - previous) / 1000));
     previous = now;
     if (remaining <= 0) return advanceSeries();

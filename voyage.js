@@ -40,7 +40,7 @@ function beginVoyage(i, t = 0, trial = false, route = null, heaven = false) {
     passes: 0,
     strikes: 0,
     limit: 150,
-    timer: 1.8,
+    timer: 3.2, // Leave time for a complete basic combo before the first seal.
     dash: 0,
     brush: 0,
     flash: 0,

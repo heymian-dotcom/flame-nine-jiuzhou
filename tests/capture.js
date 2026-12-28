@@ -35,7 +35,9 @@ const { mkdirSync } = require("node:fs");
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(480);
     if (scene === "rescue") await page.clock.fastForward(4200);
-    else if (scene === "pool") {
+    else if (scene === "idle") {
+      await page.evaluate(() => aidPanel());
+    } else if (scene === "pool") {
       await page.evaluate(() => {
         p.lv=199;
         grantLevels(30);

@@ -7653,3 +7653,20 @@ article:has(#content:is([data-type="glory7"],[data-type="standard"])){width:min(
   padding:calc(14px + env(safe-area-inset-top)) 6px 18px;
 }
 #cancel80.escape {background:#a32511;color:white}
+
+/* The pause dialog lives in the top layer, above all battle renderers. */
+#plain80[open] { width:100vw;height:100dvh;max-width:none;max-height:none;inset:0;margin:0;border:0;padding:0;background:#fafafa;color:#252525;box-sizing:border-box;text-shadow:none;font:16px system-ui;text-align:left }
+#plain80::backdrop {background:#fafafa}
+#plain80 main {margin:max(48px,env(safe-area-inset-top)) 24px}
+#plain80 h1 {font:600 23px system-ui;color:#222}
+#plain80 p {color:#555}
+#plain80 button {background:none;color:#175aa9;border:0;box-shadow:none;text-shadow:none;font:16px system-ui;padding:10px 0;min-height:44px}
+#fish80 {position:fixed;left:calc(49% - 24px);top:calc(env(safe-area-inset-top) + 3px);height:40px;min-width:48px;padding:4px 7px;font-size:14px;z-index:1200;opacity:.92}
+#hunt.recover80 {color:#ffdf84!important;border-color:#d69a44!important}
+#content[data-type=aidPanel] .scroll {padding-bottom:4px}
+.idleBanner {display:flex;flex-direction:column;border:1px solid #886239;border-radius:5px;background:linear-gradient(100deg,#402519,#20160f);padding:10px 14px;gap:3px;margin:8px 0}
+.idleBanner b {color:#ffdf94;font-size:18px;letter-spacing:.06em}
+.idleBanner span {color:#f4dcc0;font-size:14px}
+.idleTimes,.idleTabs {display:flex;gap:4px;margin:4px 0 9px}
+.idleTimes button,.idleTabs button {min-height:41px;min-width:0;flex:1;padding:5px 0;font-size:14px}
+#content[data-type=aidPanel] p {line-height:1.52}

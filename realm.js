@@ -915,7 +915,7 @@ function worldPanel(which) {
         " 分鐘</center>" +
         row(
           "<b>逐鹿廿一城</b>　" + marchCities[m21Day() - 1][0],
-          btn("出戰", "m21Panel()") + btn("託管", "aidPanel()"),
+          btn("出戰", "m21Panel()") + btn("掛機", "aidPanel()"),
         ) +
         row(
           checkpointCount()
@@ -1451,7 +1451,7 @@ function worldPanel(which) {
       box(
         "江湖指南",
         manualLinks() +
-          "<h3>由桃溪村出發</h3>點左側主線即可自動出發打怪。村內撳右下角自動練功或「更多 → 連續練功」，可以一路自動換區同換裝。點地面或 WASD 移動，點村民、怪物或資源走近互動。點右上小地圖傳送。村民各有三段委託，點村民交談，完成後點支線追蹤返去交差。<h3>烽火家書</h3>點左上「任務 → 烽火家書」睇村民來信，每封信兩條路，逐項出發交差。第一條路永久增加氣血，第二條路永久增加攻擊。<h3>戰鬥</h3>空白鍵切換自動練功。1 至 4 施招，紅圈要走避，B 開裝備，M 地圖，T 騎馬，J 任務。點頭像分配天賦，職業可隨時轉換。<h3>賺裝備</h3>野怪會重生，首領必出橙裝或以上。18 級後由「首領 → 封魔台」參加三段首領戰，用 Q 破甲、E 結盾、R 救援，收集翎羽。六個副本各有專屬部位，通過每間房後可以暫離。採藥採礦可以造藥和鑲嵌寶石。<h3>別院</h3>「夥伴 → 桃溪別院」收徒、修繕、派人搵材料。約同伴解心願，默契滿三可以結義或者成親。<h3>家族聯賽</h3>「每日 → 家族聯賽」同兩隊電腦家族鬥搶玉璽。每週結算排位，戰綢可以換戰旗同稱號。<h3>每日行程</h3>每日委託按裝置本地午夜重置。由「每日」或「副本」入山河遠征，可分段打完三十六關。每波存檔，收集魂玉去「更多 → 戰魂殿」叫戰魂出戰。主線、懸賞、野外、副本同國戰都冇體力上限。視窗移到背景時遊戲暫停。進度自動保存在本機，轉裝置先去設定匯出。",
+          "<h3>由桃溪村出發</h3>點左側主線即可自動出發打怪。村內撳右下角掛機，可以一路自動換區同換裝。點地面或 WASD 移動，點村民、怪物或資源走近互動。點右上小地圖傳送。村民各有三段委託，點村民交談，完成後點支線追蹤返去交差。<h3>烽火家書</h3>點左上「任務 → 烽火家書」睇村民來信，每封信兩條路，逐項出發交差。第一條路永久增加氣血，第二條路永久增加攻擊。<h3>戰鬥</h3>空白鍵切換自動練功。1 至 4 施招，紅圈要走避，B 開裝備，M 地圖，T 騎馬，J 任務。點頭像分配天賦，職業可隨時轉換。<h3>賺裝備</h3>野怪會重生，首領按地區等級掉落裝備。18 級後由「首領 → 封魔台」參加三段首領戰，用 Q 破甲、E 結盾、R 救援，收集翎羽。六個副本各有專屬部位，通過每間房後可以暫離。採藥採礦可以造藥和鑲嵌寶石。<h3>別院</h3>「夥伴 → 桃溪別院」收徒、修繕、派人搵材料。約同伴解心願，默契滿三可以結義或者成親。<h3>家族聯賽</h3>「每日 → 家族聯賽」同兩隊電腦家族鬥搶玉璽。每週結算排位，戰綢可以換戰旗同稱號。<h3>每日行程</h3>每日委託按裝置本地午夜重置。由「每日」或「副本」入山河遠征，可分段打完三十六關。每波存檔，收集魂玉去「更多 → 戰魂殿」叫戰魂出戰。主線、懸賞、野外、副本同國戰都冇體力上限。視窗移到背景時遊戲暫停。進度自動保存在本機，轉裝置先去設定匯出。",
         back + btn("明白", "closePanel()", true),
       );
       break;
@@ -1785,7 +1785,7 @@ function updateWorldUI(force = false) {
   if ($("hotbar").dataset.job !== hotbarNames(r.job).join()) {
     $("hotbar").dataset.job = hotbarNames(r.job).join();
     $("hotbar").innerHTML =
-      '<button id="hunt" onclick="autoHunt()"></button>' +
+      '<button id="hunt" onclick="idleButton80()"></button>' +
       hotbarNames(r.job)
         .map(
           (n, i) =>
@@ -1817,20 +1817,8 @@ function updateWorldUI(force = false) {
   $("realm").classList.toggle("assisted", aidActive());
   $("realm").classList.toggle("huntActive", !!W.training?.patrol);
   $("hunt").className = r.afk ? "hunting" : "";
-  setWorld(
-    "hunt",
-    aidActive() && upright.matches
-      ? "我接手"
-      : W.training
-      ? (W.training.patrol ? "巡獵中 · " : "練功中 · ") +
-          Math.floor(W.training.t / 60) +
-          " 分"
-      : r.afk
-        ? "自動中"
-        : W.citadel || W.hall || W.out || W.lab
-          ? "自動"
-          : "自動練功",
-  );
+  setWorld("hunt",idleStatus80());
+  $("hunt").classList.toggle("recover80",!!(r.afk&&W.manual>0));
   if (W.training)
     setWorld(
       "feed",
@@ -1893,6 +1881,9 @@ function updateWorldUI(force = false) {
   mapDraw();
 }
 function worldFrame(now) {
+  fishButton80();
+  if(window.fishing80){W.last=now;requestAnimationFrame(worldFrame);return}
+  showOffline80();
   refundNotice80();
   let dt = Math.min(0.18, (now - W.last) / 1000);
   W.last = now;

@@ -737,7 +737,7 @@ function conclude() {
   $("payout").textContent = parent.settle7(window, b);
 }
 function tick(now) {
-  if (scene === "field" && !paused) {
+  if (scene === "field" && !paused && !parent.fishing80) {
     const delta=Math.max(0, Math.min(0.25, (now - last) / 1000)) * rate;
     if(!parent.spendStop(b,delta)) accum += delta;
     while (accum >= stepS && b.finish === null && !parent.stopRemaining(b)) {

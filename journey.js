@@ -269,6 +269,7 @@ const dayKey = () => {
 const blank = () => ({
   ...pacingDefaults(),
   ...balanceDefaults80(),
+  ...idleDefaults80(),
   ...marchDefaults(),
   ...stewardDefaults(),
   ...horizonDefaults(),
@@ -459,7 +460,7 @@ const blank = () => ({
   prize: 0,
   week: 0,
 });
-function readRealm(old) {
+function readRealm(old, wins=[]) {
   let r = blank();
   if (!old || typeof old !== "object") return r;
   const nat = (v) =>
@@ -600,13 +601,16 @@ function readRealm(old) {
       bonus: clamp(Math.floor(Number(old.run.bonus) || 0), 0, 3),
       hard: clamp(Math.floor(Number(old.run.hard) || 0), 0, 2),
     };
+  if(!Array.isArray(old.armyRooms80))for(let i=0;i<3;i++)r.armyRooms80[i*3]=wins[i]||0;
+  if(!Array.isArray(old.firstRooms80))r.firstRooms80=r.depth.map(n=>n?1:0);
+  if(r.idleSite80>=zones.length)r.idleSite80=0;
   return r;
 }
 const initial80 = saves80.open();
 if (initial80) {
   try {
     const converted = recastCharacter(structuredClone(initial80));
-    p = {...p, ...converted, r: readRealm(converted.r)};
+    p = {...p, ...converted, r: readRealm(converted.r,converted.wins)};
   } catch {
     saves80.corrupt(JSON.stringify(initial80));
     p.r = readRealm(p.r);
@@ -616,6 +620,7 @@ if (initial80) {
   p.r = readRealm(p.r);
 }
 settle80(p);
+quietSession=p.r.quiet80;
 scheduleSnapshot();
 // A short play history doubles as a quick return to open checkpoints. The
 // record contains only totals, never a second copy of a save.
@@ -1084,31 +1089,7 @@ function guide(k) {
     );
   save();
 }
-function trainingPanel() {
-  const session = W.training || W.lastTraining;
-  let info =
-    row("<b>打寶託管</b>　避開首領 · 限時或離線", btn("打開", "aidPanel()")) +
-    paceChoice() +
-    row("路線　" + huntModeTitle(), btn("巡獵路線", "huntDesk()")) +
-    "<p>" +
-    huntModeHelp() +
-    "練功期間自動拾取、換裝同用藥，氣血耗盡會喺四秒後復活。</p><p>點「練功中」可以暫停。前往其他地圖、切換活動或關閉遊戲會結束今次練功。切到背景同打開選單會暫停計時。</p>";
-  if (session)
-    info +=
-      "<h3>" +
-      (W.training ? "今次" : "上次") +
-      "練功紀錄</h3>" +
-      reportTraining(session);
-  modal(
-    "training",
-    "連續練功",
-    info,
-    btn("返回", "closePanel()") +
-      (W.training
-        ? btn("結束練功", "stopTraining(true);trainingPanel()", true)
-        : btn("開始練功", "startTraining()", true)),
-  );
-}
+function trainingPanel(){return aidPanel()}
 function reportTraining(t) {
   return (
     row(
@@ -1174,6 +1155,7 @@ function trainingTick(dt) {
   t.t += dt;
   t.end = p.lv;
   if (t.assistant) return aidTick(t);
+  if(t.until&&t.t>=t.until){stopTraining(true);return idlePanel80()}
   if (t.patrol) return huntAdvance(t, dt);
   if (p.r.huntMode === 2 && canReach(p.r.huntHome)) return;
   if (levelZone() > p.r.zone && W.type === "wild" && !W.dead) {

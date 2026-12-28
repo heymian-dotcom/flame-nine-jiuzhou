@@ -20,12 +20,15 @@ function paintQuiet() {
 }
 function toggleQuiet(notify = true) {
   quietSession = !quietSession;
+  p.r.quiet80=quietSession;
+  save();
   paintQuiet();
   if (!quietSession) scoreGesture();
   mixScore();
   if (menu === "settings") panel(menu);
   if (notify) toast(quietSession ? "已靜音" : "已恢復原有聲音設定");
 }
+window.addEventListener('DOMContentLoaded',paintQuiet);
 paintQuiet();
 
 // The same live task buttons as the wide layout, including event-specific orders.
