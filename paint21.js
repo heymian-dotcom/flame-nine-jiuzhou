@@ -33,7 +33,7 @@ function m21Start(i, l) {
           '" onclick="m21Use(m21Battle,' +
           k +
           ')">' +
-          s +
+          s.slice(2) +
           "<small></small></button>",
       )
       .join("") +

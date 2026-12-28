@@ -509,7 +509,7 @@ function canTreaty(i) {
     !(nationRank(i) < 4 && nationRank() < 4)
   );
 }
-function treaty(i) {
+async function treaty(i) {
   const r = p.r;
   if (i === r.origin) return;
   if (r.siegePart && r.siegeAgainst === i + 1)
@@ -519,7 +519,7 @@ function treaty(i) {
     if (!canTreaty(i)) return;
     if (
       r.allyCountry &&
-      !confirm(
+      !await ask80(
         "改為聯同" +
           country(i) +
           "，會解除同" +
@@ -545,14 +545,14 @@ function giftNation(i) {
   save();
   nationInfo(i);
 }
-function migrate(i) {
+async function migrate(i) {
   const r = p.r,
     cost = r.passport ? 35000 : 0;
   if (!states[i] || r.origin === i || p.cash < cost) return;
   if (!["town", "wild"].includes(W.type) || game)
     return toast("先完成目前活動，返到村或者獵場再移民");
   if (
-    !confirm(
+    !await ask80(
       "移居" +
         country(i) +
         "，" +
@@ -659,7 +659,7 @@ function giftCourt() {
   save();
   courtPanel();
 }
-function issueDecree(i) {
+async function issueDecree(i) {
   const r = p.r,
     home = r.origin;
   if (
@@ -672,7 +672,7 @@ function issueDecree(i) {
     return;
   if (
     edict(r.policy - 1) &&
-    !confirm("以「" + decrees[i][0] + "」取代原有國令？")
+    !await ask80("以「" + decrees[i][0] + "」取代原有國令？")
   )
     return;
   r.exchequer[home] -= 20;

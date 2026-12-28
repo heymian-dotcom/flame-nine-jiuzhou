@@ -140,13 +140,13 @@ function protectGear(n) {
 function temperRate(g) {
   return [(g.g - 2) * 6000, (g.g - 2) * 2];
 }
-function chooseAffix(n, j) {
+async function chooseAffix(n, j) {
   const g = shownGear(n);
   if (!g || g.g < 3 || j === g.mod) return;
   const [cash, shards] = temperRate(g);
   if (p.cash < cash || p.r.shards < shards) return toast("銅錢或赤晶不足");
   if (
-    !confirm(
+    !await ask80(
       "用 " +
         num(cash) +
         " 錢同 " +

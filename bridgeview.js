@@ -47,16 +47,15 @@ const ready = Promise.all(
 const vertical = matchMedia("(orientation: portrait)");
 function scaleView() {
   const scale = Math.min(innerWidth / 1672, innerHeight / 941);
-  $("app").style.transform = vertical.matches
-    ? "none"
-    : "translate(-50%,-50%) scale(" + scale + ")";
+  $("app").style.transform = "none";
+  if (parent!==window) parent.size80(document);
   const view = $("warView");
   camera = null;
   canvas.style.transform = "";
-  if (vertical.matches) {
+  {
     const w = view.clientWidth,
       h = view.clientHeight;
-    const zoom = fullMap
+    const zoom = fullMap || !vertical.matches
       ? Math.min(w / 1672, h / 941)
       : Math.max(w / 1672, h / 925);
     const half = (941 * zoom) / 2;

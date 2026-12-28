@@ -379,14 +379,10 @@ test("import is backed up, while a rejected import never changes progress", asyn
     saveWorld();
   });
   await page.evaluate(() => {
-    const old = window.confirm;
-    window.confirm = () => true;
-    try {
-      loadCharacter({ ...p, lv: 200, name: "匯入甲" }, "匯入前");
-    } finally {
-      window.confirm = old;
-    }
+    window.import80 = loadCharacter({ ...p, lv: 200, name: "匯入甲" }, "匯入前");
   });
+  await page.locator('#ask80 [value="yes"]').tap();
+  await page.evaluate(() => window.import80);
   const data = await saved(page);
   expect(data.data.lv).toBe(200);
   expect(
@@ -395,9 +391,9 @@ test("import is backed up, while a rejected import never changes progress", asyn
     ),
   ).toBe(127);
   expect(
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       try {
-        loadCharacter({ ...p, bag: [null] }, "匯入前");
+        await loadCharacter({ ...p, bag: [null] }, "匯入前");
         return false;
       } catch {
         return true;

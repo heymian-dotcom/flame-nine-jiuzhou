@@ -901,7 +901,7 @@ function worldStats(armyMode = false) {
 function points() {
   return p.lv + p.r.rebirth * 25 - p.r.talent.reduce((a, b) => a + b, 0);
 }
-function improve(k, i = 0) {
+async function improve(k, i = 0) {
   const r = p.r;
   if (k === "job") {
     r.job = i;
@@ -989,7 +989,7 @@ function improve(k, i = 0) {
   if (k === "rebirth") {
     if (
       p.lv < 180 ||
-      !confirm(
+      !await ask80(
         "轉生後回到 1 級，保留裝備、任務，重置天賦，永久提升基礎攻血 15%，另加 25 天賦點。確定？",
       )
     )

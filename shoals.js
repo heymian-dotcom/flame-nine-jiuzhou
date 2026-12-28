@@ -757,7 +757,7 @@ function shoalMove(dt) {
     }
     if (!foe || foe.dead) continue;
     if (u.cd <= 0 && distance(u, foe) <= u.range) {
-      u.cd = 0.855;
+      u.cd = u===W.hero&&striking()?.46:.855;
       u.swing = 0.17;
       u.face = foe.x > u.x ? 1 : -1;
       if (u.range > 130)

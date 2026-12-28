@@ -378,12 +378,12 @@ function nightFinale(i) {
       btn("睇新地圖", "roadmap()", true),
   );
 }
-function nightNew() {
+async function nightNew() {
   const r = p.r;
   if (
     menu !== "finale" ||
     r.sagaIndex !== 24 ||
-    !confirm("保留戰利品、路燈同紀事，由長歌第一章再出發？")
+    !await ask80("保留戰利品、路燈同紀事，由長歌第一章再出發？")
   )
     return;
   r.sagaIndex = r.sagaStep = r.sagaCredit = 0;

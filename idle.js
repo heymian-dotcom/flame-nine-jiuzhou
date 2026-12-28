@@ -405,7 +405,6 @@ function fishButton80() {
       bridgeSession ||
       m21Battle ||
       game ||
-      $("marchPair").hidden ||
       (W.type !== "wild" && W.type !== "town")
     );
   if (b.hidden === show) b.hidden = !show;

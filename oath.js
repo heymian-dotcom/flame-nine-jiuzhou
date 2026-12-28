@@ -196,11 +196,11 @@ function oathJoin(i) {
   oathPanel();
   toast("同 " + officers[i][0] + " 立下誓言");
 }
-function oathLeave(i) {
+async function oathLeave(i) {
   const r = p.r;
   if (
     !r.sworn[i] ||
-    !confirm("同 " + officers[i][0] + " 暫別？保留交情同義氣。")
+    !await ask80("同 " + officers[i][0] + " 暫別？保留交情同義氣。")
   )
     return;
   r.sworn[i] = 0;
@@ -425,8 +425,8 @@ function oathTake(i) {
   save();
   oathTasks();
 }
-function oathDrop() {
-  if (!p.r.oathQuest || !confirm("放棄當前委託，清除今輪任務進度？")) return;
+async function oathDrop() {
+  if (!p.r.oathQuest || !await ask80("放棄當前委託，清除今輪任務進度？")) return;
   p.r.oathQuest = 0;
   save();
   oathTasks();

@@ -247,6 +247,7 @@ function start(siege = false, plan = null) {
         "</span></button>",
     )
     .join("");
+  board80($("war"));
   g.alive = g.units.filter((u) => u.side).length;
   $("hint").style.opacity = 1;
   orders();
@@ -1386,7 +1387,7 @@ function loop(now) {
   if (!g || g.ended) return;
   let dt = Math.min((now - last) / 1000, 0.12) * g.speed;
   last = now;
-  if (!g.paused&&!window.fishing80) {
+  if (!g.paused&&!window.fishing80&&!$('ask80').open) {
     if(spendStop(g,dt,now))dt=0;
     while (dt > 0 && !g.ended && !stopRemaining(g,now)) {
       let s = Math.min(dt, 1 / 32);

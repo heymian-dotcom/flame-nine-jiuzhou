@@ -280,12 +280,12 @@ function eastBrief(r = p.r) {
     won: list.length >= goal[2] && towns.length >= goal[3] && king,
   };
 }
-function theaterStart(k = 0) {
+async function theaterStart(k = 0) {
   const r = p.r;
   if (!campaignGoals[k] || game) return;
   if (
     r.eastSeed &&
-    !confirm(
+    !await ask80(
       "重新開局會重畫戰圖、清除今局城池同建築。所有兵符、榮譽、人物裝備同已領戰利品會保留。確定重新開局？",
     )
   )
@@ -358,13 +358,13 @@ function warWorks(j, k) {
   save();
   warGovernor(j);
 }
-function warRaze(j) {
+async function warRaze(j) {
   const r = p.r;
   if (
     !r.eastSeed ||
     r.eastOwner[j] !== warMySide() ||
     !r.eastKeep[j] ||
-    !confirm("拆除" + warCellName(j) + "嘅設施？建設費唔退還。")
+    !await ask80("拆除" + warCellName(j) + "嘅設施？建設費唔退還。")
   )
     return;
   r.eastKeep[j] = 0;

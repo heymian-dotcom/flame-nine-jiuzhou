@@ -59,7 +59,9 @@ function mountPad(root, k, takeOver = null) {
     if (!left || e.pointerId !== left.id) return;
     const x = e.clientX - left.x,
       y = e.clientY - left.y;
+    const prev=k.axis;
     setAxis(k, knob, x * left.scale, y * left.scale, left.span);
+    boardMove80(k,prev);
     dir.style.setProperty("--angle", Math.atan2(y, x) + "rad");
     dir.classList.toggle("moving", !!k.axis);
   }
@@ -96,6 +98,7 @@ function mountPad(root, k, takeOver = null) {
   };
   touchPads.add(pad);
   setPadSize(box);
+  if(root.id!=='realm'&&root.id!=='war')board80(root);
   dir.onpointerdown = (e) => {
     if (left || e.button !== 0) return;
     e.preventDefault();
@@ -120,6 +123,7 @@ function mountPad(root, k, takeOver = null) {
     right = { id: e.pointerId };
     attack.setPointerCapture(e.pointerId);
     k.striking = true;
+    k.heldAt80=performance.now();boardStrike80(k);
     k.strikeUntil = performance.now() + attackBuffer*1000;
     attack.classList.add("held");
   };
@@ -135,6 +139,7 @@ function mountPad(root, k, takeOver = null) {
   return pad;
 }
 function setPadSize(box) {
+  size80(box.ownerDocument);
   box.dataset.size = p.r.padSize;
   box.style.setProperty("--ring-scale", [1, 1.12, 0.85][p.r.padSize]);
 }
@@ -288,6 +293,7 @@ function bindActions(root, selector, aimable = false) {
       if (e.type === "pointerup" && !q.cancel) {
         const charge=jobKits[p.r.job].skills[q.i].charge;
         const aim=charge?{...q.vector,charge:clamp((performance.now()-q.start)/1000/charge,0,1)}:q.vector;
+        if(q.vector)lesson80(4);
         castByHand(q.i,aim);
       }
     }
@@ -300,8 +306,8 @@ function bindActions(root, selector, aimable = false) {
 }
 function padSetting(id) {
   const r = p.r;
-  if (id === "padSize" || id === "padGain") r[id] = (r[id] + 1) % 3;
-  else if (["tapOnly", "shakeOff", "touchBuzz"].includes(id)) r[id] = !r[id];
+  if (["padSize","padGain","padX80","padY80"].includes(id)) r[id] = (r[id] + 1) % 3;
+  else if (["tapOnly", "shakeOff", "touchBuzz","padLeft80"].includes(id)) r[id] = !r[id];
   for (const { box } of touchPads) setPadSize(box);
   save();
   controlsPanel();
@@ -313,8 +319,11 @@ function controlsPanel() {
   modal(
     "controls",
     "雙手操控",
-    "<p>左手推圓盤走位，推得越遠行得越快。右手按住普攻追擊，第三下重斬。行宮、四域、遠航、地宮同封魔台按住普攻打首領，自己出招傷害加 35%。推搖桿時由你話事，唔會強行追怪。</p>" +
-      option("搖桿大小", "padSize", padSizes[r.padSize]) +
+    "<p>一手推圓盤走位，推得越遠行得越快。另一手按住普攻追擊，第三下重斬。行宮、四域、遠航、地宮同封魔台按住普攻打首領，自己出招傷害加 35%。推搖桿時由你話事，唔會強行追怪。</p>" +
+      option("慣用手", "padLeft80", r.padLeft80?"左手出招":"右手出招") +
+      option("操作掣大小", "padSize", padSizes[r.padSize]) +
+      option("左右位置", "padX80", ["近邊","內移一格","內移兩格"][r.padX80]) +
+      option("上下位置", "padY80", ["靠下","升一格","升兩格"][r.padY80]) +
       option("搖桿靈敏度", "padGain", padGains[r.padGain]) +
       option("江湖出招", "tapOnly", r.tapOnly ? "按下即放" : "拖動瞄準") +
       "<p>輕點自動揀敵。拖招揀方向同距離，拖遠咗會用最遠距離。拖入頂部紅區再放手取消。輕功跟搖桿方向。</p>" +

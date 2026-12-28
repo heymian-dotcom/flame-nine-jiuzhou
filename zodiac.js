@@ -550,9 +550,9 @@ function openPalace(i, t) {
   save();
   palaceDetail(i);
 }
-function resetPalace(i) {
+async function resetPalace(i) {
   if (
-    !confirm(
+    !await ask80(
       "要清除呢一座行宮今次嘅進度，重新揀難度同路線？已領取嘅戰利品會保留。",
     )
   )

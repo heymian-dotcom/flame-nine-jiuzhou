@@ -196,11 +196,11 @@ function salary() {
   frontierPanel();
   toast(n + " 城軍餉已入袋");
 }
-function newSeason() {
+async function newSeason() {
   let r = p.r;
   if (
     !r.hold.every(Boolean) ||
-    !confirm("重開戰線，九城重新由敵人控制。領取本季天命裝一件？")
+    !await ask80("重開戰線，九城重新由敵人控制。領取本季天命裝一件？")
   )
     return;
   salary();

@@ -130,6 +130,10 @@ function paintUnit(u) {
                     : u.elite
                       ? 92
                       : 72;
+  // Include transparent cell margins at phone resolution.
+  const screenScale=land.clientWidth / W.cam.vw;
+  if(hero)size=Math.max(size,148/screenScale);
+  else if(!npc&&!follower&&!u.boss)size=Math.max(size,84/screenScale);
   let name =
       u.demon || u.court
         ? ""
@@ -513,7 +517,7 @@ function drawWorld() {
   if (W.boat) return paintBoat();
   if (W.type === "cup") return paintCup();
   const arena = W.hall || W.citadel || W.out || W.lab;
-  const scale = portrait
+  const scale = Math.max(0.93,portrait
     ? Math.max(height / 1296, width / (arena ? 1120 : 855))
     : arena
     ? Math.max(
@@ -525,7 +529,7 @@ function drawWorld() {
         width / 1820,
         height / 1090,
         Math.min(height / 888, width / 1460),
-      );
+      ));
   let vw = width / scale,
     vh = height / scale;
   const focusX = arena
@@ -539,8 +543,8 @@ function drawWorld() {
         ? 676 + (h.y - 676) * 0.52
         : h.y;
   // A narrow viewport must track the hero all the way to either map edge.
-  const x = clamp((portrait ? h.x : focusX) - vw / 2, 0, 2304 - vw),
-    y = clamp(portrait ? h.y - vh * 0.57 : focusY - vh * 0.54, 0, 1296 - vh);
+  const x = clamp((portrait || vw<1400 ? h.x : focusX) - vw / 2, 0, 2304 - vw),
+    y = clamp(portrait || vh<780 ? h.y - vh * 0.53 : focusY - vh * 0.54, 0, 1296 - vh);
   W.cam = { x, y, vw, vh };
   beginCaptions(scale);
   c.setTransform(land.width / vw, 0, 0, land.height / vh, 0, 0);
@@ -548,6 +552,7 @@ function drawWorld() {
   c.translate(-x, -y);
   contactShake(c,h,W.time);
   fieldTexture(c, 2304, 1296);
+  practiceRing80();
   if (W.jump) drawLeap();
   if (arena && !W.out && !W.lab) palaceScenery();
   if (W.lab) labDraw(W.lab);
@@ -1646,6 +1651,7 @@ function trackEvent() {
   } else if (!p.r.afk) autoHunt();
 }
 function updateWorldUI(force = false) {
+  worldControls80(force);
   if (W.watch) return watchHud();
   if (W.flight) return skyHud();
   if (W.boat) return updateBoat();
@@ -1804,11 +1810,12 @@ function updateWorldUI(force = false) {
         .join("") +
       '<button id="leapNow" onclick="leapTo()" title="方向 + Shift 或 V">輕功</button><span id="echoSwitch" title="X 切換元神"></span>';
   }
+  if(!$('hunt').dataset.k80)board80($('realm'));
   setWorld(
     "echoSwitch",
     r.mirrorOpen && ["town", "wild"].includes(W.type) ? mirrorShortcut() : "",
   );
-  $("leapNow").hidden = !windAllowed() || p.lv < 8;
+  $("leapNow").hidden = !windAllowed() || (p.lv < 8 && !teaching80());
   $("leapNow").disabled = !breezeReady();
   setWorld("leapNow", W.stepLeft > 0 ? W.stepLeft.toFixed(1) : "輕功");
   for (let i = 0; i < 4; i++)
@@ -1879,10 +1886,11 @@ function updateWorldUI(force = false) {
   }
   $("rareLoot").hidden = bossFalling() || W.time >= (W.lootUntil || 0);
   mapDraw();
+  line80();
 }
 function worldFrame(now) {
   fishButton80();
-  if(window.fishing80){W.last=now;requestAnimationFrame(worldFrame);return}
+  if(window.fishing80||$("ask80").open){W.last=now;requestAnimationFrame(worldFrame);return}
   showOffline80();
   refundNotice80();
   let dt = Math.min(0.18, (now - W.last) / 1000);

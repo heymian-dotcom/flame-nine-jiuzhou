@@ -202,21 +202,10 @@ function postMuster() {
   modal(
     "postMuster",
     "點兵出陣",
-    "<p>" +
-      p.name +
-      "，歡迎加入" +
-      country() +
-      "。你可以隨時改職業，唔會清空進度。<br>撳左邊任務會自己趕路，想親自行就用方向鍵或者點地面。</p>" +
-      row(
-        "村長失咗一趟鏢　·　去翠竹林搵線索",
-        btn("跟主線", "claimStory()", true),
-      ) +
-      row("軍侯急召　·　組軍攻城或護送皇鏢", btn("去練兵場", "camp()")) +
-      row(
-        "今日行程　·　國戰、打寶、江湖三條路線",
-        btn("睇路線", "itinerary()"),
-      ) +
-      row("第一次國戰之前可以先攞一件橙色武器。", btn("成長禮", "levelHall()")),
+    "<p>"+p.name+"，歡迎加入"+country()+"。隨時可以轉職，裝備同進度照留。</p>"+
+    row("翠竹林 · 搵首領，按住普攻追擊",btn("挑戰首領","firstHunt80()",true))+
+    row("村長失咗一趟鏢 · 去翠竹林搵線索",btn("跟主線","claimStory()"))+
+    row("軍庫開封 · 領一件橙色武器",btn("成長禮","levelHall()")),
     btn("自由行", "closePanel()") + btn("武學流派", "schoolPanel()"),
   );
 }
