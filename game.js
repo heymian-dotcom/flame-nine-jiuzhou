@@ -88,8 +88,8 @@ const $ = (id) => document.getElementById(id),
 const ranks = ["普通", "精銳", "煉獄"],
   mult = [1, 1.65, 2.8],
   bonus = [1, 1.6, 2.5];
-const fresh = () => ({
-  r: typeof readRealm === "function" ? readRealm() : undefined,
+const fresh = (withRealm=true) => ({
+  r: withRealm ? readRealm() : undefined,
   name: "凌雲",
   lv: 1,
   xp: 0,
@@ -108,7 +108,8 @@ const fresh = () => ({
   rank: 0,
   stage: 1,
 });
-let p = fresh(),
+// The initial realm is assembled later by journey.js after its tables exist.
+let p = fresh(false),
   mode = 0,
   menu = "",
   timer,

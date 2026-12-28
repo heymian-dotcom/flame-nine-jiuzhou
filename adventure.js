@@ -22,6 +22,7 @@ function saveWorld() {
   save();
 }
 function newMap(type, name, map, lv, x = 1152, y = 715) {
+  releaseField80();
   lootDone80(true);
   W.firstTrail80=false;W.practiceRing80=null;
   clearHands();
@@ -125,6 +126,7 @@ function newMap(type, name, map, lv, x = 1152, y = 715) {
   });
   W.hero.hp = worldStats().hp;
   W.back = worldArt(map);
+  queueMicrotask(warmNodes80);
   setupVisitors();
   if (W.rift) {
     worldArt("riftLord" + W.rift.c);

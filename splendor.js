@@ -69,30 +69,10 @@ function armorFX(
   c.save();
   c.scale(w * (face < 0 ? -1 : 1), w);
   if (!front) {
-    const g = c.createRadialGradient(0, -0.39, 0.03, 0, -0.39, 0.66);
-    g.addColorStop(0, edge + "95");
-    g.addColorStop(0.56, col + "62");
-    g.addColorStop(1, col + "00");
-    c.fillStyle = g;
-    c.fillRect(-0.7, -1.12, 1.4, 1.4);
+    const layer=haloPlate80(edge,col,full);
+    c.drawImage(layer,-.7,-1.12,1.4,1.4);
     c.save();
     c.scale(1, 0.32);
-    c.lineWidth = 0.011;
-    for (let j = 0; j < (full ? 3 : 1); j++) {
-      c.strokeStyle = j === 1 ? edge : col;
-      c.globalAlpha = j === 0 ? 0.88 : 0.65;
-      c.beginPath();
-      c.ellipse(
-        0,
-        -0.045,
-        0.43 + j * 0.053,
-        0.43 + j * 0.053,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      c.stroke();
-    }
     if (full) {
       c.rotate(t * 0.65);
       for (let i = 0; i < 8 + rank * 4; i++) {

@@ -10,9 +10,14 @@ permissions:
 jobs:
   browser-tests:
     runs-on: ubuntu-24.04
+    # Match package-lock.json. Includes WebKit and its Linux dependencies.
+    container:
+      image: mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53
+      options: --ipc=host
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -20,7 +25,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium webkit
+      - run: npm run build
       - run: npm test
         timeout-minutes: 6
       - uses: actions/upload-artifact@v4
@@ -35,6 +40,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -44,6 +50,33 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:perf
+
+  field:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run build
+      - name: Measure the built game against the original 7.2 release
+        run: |
+          mkdir -p .cache/legacy
+          git archive be67f015a171a1f6c904b8c25ca010eb6f075f2d | tar -x -C .cache/legacy
+          root=$PWD
+          (cd dist; node "$root/tests/server.js" 3873) &
+          (cd .cache/legacy; node "$root/tests/server.js" 3872) &
+          sleep 1
+          node tests/field-benchmark.js
+          node tests/release.js
 
   simulation:
     runs-on: ubuntu-24.04
@@ -60,6 +93,7 @@ jobs:
           - { name: hours, args: "" }
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -89,6 +123,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
@@ -107,6 +142,7 @@ jobs:
         policy: [orders, full, auto]
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -131,6 +167,7 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4

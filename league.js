@@ -873,8 +873,7 @@ function paintCup() {
   }
   const seal = (x, y) => {
     c.save();
-    c.shadowColor = "#ffd345";
-    c.shadowBlur = 14;
+    aura80(c,"#ffd345",x,y-28,53,53);
     const bounce = 4 * Math.sin(W.time * 5);
     tile("emblems", 5, x, y + bounce, 58);
     c.restore();

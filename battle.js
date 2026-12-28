@@ -11,8 +11,7 @@ const canvas = $("field"),
 function asset(name) {
   return window.offlineArt?.[name] || name + ".webp";
 }
-sheet.src = asset("army");
-art.src = asset("items");
+
 const rects = [
   [0, 0, 566, 470],
   [570, 5, 498, 468],
@@ -130,6 +129,8 @@ function shout(msg) {
   game.msgT = 1.65;
 }
 function start(siege = false, plan = null) {
+  if(!sheet.src)sheet.src=asset("army");
+  if(!art.src)art.src=asset("items");
   clearHands();
   $("siegeOrders").hidden = true;
   $("hint").textContent = "點地面移動 · 點敵軍鎖定 · 靠近自動揮刀";
@@ -957,14 +958,7 @@ function ellipse(x, y, w, h, fill, line, width = 2) {
   }
 }
 function word(t, x, y, size, c = "#ffe5a2", font = "serif") {
-  ctx.textAlign = "center";
-  ctx.font = "bold " + size + "px " + font;
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = "#220f06d9";
-  ctx.lineJoin = "round";
-  ctx.strokeText(t, x, y);
-  ctx.fillStyle = c;
-  ctx.fillText(t, x, y);
+  caption80(ctx,t,x,y,size,c,font);
 }
 function unit(u, dead = false) {
   const g = game,
@@ -1159,8 +1153,7 @@ function effect(e) {
       word(e.str, 0, -62 * t, e.size, e.color);
       break;
     case "ring":
-      ctx.shadowBlur = 18;
-      ctx.shadowColor = e.c;
+      aura80(ctx,e.c,0,-18,e.r*(.32+.9*t),e.r*(.26+.72*t),true);
       ellipse(
         0,
         -18,
@@ -1175,8 +1168,7 @@ function effect(e) {
       ctx.translate(0, -34);
       ctx.scale(e.face, 0.64);
       ctx.rotate(-1.85 + t * 3.9);
-      ctx.shadowBlur = 12;
-      ctx.shadowColor = "#ff5a16";
+      aura80(ctx,"#ff5a16",0,0,e.r,e.r,true);
       for (let j = 0; j < 3; j++) {
         ctx.beginPath();
         ctx.arc(0, 0, e.r * (0.8 + 0.22 * t) - j * 6, -2.5, 0);
@@ -1206,8 +1198,7 @@ function effect(e) {
       for (let j = 1; j <= 8; j++) ctx.lineTo(rand(-19, 19), -j * 42);
       ctx.lineWidth = 5;
       ctx.strokeStyle = "#44bfff";
-      ctx.shadowBlur = 14;
-      ctx.shadowColor = "#1687ff";
+      aura80(ctx,"#1687ff",0,-175,23,174);
       ctx.stroke();
       ctx.lineWidth = 2;
       ctx.strokeStyle = "white";
