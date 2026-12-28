@@ -62,7 +62,21 @@ for (const version of ["7.0", "7.1", "7.2"])
       await ready(page);
       const initial = await saved(page);
       expect(initial.schema).toBe(80);
-      expect(progress(initial.data)).toEqual(progress(before));
+      // All three legacy fixtures have 5–7 first-lane wins and no lord.
+      // Require the original fields AND the exact additive 8.0 projection.
+      const expected = progress(before);
+      Object.assign(expected.realm, {
+        m21CycleDay80: before.r.m21Start,
+        m21Road80: [1, ...Array(62).fill(0)],
+        m21Old80: Array.from({ length: 21 }, (_, i) =>
+          (i === 0 ? before.r.m21Front[0] : 0) + ((before.r.m21Gold >> i) & 1)
+        ),
+        m21Event80: 0,
+        m21Week80: 0,
+        m21WeekBest80: Array(21).fill(0),
+        m21Times80: Array(147).fill(0),
+      });
+      expect(progress(initial.data)).toEqual(expected);
       await page.evaluate(() => saveWorld());
       const next = await saved(page);
       expect(next.rev).toBeGreaterThan(initial.rev);
@@ -75,7 +89,7 @@ for (const version of ["7.0", "7.1", "7.2"])
       ).toEqual([raw, raw]);
       await ready(page);
       expect(await page.evaluate(() => p.lv)).toBe(before.lv);
-      expect(progress((await saved(page)).data)).toEqual(progress(before));
+      expect(progress((await saved(page)).data)).toEqual(expected);
     },
   );
 for (const [desc, mutate] of [
