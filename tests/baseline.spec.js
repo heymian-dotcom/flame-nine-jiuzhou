@@ -15,32 +15,47 @@ for (const [width, height] of sizes) {
     ).toEqual([1, "town", true]);
   });
 }
-test("seeded 2,000 random taps on the live HUD and playfield", async ({
-  page,
-  baseURL,
-}) => {
-  test.setTimeout(220000);
-  await page.route("**/*", (route) =>
-    new URL(route.request().url()).origin === new URL(baseURL).origin
-      ? route.continue()
-      : route.fulfill({ status: 204 }),
+// Keep the original 2,000 coordinates in order. Each batch gets its own
+// test context: a random dispatch can legitimately pause the next launch.
+let seed = 0x9080;
+function random(n) {
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+  return Math.floor((seed / 4294967296) * n);
+}
+for (let batch = 0; batch < 8; batch++) {
+  const taps = Array.from({ length: 250 }, () => [random(390), random(844)]);
+  test(
+    "2,000 random taps, batch " + (batch + 1) + "/8",
+    async ({ page, baseURL }) => {
+      await page.route("**/*", (route) =>
+        new URL(route.request().url()).origin === new URL(baseURL).origin
+          ? route.continue()
+          : route.fulfill({ status: 204 }),
+      );
+      await ready(page);
+      for (const [x, y] of taps) await page.touchscreen.tap(x, y);
+      // Let the last release and synthesized click reach the document.
+      await page.waitForTimeout(100);
+      expect(page.isClosed()).toBe(false);
+    },
   );
+}
+test("a pending dispatch reopens paused, then resumes via recall", async ({
+  page,
+}) => {
   await ready(page);
-  let seed = 0x9080;
-  function random(n) {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return Math.floor((seed / 4294967296) * n);
-  }
-  let taps = 0;
-  for (let i = 0; i < 2000; i++) {
-    // Re-enter gameplay so the run cannot spend all its time on a modal,
-    // a payout, a guide page, or a file chooser.
-    if (i && i % 250 === 0) await ready(page);
-    await page.touchscreen.tap(random(390), random(844));
-    taps++;
-  }
-  expect(taps).toBe(2000);
+  await page.evaluate(() => aidBegin(true));
+  await page.reload();
+  await expect(page.getByText("即時收隊", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => menu)).toBe("aidAway");
+  await page.waitForTimeout(500);
+  await page.getByText("即時收隊", { exact: true }).tap();
+  await page.waitForFunction(() => menu === "aidReport" && !p.r.aidStart);
+  await page.waitForTimeout(500);
+  await page.tap(".close");
+  await page.waitForFunction(() => W.cam && !menu);
   await ready(page);
+  expect(await page.evaluate(() => p.r.aidStart)).toBe(0);
 });
 test("save and reload preserve a non-default character", async ({ page }) => {
   await ready(page);
