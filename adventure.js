@@ -23,6 +23,7 @@ function saveWorld() {
 }
 function newMap(type, name, map, lv, x = 1152, y = 715) {
   releaseField80();
+  W.carry=W.alarm=W.radarAt80=0;
   lootDone80(true);
   W.firstTrail80=false;W.practiceRing80=null;
   clearHands();
@@ -336,52 +337,15 @@ function nextRoom(boon) {
   dungeon(0, 0, true, !!series);
 }
 function enterEvent(type) {
-  let r = p.r,
-    lv = type==='guild'?Math.max(10,(r.guild+1)*18):type==='arena'?Math.max(1,(r.arena+1)*4):42;
-  const names = {
-    spy: "刺探軍情",
-    brick: "太廟奪磚",
-    tower: "通天塔 · " + (r.tower + 1) + " 層",
-    arena: "比武擂台",
-    guild: "家族討伐",
-  };
-  const border = ["spy", "brick"].includes(type);
-  newMap(
-    type,
-    names[type],
-    border
-      ? "outpost"
-      : type === "guild"
-        ? "marsh"
-        : type === "tower"
-          ? pick(dungeonMaps)
-          : "field",
-    type === "tower" ? Math.max(1, Math.floor((r.tower + 1) * 1.55)) : lv,
-    border ? 345 : 1000,
-    670,
-  );
-  r.afk = !border;
-  announce(W.name);
-  if (border) {
-    W.foreign = r.enemies;
-    W.alarm = 0;
-    W.carry = 0;
-    for (let i = 0; i < 12; i++) {
-      let a = spawn(
-        610 + (i % 4) * 365,
-        324 + Math.floor(i / 4) * 326,
-        5,
-        i % 4 === 3,
-      );
-      a.guard = true;
-      a.name = foe() + "守衛";
-    }
-    if (type === "spy") {
-      node("spy", 1900, 362, "密函", 0);
-      node("spy", 1880, 947, "兵符", 1);
-    } else node("brick", 1925, 650, "太廟金磚", 0);
-    node("escape", 305, 670, "接應點", 0);
-  } else if (type === "arena") {
+  const mission=["spy","brick","raid"].indexOf(type);
+  if(mission>=0)return goCity80(mission);
+  const r=p.r,lv=type==="guild"?Math.max(10,(r.guild+1)*18):Math.max(1,(r.arena+1)*4);
+  const names={tower:"通天塔 · "+(r.tower+1)+" 層",arena:"比武擂台",guild:"家族討伐"};
+  if(!Object.hasOwn(names,type))return;
+  newMap(type,names[type],type==="guild"?"marsh":type==="tower"?pick(dungeonMaps):"field",
+    type==="tower"?Math.max(1,Math.floor((r.tower+1)*1.55)):lv,1000,670);
+  r.afk=true;announce(W.name);
+  if (type === "arena") {
     let a = spawn(1450, 655, r.arena % 6, true, true, 1 + r.arena * 0.028);
     a.rival = true;
     a.name = pick(["冷月", "嶽飛鴻", "霜華", "北辰", "蘭若", "孤舟"]);
@@ -515,15 +479,6 @@ function clearRoom() {
       desc = "家族貢獻 +35";
       actions = btn("再討伐", "enterEvent('guild')", true);
     }
-    if (k === "spy" || k === "brick") {
-      r.contribution += 12;
-      r.clue++;
-      desc =
-        "家族貢獻 +12 · 藏寶圖 +1 · 軍餉 +" +
-        (edict(1) ? 2 : 1) +
-        (k === "brick" ? " · 搬返 " + W.bricks + " 磚" : " · 軍糧 +2");
-      actions = btn("再出發", "enterEvent('" + k + "')", true);
-    }
   }
   grant(8000, 32, 2, clearRatio80());
   if (reward) {
@@ -572,16 +527,10 @@ function interact(a) {
     a.fn();
     return;
   }
-  if (a.kind === "escape") {
-    if (W.carry >= (W.type === "spy" ? 2 : 1)) clearRoom();
-    else toast("先取得敵方物品");
-    W.target = null;
-    return;
-  }
   W.gather = {
     node: a,
     t: 0,
-    max: a.kind === "fish" ? 2.6 : a.kind === "brick" ? 2 : 1.15,
+    max: a.kind === "fish" ? 2.6 : 1.15,
   };
   W.target = null;
 }
@@ -614,17 +563,6 @@ function completeNode(a) {
     addLoot(item);
     announce("寶藏 · " + grades[item.g] + slots[item.i]);
     note("寶石 +4 · 赤晶 +3");
-  }
-  if (k === "spy" || k === "brick") {
-    W.carry++;
-    if (k === "brick") {
-      W.alarm = 12;
-      for (let i = 0; i < 5; i++)
-        spawn(1400, 320 + i * 160, 5, true).guard = true;
-    }
-    announce(
-      W.carry >= (W.type === "spy" ? 2 : 1) ? "返回左方接應點" : "仲有一份情報",
-    );
   }
   if (k === "survey") W.tally++;
   if (k === "seal") {
@@ -929,7 +867,7 @@ function approachTarget(t, dt) {
     !(striking() && (W.out?.cage || W.out?.hazards.length || W.trial?.act || W.hall?.phase)) &&
     !W.lab
   )
-    walkW(h, t, a.speed * (W.type === "brick" && W.carry ? 0.62 : 1), dt);
+    walkW(h, t, a.speed, dt);
   if (d <= a.range + 10 && h.cd <= 0) {
     const active=!!striking();
     kitAttack(t,active);
@@ -1109,8 +1047,10 @@ function petStep(dt, enemy) {
   if (r.withBeast) group.push(20 + r.withBeast);
   for (const t of r.retainers) if (t) group.push(t + 14);
   if (W.oathTime > 0)
-    for (const j of W.oathComrades)
-      if (!group.includes(15 + j)) group.push(15 + j);
+    for (const j of W.oathComrades){
+      const id=j<6?15+j:j;
+      if(!group.includes(id))group.push(id);
+    }
   W.companions.length = group.length;
   group.forEach((id, i) => {
     let h = W.hero,
@@ -1217,7 +1157,7 @@ function roomStep(dt) {
     }
     return;
   }
-  if (["town", "spy", "brick"].includes(W.type)) return;
+  if (W.type === "town") return;
   if (W.type === "dungeon") {
     if (W.room === 1 && W.spawned < 4) {
       if (W.elapsed >= W.spawned * 9) {
@@ -1312,11 +1252,11 @@ function worldStep(dt) {
     walkW(
       h,
       { x: h.x + dx * 70, y: h.y + dy * 70 },
-      a.speed * speed * (W.type === "brick" && W.carry ? 0.62 : 1),
+      a.speed * speed,
       dt,
     );
   } else if (W.to) {
-    walkW(h, W.to, a.speed * (W.type === "brick" && W.carry ? 0.62 : 1), dt);
+    walkW(h, W.to, a.speed, dt);
     if (distance(h, W.to) < 5) W.to = null;
   }
   const live = W.mobs.filter((x) => x.alive && !(x.boss && (aidActive()||W.training&&!W.training.patrol&&!x.apex&&!r.idleBoss80[r.zone])));
@@ -1336,10 +1276,6 @@ function worldStep(dt) {
         W.nodes.filter((a) => !a.timer && a.kind === W.guide),
       );
     if (!W.target && r.afk && !W.to && W.manual <= 0) {
-      if(!live.length&&(W.type==="spy"||W.type==="brick")){
-        const next=W.carry>=(W.type==="spy"?2:1)?"escape":W.type;
-        W.target=nearest(h,W.nodes.filter(u=>u.kind===next&&!u.timer));
-      }
       let priority = live.filter((m) =>
         W.guide === "boss"
           ? m.boss
@@ -1388,12 +1324,7 @@ function worldStep(dt) {
       if (menu || W.hero !== h) return;
     } else {
       let e = nearest(h, live);
-      if (
-        e &&
-        distance(h, e) < a.range &&
-        W.type !== "spy" &&
-        W.type !== "brick"
-      )
+      if (e && distance(h,e)<a.range)
         approachTarget(e, dt);
     }
   }

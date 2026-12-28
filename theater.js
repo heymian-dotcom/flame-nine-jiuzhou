@@ -283,19 +283,24 @@ function eastBrief(r = p.r) {
 async function theaterStart(k = 0) {
   const r = p.r;
   if (!campaignGoals[k] || game) return;
+  if(r.eastNew80){
+    r.eastGoal=k;r.eastNew80=false;save();warAtlas();return;
+  }
   if (
     r.eastSeed &&
     !await ask80(
-      "重新開局會重畫戰圖、清除今局城池同建築。所有兵符、榮譽、人物裝備同已領戰利品會保留。確定重新開局？",
+      "重新開局會重畫戰圖同建築。三橋據點、九城軍餉、幫會郡城、屬國同皇位都會跟新圖重置。所有兵符、榮譽、人物裝備同已領戰利品會保留。確定重新開局？",
     )
   )
     return;
   r.eastSeed = 1 + Math.floor(Math.random() * 1700031);
   setupTerritory(r, k, r.eastSeed);
+  r.bLoss80=0;
   save();
   warAtlas();
 }
 function setupTerritory(r, k, seed) {
+  r.eastNew80=false;
   r.eastGoal = k;
   r.eastYear = 0;
   r.eastSeed = seed;
@@ -323,13 +328,7 @@ function setupTerritory(r, k, seed) {
     r.eastCap[i] = j;
     r.eastOwner[j] = i + 1;
   }
-  for (let i = 0; i < 10; i++) {
-    const arr = warCells[r.eastCap[i]].edge.filter(
-      (v) => !r.eastOwner[v] && warCells[v].d < 4,
-    );
-    if (arr.length) r.eastOwner[arr[roll(arr.length)]] = i + 1;
-  }
-  r.eastSelected = adviseGate(r);
+  startFlags80(r);
 }
 function warCost(i, l) {
   return Math.floor([14500, 23000, 15000, 72000][i] * [1, 7, 32][l]);
@@ -423,6 +422,7 @@ function campaignTurn(j, won, r = p.r) {
   if (!r.eastSeed || !warCells[j]) return false;
   const side = warMySide(r),
     before = r.eastOwner[j];
+  r.eastNew80=false;
   r.eastYear++;
   if (won) {
     warLedger(j, before, side, r);

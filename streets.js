@@ -8,9 +8,9 @@ const cityTasks = [
     ["救出傷兵", "每位傷兵都要接返醫館。行太快記得等一等佢。"],
   ],
   [
-    ["夜探軍情", "潛入軍營偷密函，有三個暗樁可以換情報升色。"],
-    ["太廟奪磚", "從太廟揹走玉磚，途中可以搵細作換色，返到城門先計數。"],
-    ["火燒糧倉", "逐個燒着三處糧倉，引開追兵，從西門撤退。"],
+    ["刺探軍情", "潛入軍營偷密函，有三個暗樁可以換情報升色。"],
+    ["太廟搬磚", "從太廟揹走玉磚，途中可以搵細作換色，返到城門先計數。"],
+    ["劫糧 · 火燒糧倉", "逐個燒着三處糧倉，引開追兵，從西門撤退。"],
   ],
 ];
 const streetHue = ["白", "綠", "藍", "紫", "橙"],
@@ -211,6 +211,7 @@ function startStreet(i, k, patrol = false) {
   const friendly = cityFriendly(i),
     [title, detail] = streetTask(k, friendly);
   newMap("city", t.name + " · " + title, t.art, 95+i*29+18*k, 386, 654);
+  W.carry=0;
   const b = (W.citadel = {
     i,
     k,
@@ -432,6 +433,7 @@ function completeStop(b, q) {
   let msg = q.n + " · 完成";
   if (q.action === "exit") return endStreet(true);
   if (q.action === "pickup" || q.action === "post") {
+    if(!b.friendly)W.carry=b.k===1?1:Math.min(2,W.carry+1);
     if (q.action === "post") b.ready[1] = Math.max(0, b.ready[1] - 1.45);
     if (b.grade < 0) {
       b.grade = Math.random() < 0.58 ? 0 : 1;
@@ -514,9 +516,12 @@ function streetReward(b) {
       (f ? 6600 : 8700) + grade * 5400 + Math.round(67 * Math.min(600, p.lv)),
     gold = 8 + grade * 4,
     salary = 1 + (grade === 4 ? 2 : 0) + (first ? 2 : 0),
-    xp = Math.round(
+    // Cap the repeatable run by actual route time. Turning in early and
+    // relaunching cannot manufacture hours of progress in minutes.
+    xp = Math.round(Math.min(
       need() * (0.85 + 0.36 * grade + (f ? 0 : 0.5) + (first ? 0.6 : 0)),
-    );
+      Math.min(32,b.t) * (755 + 40 * grade) + (first ? 2400 : 0),
+    ));
   r.capitalFavours[i]++;
   r.raidCount[i * 5 + k]++;
   r.cityWin++;
@@ -554,7 +559,13 @@ function streetReward(b) {
     );
   } else {
     record(["spy", "brick", "raid"][k]);
+    if(k<2){
+      r.contribution+=12;r.clue++;r.book+=2;
+      info.push(row("家族貢獻 +12 · 藏寶圖 +1","秘笈 +2"));
+    }
     if (k === 2) {
+      r.shards+=3;r.merit+=10;addLoot(drop(4));
+      info.push(row("劫糧 · 赤晶 +3 · 軍功 +10","戰利品一件"));
       r.exchequer[i] = Math.max(0, r.exchequer[i] - 6);
       r.warSupplies += 2;
     }

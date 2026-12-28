@@ -132,13 +132,15 @@ function paths80() {
         false,
         p.lv < 18,
       ) +
-      btn("敵境", "worldPanel('border')") +
+      btn("王都行動", "worldPanel('border')") +
       btn("爭霸", "worldPanel('front')") +
       btn("銅錢商號", "worldPanel('shop')") +
       btn("背包", "panel('bag')") +
       btn("更多玩法", "activityIndex()", true) +
       btn("遊戲設定", "panel('settings')") +
       btn("雙手操控", "controlsPanel()") +
+      btn("8.0 更新","patchNotes80()")+
+      (flagConflicts80()&&!p.r.flagsPaid80?btn("舊領地補償","warDiary()",true):"")+
       btn(quietSession ? "開聲" : "靜音", "toggleQuiet();paths80()") +
       "</div>" +
       (actions

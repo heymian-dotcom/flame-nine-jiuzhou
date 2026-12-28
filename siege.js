@@ -530,6 +530,7 @@ function siegeResult(win) {
     r.contribution += 15;
     r.souls[(oldWins + s.part) % 3] += 3 * (1 + s.tier);
     if (final) {
+      setFlag80(r,"hold",oldWins%9,1);
       r.siegeWins++;
       record("skirmish");
       record("siege");

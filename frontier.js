@@ -165,7 +165,7 @@ function frontierPanel(i = -1) {
         ),
       );
     }
-  text +=
+  text +=row("十國戰圖 · "+reportSeat80("hold",i),seatLink80(r,"hold",i))+
     "<p>" +
     (k === "fort"
       ? "佔領三處據點累積 90 分。靠近旗幟並擊退附近敵軍，無人進攻時旗幟會持續得分。"
@@ -205,7 +205,7 @@ async function newSeason() {
     return;
   salary();
   r.season++;
-  r.hold.fill(0);
+  for(let i=0;i<9;i++)setFlag80(r,"hold",i,0);
   r.supplies.fill(0);
   r.paid = 0;
   addLoot(drop(5));
@@ -213,6 +213,8 @@ async function newSeason() {
   frontierPanel();
 }
 function beginFront(k, i = -1) {
+  // The convoy encounter is reserved for provisioned nine-fort scenarios.
+  if(k==="raid"&&i<0)return goCity80(2);
   let r = p.r;
   newMap(
     k,
@@ -304,7 +306,7 @@ function finishFront() {
   r.shards += 3;
   r.merit += 10;
   if (i >= 0 && !r.hold[i]) {
-    r.hold[i] = 1;
+    setFlag80(r,"hold",i,1);
     r.merit += 35;
     r.stardust += 6;
     note("攻佔 " + province[i][0] + " · 星塵 +6");

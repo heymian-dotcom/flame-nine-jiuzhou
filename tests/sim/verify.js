@@ -54,14 +54,14 @@ assert(idle[20] <= median(21) * 0.75);
 const modes = lines("hours");
 assert.deepEqual(
   modes.map((x) => x.mode),
-  ["wild", "tower", "spy", "brick", "arena", "guild", "dungeon", "omen"],
+  ["wild", "tower", "spy", "brick", "raid", "arena", "guild", "dungeon", "omen"],
 );
 for (const row of modes) {
   const rest = modes
     .filter((t) => t !== row)
     .map((t) => t.total)
     .sort((a, b) => a - b);
-  const ratio = row.total / rest[3];
+  const ratio = row.total / ((rest[3]+rest[4])/2);
   console.log(row.mode, row.total, ratio);
   assert(ratio > 0 && ratio <= 1.6 && row.elapsed === 3600);
 }

@@ -291,10 +291,11 @@ function cityPanel(i) {
     " · " +
     land +
     "</b><span>" +
-    alliances[r.cityOwners[i] - 1]?.[0] +
+    (alliances[r.cityOwners[i] - 1]?.[0]||"無主") +
     "　·　守城 " +
     l +
     " 階</span></div>" +
+    row("十國戰圖 · "+reportSeat80("cityOwners",i),seatLink80(r,"cityOwners",i))+
     row("每日可收 " + res + " × " + q, "銅錢 " + num(cash)) +
     "<p>要拆兩座軍械庫，再斬守城主將。<br>" +
     rule +
@@ -444,7 +445,7 @@ function clanPayout(d) {
   const t = d.town;
   const owned = r.cityOwners[t] === r.clan;
   r.countyWins++;
-  r.cityOwners[t] = r.clan;
+  setFlag80(r,"cityOwners",t,r.clan);
   r.clanService[r.clan - 1] += 90;
   r.timber += 4;
   return (

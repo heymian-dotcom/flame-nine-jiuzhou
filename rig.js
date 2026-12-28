@@ -246,7 +246,7 @@ function rigJoints(meta, m, ride) {
     j.y -= ground + (k === "mount" ? 0 : lift);
   return joints;
 }
-function rigLayers(g, record, m, tier, ride, flash) {
+function rigLayers(g, record, m, tier, ride, flash,n=0) {
   const { meta, img } = record;
   const joints = rigJoints(meta, m, ride);
   for (const key of [
@@ -272,6 +272,11 @@ function rigLayers(g, record, m, tier, ride, flash) {
     g.save();
     g.translate(j.x, j.y);
     g.rotate(j.r);
+    if(key==="mount"&&n){
+      const sheet=ridePlate80(n);
+      spriteHitImage(g,flash,sheet,0,0,sheet.width,sheet.height,-70,-81,140,82);
+      g.restore();continue;
+    }
     spriteHitImage(
       g,
       flash,
@@ -357,7 +362,7 @@ function rigDraw(g, u, size, t, face, walk, opts = {}) {
     g.restore();
   }
   if (record.img) {
-    rigLayers(g, record, m, tier, ride, !!opts.flash);
+    rigLayers(g, record, m, tier, ride, !!opts.flash,n);
     rigUsed.set(u, { job, tier, n, ride, t, name: m.name, phase: m.phase });
   } else g.drawImage(still, -210 / 2.5, -437 / 2.5, 512 / 2.5, 512 / 2.5);
   g.restore();

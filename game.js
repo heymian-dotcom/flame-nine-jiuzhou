@@ -550,10 +550,10 @@ function panel(type) {
     const here = p.wins[0] % 9;
     modal(
       type,
-      "九州戰況",
+      "練兵場 · 過關紀錄",
       "<center>第 " +
         (1 + Math.floor(p.wins[0] / 9)) +
-        " 輪 · 已攻佔 " +
+        " 輪 · 已通關 " +
         here +
         ' / 9 城</center><div class="route">' +
         cities
@@ -564,7 +564,7 @@ function panel(type) {
               '">' +
               c +
               "<small>" +
-              (i === here ? "交戰中" : i < here ? "已攻佔" : "未攻佔") +
+              (i === here ? "交戰中" : i < here ? "已通關" : "未通關") +
               "</small></div>",
           )
           .join("") +

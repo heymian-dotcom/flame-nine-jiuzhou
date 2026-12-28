@@ -937,7 +937,7 @@ function wearing(n) {
 }
 function activeLook() {
   const r = p.r;
-  return r.mounted ? (r.skinMount ? r.skinMount + 3 : 0) : r.outfit;
+  return r.bRegalia?0:r.mounted ? (r.skinMount ? r.skinMount + 3 : 0) : r.outfit;
 }
 function setLook(n) {
   const r = p.r;
@@ -954,8 +954,7 @@ function setLook(n) {
     r.outfit = n;
     r.mounted = false;
   } else {
-    r.skinMount = n - 3;
-    r.mounted = true;
+    equipRide80("garb",n);
   }
   worldArt(n > 6 ? "finery1" : "finery0");
 }
@@ -1049,7 +1048,7 @@ function satchel() {
         ),
       )
       .join("") +
-    '<h3>衣櫥同坐騎</h3><div class="shelf">' +
+    "<h3>衣櫥同坐騎</h3>"+row(steedLine80(),btn("本騎","worldPanel(\'team\')"))+'<div class="shelf">' +
     wares
       .filter((a) => a.kind === "garb" && r.wardrobe[a.n - 1])
       .map(

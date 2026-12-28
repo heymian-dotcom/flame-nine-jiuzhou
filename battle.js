@@ -812,6 +812,7 @@ function finish(win) {
   let loot = [];
   if (win) {
     if(series?.kind!=="army"){
+       if(mode===0&&g.personal80)setFlag80(p.r,"hold",p.wins[0]%9,1);
        p.wins[mode]++;
        if(g.personal80)p.r.armyRooms80[mode*3+p.rank]=p.wins[mode];
     }
@@ -1045,6 +1046,7 @@ function unit(u, dead = false) {
     spriteHitImage(ctx,u.hit>.03,sheet, ...r, -w * 0.5, -height*(1-rigFoot(sheet,...r)), w, height);
   }
   ctx.restore();
+  if(!dead&&u.swornAlly80!==undefined)word(oathName80(u.swornAlly80),0,-61,15,"#9cfae6");
   if (!dead && u.officer !== undefined)
     word(officers[u.officer][0], 0, -76, 15, "#9cfae6");
   if (!dead && (hero || boss || cart || u.hp < u.max)) {

@@ -573,6 +573,13 @@ const saves80 = (() => {
     write,
     allowed,
     unpack,
+    exportBefore(){
+      try{
+        const raw=localStorage.getItem(key+"-pre80");
+        if(raw)return exportRaw(raw,"升級前原檔-"+(veteranMode?"中段":"主角"));
+      }catch{}
+      toast("呢個角色未有升級前備份");
+    },
     backupDay,
     corrupt,
     get blocked() {

@@ -269,6 +269,19 @@ function m21Draw(b, g) {
       const done = rigDraw(g, u, size, b.t, flip ? -1 : 1, h.walk, {
         flash: u.flash > 0.06,
       });
+      if(!done&&!inAir()&&!echoHero()){
+        const face=flip?-1:1;
+        if(activeLook()){drawLook(g,activeLook(),face,size);g.restore();return}
+        if(activeSteed()){
+          const steed=worldArt("steeds0"),id=p.r.stable+2;
+          if(steed.naturalWidth){
+            const w=steed.naturalWidth/3,h=steed.naturalHeight/2;
+            if(flip)g.scale(-1,1);
+            atlasPixel80(g,steed,id%3*w+2,h+1,w-4,h-2,-size/2,-size,size,size);
+            g.restore();return;
+          }
+        }
+      }
       g.restore();
       if (done) return;
     }
