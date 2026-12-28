@@ -1,0 +1,107 @@
+"use strict";
+// Reproduction for F5. A real page close and reopen on the same origin
+// allows the normal writer lock to settle the night exactly once.
+const { run } = require("./run");
+const { panel } = require("./idle");
+const { simulation, touchUI, observe } = require("../helpers");
+const assert = require("node:assert/strict");
+const opts = {
+  profile: [50, 30],
+  init: () => {
+    let seed = 1461;
+    Math.random = () =>
+      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  },
+};
+async function night({ page, ui, c, base, errors }) {
+  await panel(page, ui);
+  await ui.tapText("開始掛機");
+  await page.waitForFunction(() => !!W.training?.assistant);
+  const tick = await simulation(page);
+  for (let i = 0; i < 15; i++) await tick(600);
+  await ui.tap("#hunt");
+  await tick(0.6);
+  await ui.tapText("我接手");
+  const info = await page.evaluate(() => ({
+    at: Date.now(),
+    day: p.r.day,
+    lv: p.lv,
+    online: p.r.aidReceipt[5],
+    seconds: p.r.aidReceipt[1],
+    pool: p.r.pool80,
+    job: p.r.job,
+  }));
+  assert.ok(info.online > 0 && info.seconds >= 9000, JSON.stringify(info));
+  await page.close({ runBeforeUnload: true });
+  const other = await c.newPage();
+  observe(other, errors);
+  await other.clock.setFixedTime(info.at + 21.5 * 3600000);
+  await other.goto(base, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await other.waitForFunction(
+    () => typeof menu !== "undefined" && menu === "offlineReport",
+    null,
+    { timeout: 25000 },
+  );
+  const stats = await other.evaluate(() => ({
+    lv: p.lv,
+    day: p.r.day,
+    offline: p.r.idleNotice80[5],
+    seconds: p.r.idleNotice80[0],
+    pool: p.r.pool80,
+  }));
+  console.log(
+    "night",
+    JSON.stringify({ info, stats, ratio: stats.offline / info.online }),
+  );
+  await other.waitForTimeout(650);
+  if (process.env.SHOT)
+    await other.screenshot({
+      path: "tests/screenshots/f5-" + process.env.SHOT + ".png",
+      scale: "css",
+    });
+  await (await touchUI(other)).tapText("繼續冒險");
+  assert.notEqual(info.day, stats.day);
+  assert.equal(stats.seconds, 43200);
+  assert.equal(await other.evaluate(() => p.r.idleNotice80[0]), 0);
+  // Report the ratio without assuming an owner decision between direct XP and a pool.
+}
+async function highest({ page, ui }) {
+  await panel(page, ui);
+  await ui.tapText(/^(開始掛機|整理舊裝再開始)$/);
+  await page.waitForFunction(() => !!W.training?.assistant);
+  const tick = await simulation(page);
+  await tick(600);
+  const row = await page.evaluate(() => ({
+    lv: p.lv,
+    z: p.r.zone,
+    area: zones[p.r.zone][1],
+    zones: zones.length - 1,
+    kills: W.training?.kills,
+    picked: W.training?.picked,
+    top: W.training?.gear.findLastIndex((n) => n > 0) + 3,
+    expected: grades.length - 1,
+  }));
+  console.log("highest", JSON.stringify(row));
+  assert.equal(row.z, row.zones);
+  assert.ok(row.picked >= 20);
+  assert.equal(row.top, row.expected);
+}
+(async () => {
+  const seed = structuredClone(require("../fixtures/natural1200.json"));
+  seed.lv = 2400;
+  seed.r.zone = 68;
+  seed.r.afk = false;
+  seed.gear = seed.gear.map((a) => ({ ...a, g: 19, l: 1780 }));
+  for (const [name, fn, o] of [
+    ["night", night, { ...opts, epoch: Date.UTC(2026, 11, 28, 1) }],
+    ["highest", highest, { ...opts, seed }],
+  ]) {
+    if (process.argv[2] && name !== process.argv[2]) continue;
+    try {
+      await run(fn, o);
+    } catch (e) {
+      console.error(name, e.stack.slice(0, 520));
+      process.exitCode = 1;
+    }
+  }
+})();
