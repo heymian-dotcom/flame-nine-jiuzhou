@@ -40,6 +40,7 @@ const { mkdirSync } = require("node:fs");
       await page.waitForLoadState("networkidle");
       await page.clock.runFor(120);
       const tab = page.frames().find((f) => f.url().includes("three.html"));
+      await tab.waitForLoadState("load");
       await tab.evaluate(async () => {
         await ready;
         await document.fonts.ready;

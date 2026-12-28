@@ -75,6 +75,7 @@ function scaleView() {
   const width = Math.round(1672 * scale80),
     height = Math.round(941 * scale80);
   if (canvas.width !== width || canvas.height !== height) {
+    sprites.clear();
     canvas.style.width = "1672px";
     canvas.style.height = "941px";
     canvas.width = width;
@@ -93,6 +94,10 @@ function followCaptain() {
       ? middle
       : clamp(w * 0.5 - (b.hero.x + (b.side ? -78 : 78)) * zoom, 2 * middle, 0);
   const y = (h - 941 * zoom) / 2;
+  camera.left = -x / zoom;
+  camera.right = camera.left + w / zoom;
+  if (camera.prev === x) return;
+  camera.prev = x;
   canvas.style.transform =
     "translate3d(" + x + "px," + y + "px,0) scale(" + zoom + ")";
 }
@@ -117,14 +122,16 @@ function image(name, i, x, y, w, mirror = false, flash = false) {
           : [(i % 3) * cw + 3, Math.floor(i / 3) * ch + 3, cw - 6, ch - 6];
     if (!a.naturalWidth) return;
     const part = document.createElement("canvas");
-    part.width = part.height = w * 2;
+    // Avoid resampling a dense atlas for each of 216 figures per draw.
+    const pixels = Math.ceil((w * canvas.width * (fullMap ? 1 : 2)) / 1672);
+    part.width = part.height = pixels;
     let t = part.getContext("2d");
     t.imageSmoothingQuality = "high";
     if (mirror) {
-      t.translate(w * 2, 0);
+      t.translate(pixels, 0);
       t.scale(-1, 1);
     }
-    t.drawImage(a, ...box, 0, 0, w * 2, w * 2);
+    t.drawImage(a, ...box, 0, 0, pixels, pixels);
     part.foot = name === "engines" ? 0 : parent.rigFoot(a, ...box) * w;
     sprites.set(key, part);
   }
@@ -217,7 +224,15 @@ function unit(u, tick) {
     swing = Math.max(0, u.swing) * 23 * (u.flip ? -1 : 1);
   if (hero || cap) oval(x, y, hero ? 32 : 26, hero ? 10 : 6, "#160f09a6");
   if (hero) {
-    oval(x, y, 46 + 3 * Math.cos(tick * 4), 18, "#20ebc644", cyan, 4);
+    oval(
+      x,
+      y,
+      brief.eco80 ? 46 : 46 + 3 * Math.cos(tick * 4),
+      18,
+      "#20ebc644",
+      cyan,
+      4,
+    );
     oval(x, y, 39, 13, null, "#fcffa2");
   } else if (cap) oval(x, y, 26, 9, "#0002", sides[u.s], 3);
   let skin = hero
@@ -409,15 +424,29 @@ function draw() {
     oval(p.x, p.y, 142, 106, "#b9220870", "#ffad6d", 3);
     oval(p.x, p.y, (142 * p.t) / 2.7, (106 * p.t) / 2.7, null, "#ff701f", 4);
   }
-  const living = b.units.filter((u) => !u.dead).sort((a, d) => a.y - d.y);
+  const living = b.units
+    .filter(
+      (u) =>
+        !u.dead &&
+        (!camera || (u.x > camera.left - 86 && u.x < camera.right + 86)),
+    )
+    .sort((a, d) => a.y - d.y);
   if (!h.dead) {
     let q = b.to || (!b.manual ? route(b, b.chosen) : null);
     if (q && dist(h, q) > 108) {
       c.setLineDash([9, 9]);
-      c.lineDashOffset = -t * 29;
+      c.lineDashOffset = brief.eco80 ? 0 : -t * 29;
       line(h.x, h.y, q.x, q.y, "#b8ffdaaf", 4);
       c.setLineDash([]);
-      oval(q.x, q.y, 27 + 5 * Math.sin(t * 5), 14, "#a1f8bd39", cyan, 3);
+      oval(
+        q.x,
+        q.y,
+        brief.eco80 ? 27 : 27 + 5 * Math.sin(t * 5),
+        14,
+        "#a1f8bd39",
+        cyan,
+        3,
+      );
     }
   }
   for (let u of living) if (!u.me) unit(u, t);
@@ -695,7 +724,6 @@ async function begin(side) {
       "url(" + (assets.field || assets.road).src + ")",
     );
   if (!parent.enlist7(window, true)) return;
-  scene = "field";
   document.querySelectorAll(".route b").forEach((node, i) => {
     node.textContent = names[i];
     $("fronts").children[i].childNodes[1].textContent = names[i];
@@ -714,6 +742,7 @@ async function begin(side) {
     $("n" + i).style.color = "white";
   }
   b = field(side, seed++);
+  scene = "field";
   b.stroke = parent.beginStroke;
   b.kit = parent.fieldKit();
   b.hero.range = b.kit.range;
@@ -793,7 +822,7 @@ function order(l) {
   }
 }
 function pause(halt) {
-  if (scene !== "field") return;
+  if (scene !== "field" || !b) return;
   b.pad.reset();
   b.keys.clear();
   paused = halt;
@@ -1037,7 +1066,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && scene === "field") pause(true);
 });
 window.addEventListener("blur", () => {
-  if (scene !== "field") return;
+  if (scene !== "field" || !b) return;
   b.pad.reset();
   b.keys.clear();
   // Focusing the parent's text-only dialog must not open the tactical
