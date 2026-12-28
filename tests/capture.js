@@ -35,7 +35,15 @@ const { mkdirSync } = require("node:fs");
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(480);
     if (scene === "rescue") await page.clock.fastForward(4200);
-    else if (scene !== "town") throw Error("Unknown scene " + scene);
+    else if (scene === "sanctum") {
+      await page.evaluate(() => {
+        p.lv = 120;
+        startSanctum(0,0);
+        updateWorldUI(true);
+      });
+      await page.waitForLoadState("networkidle");
+      await page.clock.runFor(2800);
+    } else if (scene !== "town") throw Error("Unknown scene " + scene);
     await page.evaluate(() => {
       updateWorldUI(true);
       drawWorld();

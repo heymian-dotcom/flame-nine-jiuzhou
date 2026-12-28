@@ -410,7 +410,7 @@ function updateTrialUI() {
   const stamp = a ? "act" + a.id : "idle" + (t.bind + 1);
   if (stamp !== W.sanctumHUD) {
     W.sanctumHUD = stamp;
-    box.innerHTML =
+    setWorld("counter",
       '<span id="callName"></span><div class="chargeTrack"><i></i></div><div class="counterChoices">' +
       sigilActs
         .map(
@@ -428,7 +428,7 @@ function updateTrialUI() {
             "</button>",
         )
         .join("") +
-      "</div>";
+      "</div>");
   }
   $("callName").textContent = a
     ? sigilThreat[a.id] +

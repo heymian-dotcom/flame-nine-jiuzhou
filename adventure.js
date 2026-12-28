@@ -809,6 +809,10 @@ function lootMob(a) {
 }
 function deal(m, power, hero = true) {
   if (!m?.alive || (m.boss && aidActive())) return;
+  // Keep pressure on a boss with a held attack. Only player blows
+  // and skills earn the bonus, before shields, limits and immunity.
+  if (hero && striking() && m.boss && (W.hall || W.voyage || W.out || W.lab || W.trial))
+    power *= 1.35;
   let a = W.stats,
     crit = hero && Math.random() < a.crit,
     d = Math.round(
@@ -935,7 +939,7 @@ function worldCast(i, automatic = false, aim = null) {
     h.swing=.25;
     if(!automatic && focus) W.enemy=focus;
     if (
-      focus && !keys.axis && !W.jump &&
+      focus && !W.jump &&
       i === 1 &&
       (j === 0 || j === 3) &&
       !W.out &&
@@ -943,8 +947,17 @@ function worldCast(i, automatic = false, aim = null) {
       !(W.voyage && W.dangers) &&
       !(W.hall && (W.hall.warning || hallPoint()))
     ) {
-      h.x = focus.x - 24;
-      h.y = focus.y + 20;
+      const {dx,dy} = readDrive();
+      const dir = aim || (dx || dy ? {x:dx,y:dy} : null);
+      if (dir) {
+        const len = Math.hypot(dir.x,dir.y) || 1;
+        h.x = clamp(h.x + 320 * dir.x / len,180,2115);
+        h.y = clamp(h.y + 320 * dir.y / len,280,1080);
+        if (dir.x) h.face = Math.sign(dir.x);
+      } else {
+        h.x = clamp(focus.x - 24,180,2115);
+        h.y = clamp(focus.y + 20,280,1080);
+      }
     }
     if (focus) {
       const ordered=[focus,...targets.filter(m=>m!==focus)];
@@ -999,6 +1012,7 @@ function approachTarget(t, dt) {
     !(W.dangers && W.voyage) &&
     !W.hall?.warning &&
     !W.out?.walk &&
+    !(striking() && (W.out?.cage || W.out?.hazards.length || W.trial?.act || W.hall?.phase)) &&
     !W.lab
   )
     walkW(h, t, a.speed * (W.type === "brick" && W.carry ? 0.62 : 1), dt);
@@ -1017,7 +1031,7 @@ function approachTarget(t, dt) {
     deal(t,a.atk * (step===3 && active ? 1.48 : 1));
     if(W.hero!==h || menu || W.clear) return;
   }
-  if (r.afk && t.alive && !keys.axis && !striking() && !skillAim) {
+  if (r.afk && t.alive && !skillAim && !queuedCast) {
     if (d < a.range + 64 && W.cool[0] === 0) worldCast(0, true);
     else if (d < 298 && !W.cool[1]) worldCast(1, true);
     else if (
@@ -1394,7 +1408,7 @@ function worldStep(dt) {
   } else if (dx || dy) {
     W.guide = null;
     W.to = null;
-    W.target = null;
+    if (!striking() || W.target?.kind) W.target = null;
     W.gather = null;
     W.manual = 1.1;
     walkW(
@@ -1458,10 +1472,14 @@ function worldStep(dt) {
     let t = W.target;
     if (striking() && !W.jump && !aidActive()) {
       const close = live.filter(m => distance(m,h) <= a.range+10);
-      const seek = !dx && !dy && !W.to && !W.hall && !W.out && !W.voyage;
-      t = close.includes(t) ? t : nearest(h,close.length ? close : seek ? live : []);
+      // Never steer against the left thumb or a boss avoidance manoeuvre.
+      const seek = !dx && !dy && !W.to && !W.hall?.warning && !W.hall?.phase &&
+        !W.out?.walk && !W.out?.cage && !W.out?.hazards.length && !W.dangers &&
+        !W.trial?.act;
+      t = close.includes(t) ? t : nearest(h,close) ||
+        (live.includes(t) ? t : seek ? nearest(h,live) : null);
       if (t && seek && !close.length) W.manual=0;
-      W.target=t || null;
+      if (t) W.target=t;
     }
     if (t) {
       approachTarget(t, dt);

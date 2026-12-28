@@ -1499,9 +1499,37 @@ function autoHunt() {
   saveWorld();
   updateWorldUI(true);
 }
+// Keep the original button, focus and pointer capture across HUD ticks.
+// Only replace a subtree if the encounter changes its structure.
+function patchCounter(node, next) {
+  if (node.nodeType === 3) {
+    if (node.nodeValue !== next.nodeValue) node.nodeValue = next.nodeValue;
+    return;
+  }
+  if (node.nodeType === 1 && next.nodeType === 1) {
+    const pressed = node.classList.contains("pressed9");
+    for (const {name} of [...node.attributes])
+      if (!next.hasAttribute(name) && !(pressed && name === "class"))
+        node.removeAttribute(name);
+    for (const {name,value} of next.attributes)
+      if (node.getAttribute(name) !== value) node.setAttribute(name,value);
+    if (pressed) node.classList.add("pressed9");
+  }
+  for (let i = 0; i < next.childNodes.length; i++) {
+    const child = node.childNodes[i], fresh = next.childNodes[i];
+    if (!child) node.append(fresh.cloneNode(true));
+    else if (child.nodeName !== fresh.nodeName) child.replaceWith(fresh.cloneNode(true));
+    else patchCounter(child,fresh);
+  }
+  while (node.childNodes.length > next.childNodes.length) node.lastChild.remove();
+}
 function setWorld(id, s) {
   if ($(id)._html !== s) {
-    $(id).innerHTML = s;
+    if (id === "counter") {
+      const next = document.createElement("template");
+      next.innerHTML = s;
+      patchCounter($(id), next.content);
+    } else $(id).innerHTML = s;
     $(id)._html = s;
   }
 }

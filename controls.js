@@ -202,35 +202,48 @@ function bufferedCast() {
   if (W.dead || W.hero !== q.hero || W.time > q.until) queuedCast = null;
   else if (W.cool[q.i] <= 0) castByHand(q.i, q.aim);
 }
-// Touch browsers can omit the synthesized click for the second finger.
-// Dispatch exactly once, while retaining regular clicks for mouse and keyboard.
+// WebKit can synthesize a MouseEvent (no pointerId). Match the
+// release position as a fallback, even if the button has been replaced.
+const touchReceipts = new WeakMap();
+function receiptList(doc) {
+  if (touchReceipts.has(doc)) return touchReceipts.get(doc);
+  const receipts = [];
+  touchReceipts.set(doc, receipts);
+  // WebKit re-labels the compatibility click as a mouse with id 1.
+  // Only a real *new pointerdown* at the same position starts another tap.
+  doc.addEventListener("pointerdown", e => {
+    for (let i = receipts.length - 1; i >= 0; i--)
+      if (performance.now() - receipts[i].at > 700 ||
+          Math.hypot(e.clientX - receipts[i].x,e.clientY - receipts[i].y) <= 24)
+        receipts.splice(i,1);
+  }, true);
+  doc.addEventListener("click", e => {
+    if (!e.detail) return;
+    const now = performance.now();
+    const index = receipts.findIndex(q => now - q.at <= 700 &&
+      (e.pointerType === "mouse" || !(e.pointerId > 0) || q.id === e.pointerId) &&
+      Math.hypot(e.clientX - q.x, e.clientY - q.y) <= 24);
+    if (index < 0) return;
+    receipts.splice(index, 1);
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  return receipts;
+}
 function bindActions(root, selector, aimable = false) {
   const presses = new Map();
-  const tapped = new WeakSet();
-  root.addEventListener(
-    "click",
-    (e) => {
-      const el = e.target.closest(selector);
-      if (e.detail && el && tapped.has(el)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-    },
-    true,
-  );
+  const receipts = receiptList(root.ownerDocument);
   root.addEventListener("pointerdown", (e) => {
     const el = e.target.closest(selector);
-    if (!el || el.disabled || e.button !== 0) return;
-    if (e.pointerType === "mouse") {
-      tapped.delete(el);
-      return;
-    }
+    if (!el || el.disabled || e.button !== 0 || e.pointerType === "mouse") return;
     e.preventDefault();
-    tapped.add(el);
+    const receipt = {id:e.pointerId, x:e.clientX, y:e.clientY, at:performance.now()};
+    receipts.unshift(receipt);
+    if (receipts.length > 32) receipts.pop();
     const i =
       aimable && el.matches("#hotbar .skill") ? Number(el.dataset.slot) : -1;
     const aim = i >= 0 && i < 3 && !p.r.tapOnly && !skillAim;
-    const entry = { el, i, id: e.pointerId, x: e.clientX, y: e.clientY, aim };
+    const entry = { el, i, id: e.pointerId, x: e.clientX, y: e.clientY, aim, receipt };
     presses.set(e.pointerId, entry);
     el.setPointerCapture(e.pointerId);
     el.classList.add("pressed9");
@@ -252,6 +265,8 @@ function bindActions(root, selector, aimable = false) {
     const q = presses.get(e.pointerId);
     if (!q) return;
     presses.delete(e.pointerId);
+    if (e.type === "pointerup")
+      Object.assign(q.receipt, {x:e.clientX,y:e.clientY,at:performance.now()});
     q.el.classList.remove("pressed9", "cancel9");
     if (q === skillAim) {
       skillAim = null;
@@ -279,7 +294,7 @@ function controlsPanel() {
   modal(
     "controls",
     "雙手操控",
-    "<p>左手推圓盤走位，推得越遠行得越快。右手按住普攻追擊，第三下重斬。推搖桿時由你話事，唔會強行追怪。</p>" +
+    "<p>左手推圓盤走位，推得越遠行得越快。右手按住普攻追擊，第三下重斬。行宮、四域、遠航、地宮同封魔台按住普攻打首領，自己出招傷害加 35%。推搖桿時由你話事，唔會強行追怪。</p>" +
       option("搖桿大小", "padSize", padSizes[r.padSize]) +
       option("搖桿靈敏度", "padGain", padGains[r.padGain]) +
       option("江湖出招", "tapOnly", r.tapOnly ? "按下即放" : "拖動瞄準") +
