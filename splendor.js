@@ -8,7 +8,7 @@ const glorySets = [
 function gloryOpen(n, r = p.r) {
   return (
     n === 0 ||
-    n === 1 ||
+    (n === 1 && r.bPhoenix) ||
     (n === 2 && r.bridgeRuns > 0) ||
     (n === 3 && (r.bridgeVictories >= 3 || r.bridgeRuns >= 5))
   );
@@ -65,7 +65,7 @@ function armorFX(
   if (!gleam) return;
   const [, , col, edge] = glorySets[n],
     rank = glowTier7(),
-    full = gleam === 2 && !p.r.ecoMode;
+    full = gleam === 2 && !p.r.ecoMode && !reduceMotion.matches;
   c.save();
   c.scale(w * (face < 0 ? -1 : 1), w);
   if (!front) {
@@ -202,7 +202,8 @@ function drawBridgeHero(c, u, x, y, t, img) {
     f = u.flip ? -1 : 1,
     w = Math.min(r.mounted ? 129 : 114, Math.max(100, y - 108));
   c.save();
-  c.translate(x, Math.max(210, y));
+  c.translate(x, y);
+  if(rigDraw(c,u,w,t,f,u.marching,{flash:u.flash>.06})){c.restore();return true}
   fighterPose(c,u,t,w,u.marching);
   if (u.flash > 0) c.globalAlpha = 0.87;
   let ok = true;
@@ -269,7 +270,7 @@ function gloryHall(
     a = glorySets[n],
     on = r.bRegalia === n && r.mounted === ride && !inAir() && !echoHero();
   const left =
-    n === 2
+    n === 1 ? '升到 Lv.180 就送赤焰鳳皇同獄火烏騅' : n === 2
       ? "完成一場三橋國戰就解鎖"
       : "三橋贏三場或打足五場 · 已贏 " +
         r.bridgeVictories +
@@ -286,6 +287,7 @@ function gloryHall(
  <strong>${ride ? a[1] : a[0]}　<span>戰力 ${num(attrs().power)}</span></strong>
  </div><div>${[3, 4, 5].map(item7).join("")}</div></div>
  <div class="regalTabs">${btn("步戰", "gloryHall(" + n + ",false)", !ride) + btn("神騎", "gloryHall(" + n + ",true)", ride) + btn("光效 · " + ["關", "微光", "璀璨"][r.bGleam], "gloryLight(" + n + "," + ride + ")")}</div>
+ <div class="regalTabs">${btn("封魔台翼 · "+(r.bPlume?"顯示":"隱藏"),"rigAccessory('bPlume',"+n+","+ride+")",r.bPlume)}${btn("巡獵披風 · "+(r.bCloak?"顯示":"隱藏"),"rigAccessory('bCloak',"+n+","+ride+")",r.bCloak)}</div>
  <div class="tryMove"><span>${hotbarNames(r.job)[2]}　·　<b style="color:${steelArts[steelIndex()][2]}">${steelArts[steelIndex()][0]}</b>　·　${["","鳳翼","冰晶","雷光"][n]}</span><button id="testCast9">試招</button></div>
  <div class="stdHint">${!unlock ? left : on ? "已穿戴　·　按 T 落馬或上馬" : "試身中　·　換外觀保留裝備、強化同騎術"}</div>` +
     row(
@@ -325,8 +327,10 @@ function gloryHall(
       const phase = (t - startAt) / 2150;
       const active = phase >= 0 && phase < .52;
       cx.translate(310, 482);
-      if (active) fighterPose(cx, dummy, phase, 340);
-      paintRegalia(cx, 452, t / 1000, 1, active ? .2 : 0, false, n, ride);
+      if (!rigDraw(cx,dummy,390,active?phase:t/1000,1,false,{n,ride,preview:true})){
+        if(active)fighterPose(cx,dummy,phase,340);
+        paintRegalia(cx,452,t/1000,1,active?.2:0,false,n,ride);
+      }
       cx.restore();
       if (active) drawStroke(cx, dummy, phase, 1.36);
       last = t;
@@ -399,7 +403,8 @@ async function souvenir7(n, ride) {
     );
     z.save();
     z.translate(540, 964);
-    paintRegalia(z, 706, 1.39, 1, 0, false, n, ride, img, 2);
+    if(!rigDraw(z,{face:1},630,1.39,1,false,{n,ride,preview:true}))
+      paintRegalia(z,706,1.39,1,0,false,n,ride,img,2);
     z.restore();
     line7(
       country() + "　" + office() + "　·　" + p.name,

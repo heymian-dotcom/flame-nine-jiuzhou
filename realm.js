@@ -53,7 +53,7 @@ function oval(x, y, w, h, fill, stroke, width = 2) {
     c.stroke();
   }
 }
-let tileFlash=false;
+let tileFlash=false,alignUnitFeet=false;
 function tile(key, id, x, y, size, flip = false, flash=tileFlash) {
   let img = worldArt(key);
   if (!img.naturalWidth) return;
@@ -78,7 +78,8 @@ function tile(key, id, x, y, size, flip = false, flash=tileFlash) {
   c.translate(x, y);
   if (flip) c.scale(-1, 1);
   if (icons) c.globalCompositeOperation = "screen";
-  spriteHitImage(c,flash,img, ...box, -size / 2, -size, size, size);
+  const pad=alignUnitFeet&&!icons?rigFoot(img,...box):0;
+  spriteHitImage(c,flash,img,...box,-size/2,-size*(1-pad),size,size);
   c.restore();
 }
 function meter(x, y, v, w, color) {
@@ -117,7 +118,7 @@ function paintUnit(u) {
                 ? 146
                 : r.mounted
                   ? 141
-                  : 108
+                  : 132
               : npc
                 ? 95
                 : follower
@@ -175,26 +176,28 @@ function paintUnit(u) {
   c.save();
   c.translate(
     x + (hero ? 0 : Math.max(0, u.swing || 0) * 40 * (u.face || 1)),
-    y +
-      3 -
-      Math.abs(bob) -
+    y -
+      (u.walk&&!hero&&!reduceMotion.matches&&!r.ecoMode?Math.abs(bob)*.5:0) -
       (hero
         ? (W.jump?.lift || 0) + (inAir() ? 14 + Math.sin(W.time * 3) * 5 : 0)
         : 0),
   );
-  if (hero) fighterPose(c,u,W.time,size,u.walk);
-  else {
+  if (!hero) {
     recoilPose(c,u,W.time);
     if (u.swing > 0) c.rotate(u.face * 0.13);
   }
   tileFlash=u.hit>0 && (u.flashUntil==null || (W.time<u.flashUntil && performance.now()-u.flashFrame<75));
+  alignUnitFeet=true;
+  const rigged=hero&&rigDraw(c,u,size,W.time,u.face,u.walk,{flash:tileFlash});
+  if(hero&&!rigged)fighterPose(c,u,W.time,size,u.walk);
   const wearingGlory=hero&&!inAir()&&!echoHero()&&r.bRegalia;
-  if(hero&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0);
-  if (hero && !wearingGlory) {
-    paintPlume(c, size, W.time);
-    if (!inAir()) paintCloak(c, size, u.face);
+  if(hero&&!rigged&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0);
+  if (hero && !rigged) {
+    if(r.bPlume)paintPlume(c,size,W.time);
+    if (r.bCloak&&!inAir()) paintCloak(c, size, u.face);
   }
-  if (hero && inAir()) tile("flyer0", r.airMount, 0, 0, size, u.face < 0);
+  if(rigged){}
+  else if (hero && inAir()) tile("flyer0", r.airMount, 0, 0, size, u.face < 0);
   else if (hero && echoHero()) paintEcho(c, r.job, u.face, size);
   else if (wearingGlory && paintRegalia(c,size,W.time,u.face,u.swing,u.walk)){}
   else if (hero && activeLook()) drawLook(c, activeLook(), u.face, size);
@@ -294,9 +297,9 @@ function paintUnit(u) {
       size,
       u.face > 0,
     );
-  if(hero&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0,true);
+  if(hero&&!rigged&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0,true);
   c.restore();
-  tileFlash=false;
+  tileFlash=alignUnitFeet=false;
   if (u.falling) return;
   if(u.burn)textW("灼燒 "+u.burn,x,y-size-35,17,"#ffae76");
   if(hero&&kitHint())textW(kitHint(),x,y+29,17,jobKits[r.job].color);

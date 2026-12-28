@@ -220,6 +220,11 @@ function tallyXP(n) {
     }
   }
   if (p.lv > was) {
+    if(p.lv>=180 && !r.bPhoenix){
+      r.bPhoenix=true;
+      note("里程碑 · 赤焰鳳皇同獄火烏騅已送到神裝殿","#ffcc76");
+      toast("赤焰鳳皇到手！去裝備 → 神裝殿試身");
+    }
     applySpread();
     notifyNewMaps(was);
     if (Math.floor(p.lv / 200) > Math.floor(was / 200)) {

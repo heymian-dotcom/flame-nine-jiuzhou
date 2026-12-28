@@ -66,6 +66,7 @@ const { mkdirSync } = require("node:fs");
       });
       await page.evaluate(async () => {
         await Promise.all([W.back.decode(), worldArt("beast").decode()]);
+        if (typeof rigSheet === "function") await rigSheet(p.r.job).ready;
       });
       await page.waitForLoadState("networkidle");
     } else if (scene === "strike") {

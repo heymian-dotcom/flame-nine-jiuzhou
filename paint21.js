@@ -243,6 +243,11 @@ function m21Draw(b, g) {
     g.fillRect(u.x - width / 2, y, width * clamp(u.hp / u.max, 0, 1), 4);
   }
   function sprite(key, id, u, size, flip = false) {
+    if(u===h){
+      g.save();g.translate(u.x,u.y);
+      const done=rigDraw(g,u,size,b.t,flip?-1:1,h.walk,{flash:u.flash>.06});
+      g.restore();if(done)return;
+    }
     let a = worldArt(key);
     if (!a.naturalWidth) return;
     let width = a.naturalWidth / 3,
@@ -257,7 +262,7 @@ function m21Draw(b, g) {
             height - 4,
           ];
     g.save();
-    g.translate(u.x, u.y + 4 + Math.sin(u.x * 0.01 + b.t * 4) * 1.5);
+    g.translate(u.x,u.y+size*rigFoot(a,...r));
     if(u===h) fighterPose(g,h,b.t,size,h.walk);
     else recoilPose(g,u,b.t);
     if (flip) g.scale(-1, 1);

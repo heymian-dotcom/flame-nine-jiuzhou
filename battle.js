@@ -995,7 +995,7 @@ function unit(u, dead = false) {
       u.officer !== undefined ? 72 : hero ? 103 : boss ? 130 : cart ? 143 : 46,
     drift = u.walk ? Math.sin(g.t * 14 + u.phase) : 0,
     lunge = Math.max(0, u.swing * 5),
-    y = u.y - Math.abs(drift) * 4;
+    y = u.y - (hero?0:Math.abs(drift)*1.5);
   ctx.save();
   ctx.translate(u.x, y);
   if (!dead) {
@@ -1012,18 +1012,20 @@ function unit(u, dead = false) {
       );
   }
   ctx.save();
-  if(hero) fighterPose(ctx,u,g.t,w,u.walk);
-  else {
+  const rigged=hero&&rigDraw(ctx,u,w,g.t,u.face,u.walk,{flash:u.hit>.03});
+  if(hero&&!rigged) fighterPose(ctx,u,g.t,w,u.walk);
+  else if(!hero) {
     recoilPose(ctx,u,g.t);
     ctx.translate(u.face * lunge * 11, 0);
     ctx.rotate(u.face * (lunge * 0.16 + drift * 0.05));
   }
-  if(hero&&!p.r.bRegalia)armorFX(ctx,w,g.t,u.face,u.swing,u.walk,0);
-  if (hero && !p.r.bRegalia) {
-    paintPlume(ctx, w, g.t);
-    paintCloak(ctx, w, u.face);
+  if(hero&&!rigged&&!p.r.bRegalia)armorFX(ctx,w,g.t,u.face,u.swing,u.walk,0);
+  if(hero&&!rigged){
+    if(p.r.bPlume)paintPlume(ctx,w,g.t);
+    if(p.r.bCloak)paintCloak(ctx,w,u.face);
   }
-  if (hero && echoHero()) paintEcho(ctx, g.job, u.face, w);
+  if(rigged){}
+  else if (hero && echoHero()) paintEcho(ctx, g.job, u.face, w);
   else if(hero&&p.r.bRegalia&&paintRegalia(ctx,p.r.mounted?w*1.38:w*1.19,g.t,u.face,u.swing,u.walk)){}
   else if (hero && activeLook())
     drawLook(
@@ -1066,7 +1068,7 @@ function unit(u, dead = false) {
     let r = rects[u.side ? (boss ? 3 : u.kind + 3) : u.kind],
       height = (w * r[3]) / r[2];
     if ((u.side ? -1 : 1) !== u.face) ctx.scale(-1, 1);
-    spriteHitImage(ctx,u.hit>.03,sheet, ...r, -w * 0.5, -height + 3, w, height);
+    spriteHitImage(ctx,u.hit>.03,sheet, ...r, -w * 0.5, -height*(1-rigFoot(sheet,...r)), w, height);
   }
   ctx.restore();
   if (!dead && u.officer !== undefined)
