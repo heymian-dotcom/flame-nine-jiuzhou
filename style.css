@@ -7617,3 +7617,27 @@ article:has(#content:is([data-type="glory7"],[data-type="standard"])){width:min(
   #realm:is(.cup,.taming) .handControls {bottom:7%}
   #war .handControls .direction {left:11.5%}
 }
+
+/* Above every canvas and iframe, including the army lobby. */
+#rescue80 {
+  box-sizing:border-box; width:min(92vw,440px); max-height:86dvh; overflow:auto;
+  inset:0; margin:auto; padding:20px; border:1px solid #eac181;
+  background:linear-gradient(150deg,#402412,#130e0b 75%); color:#ffe6b8;
+  font:16px/1.5 system-ui,sans-serif; box-shadow:0 12px 66px #000a;
+  border-radius:12px; touch-action:pan-y;
+}
+#rescue80::backdrop {background:#100901c9}
+#rescue80 h2 {color:#ffda8b;margin:0 0 .55em; font-size:1.33em}
+#rescue80 p {margin:.55em 0}
+#rescue80 button,#storageWarning80 {
+  background:#592b15; border:1px solid #d7a360; border-radius:6px;
+  min-height:46px; color:#fff0c9; font:600 15px/1.4 system-ui,sans-serif;
+  padding:8px 12px;
+}
+#rescue80 button {display:block;margin:9px 0;width:100%}
+#rescue80 button:first-of-type {background:#8c3919}
+#storageWarning80 {
+  position:fixed; top:max(6px,env(safe-area-inset-top));
+  left:50%; transform:translateX(-50%); width:min(94vw,490px);
+  z-index:2147483646; background:#721f13;
+}

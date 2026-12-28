@@ -24,12 +24,18 @@ const { mkdirSync } = require("node:fs");
       Math.random = () =>
         (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     });
+    if (scene === "rescue") {
+      await page.addInitScript(() =>
+        localStorage.setItem("flame9-v1", '{"name":"舊角","lv":321,"gear":['),
+      );
+    }
     await page.goto(base);
     await page.evaluate(() => document.fonts.ready);
     await page.clock.runFor(96);
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(480);
-    if (scene !== "town") throw Error("Unknown scene " + scene);
+    if (scene === "rescue") await page.clock.fastForward(4200);
+    else if (scene !== "town") throw Error("Unknown scene " + scene);
     await page.evaluate(() => {
       updateWorldUI(true);
       drawWorld();

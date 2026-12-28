@@ -404,6 +404,15 @@ function drillTitle() {
       ? "修行餘 " + drillClock() + " 分鐘"
       : "替身修行完成";
 }
+function cancelFutureDrill() {
+  const r = p.r, d = drillPlaces[r.drillType - 1];
+  if (!d || r.drillStart <= Date.now()) return;
+  r.practicePosts += d[2];
+  r.drillType = r.drillStart = r.drillEnd = 0;
+  save();
+  drillDesk();
+  toast("已取消修行，退回 " + d[2] + " 個木樁");
+}
 function drillDesk() {
   const r = p.r,
     a = drillPlaces[r.drillType - 1],
@@ -434,7 +443,9 @@ function drillDesk() {
           " 分鐘　·　" +
           (v ? "修行緊" : "已完成") +
           "</small></div></div>",
-        btn("領取", "drillClaim()", true, v > 0),
+        r.drillStart > Date.now()
+          ? btn("時間有誤 · 取消並退木樁", "cancelFutureDrill()", true)
+          : btn("領取", "drillClaim()", true, v > 0),
       ) +
       '<div class="weekBar"><i style="width:' +
       clamp((1 - v / a[1]) * 100, 0, 100) +

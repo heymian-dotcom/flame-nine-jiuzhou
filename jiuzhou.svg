@@ -1,0 +1,14 @@
+<svg viewBox="0 0 512 512" width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="sky" cy=".4" r=".66"><stop stop-color="#8f2914"/><stop offset="1" stop-color="#160b11"/></radialGradient>
+    <linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fff0ad"/><stop offset=".48" stop-color="#ffcc69"/><stop offset="1" stop-color="#b55f27"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h512v512H0z"/>
+  <circle cx="256" cy="256" r="218" stroke="#d59149" stroke-width="5" fill="none"/>
+  <circle cx="256" cy="256" r="203" stroke="#a36438" stroke-width="2" fill="none"/>
+  <path d="M251 67c42 67-12 74 25 104 19-15 24-37 26-51 43 59 29 94-5 114h-94c-42-38-17-79 1-100-3 19 4 30 14 36-6-34 32-58 33-103" fill="#fc6b1a"/>
+  <path fill="#ffdf73" d="M252 140q-48 64-30 90h65q16-25-8-50l-12 22q-19-24-15-62"/>
+  <path fill="url(#brass)" d="M106 223h54v26h37v-26h42v26h34v-26h42v26h37v-26h54l-16 54-35 10 20 87 28 14H109l28-14 20-87-35-10z"/>
+  <path fill="#481917" d="M151 273h210l-28 12H179zm60 116v-37a45 45 0 0 1 90 0v37zm-31-80h16v35h-16zm136 0h16v35h-16z"/>
+  <path stroke="#f4c067" d="M130 400h252" stroke-width="6"/>
+</svg>

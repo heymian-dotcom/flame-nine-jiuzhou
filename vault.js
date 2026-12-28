@@ -2,7 +2,8 @@
 // The normal save remains compatible with the original game. Snapshots are
 // kept separately, so losing storage permission never overwrites a good copy.
 const historyKey = key + "-history";
-let nextSnapshot = 30,
+let nextSnapshot = 10,
+  nextSnapshotLevel = 50,
   lastSaved = 0;
 function historyEntries() {
   try {
@@ -30,29 +31,33 @@ function historyEntries() {
 }
 function scheduleSnapshot() {
   const m = p.r?.minutes || 0;
-  nextSnapshot = (Math.floor(m / 30) + 1) * 30;
+  nextSnapshot = (Math.floor(m / 10) + 1) * 10;
+  nextSnapshotLevel = (Math.floor(p.lv / 50) + 1) * 50;
 }
 function savedNow() {
   lastSaved = Date.now();
-  if ((p.r?.minutes || 0) >= nextSnapshot) {
+  if ((p.r?.minutes || 0) >= nextSnapshot || p.lv >= nextSnapshotLevel) {
     scheduleSnapshot();
     writeSnapshot("自動備份");
   }
 }
-function writeSnapshot(label) {
+function writeSnapshot(label, force = false) {
   try {
+    if (!saves80.allowed()) return false;
     const list = historyEntries();
     if (
-      label === "自動備份" &&
+      !force && label === "自動備份" &&
       list.some(
         (s) =>
           s.label === label &&
           s.data.name === p.name &&
+          s.data.lv === p.lv && s.data.r?.day === p.r.day &&
           s.data.r?.minutes === p.r.minutes,
       )
     )
       return true;
-    list.unshift({ label, date: Date.now(), data: saveData() });
+    const date = Math.max(Date.now(), (list[0]?.date || 0) + 1);
+    list.unshift({ label, date, data: saveData() });
     let manual = 0,
       auto = 0,
       other = 0;
@@ -67,6 +72,7 @@ function writeSnapshot(label) {
     return true;
   } catch {
     window.historyWarning = true;
+    toast("未能備份，請檢查剩餘空間並匯出存檔。");
     return false;
   }
 }
@@ -93,7 +99,7 @@ function dateLabel(time) {
 function vaultPanel() {
   const items = historyEntries();
   let body =
-    "<p>同一個瀏覽器會保留最近三個手動備份、四個自動備份，同三個匯入、轉生或還原前嘅備份。每玩半小時自動備份一次。清除網站資料會刪除所有本機備份。</p>";
+    "<p>同一個瀏覽器會保留最近三個手動備份、四個自動備份，同三個匯入、轉生或還原前嘅備份。每玩十分鐘、每升五十級同每日換日都會自動備份。清除網站資料會刪除所有本機備份。</p>";
   if (window.storageWarning || window.historyWarning)
     body +=
       '<center class="saveWarn">本機儲存受限，請匯出 JSON 保存進度。</center>';
