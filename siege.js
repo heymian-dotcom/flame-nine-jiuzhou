@@ -220,10 +220,11 @@ function prepareSiege(g) {
   const r = p.r,
     part = r.siegePart,
     hero = g.hero;
-  const unit=region80(72+part*35,r.siegeTier).atk;
+  const band=region80(72+part*35,r.siegeTier),unit=band.atk;
   let s = (g.siege = {
     part,
     unit,
+    regionHP:band.hp,
     weather: r.siegeWins % 3,
     spawned: 1,
     nextPost: 0,
@@ -310,10 +311,10 @@ function siegeDamage(u, power) {
   if (!u.side && s.form === 1) power *= 0.7;
   if (u === g.hero) {
     const reduction =
-      1 / (1 + Math.min(0.75, g.stats.def / (g.hero.max * 0.27)));
+      1 / (1 + Math.min(0.75, g.stats.def / (s.regionHP * 0.27)));
     power =
       (power / s.unit) *
-      g.hero.max *
+      s.regionHP *
       [0.009, 0.014, 0.019][s.tier] *
       reduction *
       (g.soulGuard > 0 ? 0.28 : 1);

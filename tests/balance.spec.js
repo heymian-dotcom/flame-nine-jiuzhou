@@ -276,3 +276,33 @@ test("fourteen dispatches open live encounters through the story journal", async
     [],
   );
 });
+
+test("convoy raiders, campaign and siege use their own region even after a large upgrade", async ({
+  page,
+  fastForward,
+}) => {
+  const readings = await page.evaluate(() => {
+    const init = JSON.stringify(p);
+    return [50, 1700].map((lv) => {
+      Object.assign(p, JSON.parse(init));
+      p.lv = lv;
+      p.gear = p.gear.map((a) => ({ ...a, l: lv, g: grade80(lv) }));
+      p.r.wayRush = true;
+      game = null;
+      mode = 1;
+      start();
+      const convoy = game.waybill;
+      const stats = [convoy.unit, convoy.regionHP];
+      game = null;
+      mode = 0;
+      start(true);
+      stats.push(game.siege.unit, game.siege.regionHP);
+      game = null;
+      challengeArmy(0, 0);
+      stats.push(game.grand.unit, game.grand.regionHP);
+      return stats;
+    });
+  });
+  expect(readings[0].every((x) => Number.isFinite(x) && x > 0)).toBe(true);
+  expect(readings[1]).toEqual(readings[0]);
+});

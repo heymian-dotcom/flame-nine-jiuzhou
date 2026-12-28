@@ -120,6 +120,7 @@ function prepareGrand(g, plan) {
     timed: 0,
     boss: false,
     unit: scale,
+    regionHP:base.hp,
     stage: 0,
     reinforce: 0,
     next: 9,

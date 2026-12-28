@@ -168,7 +168,9 @@ function preparePost(g) {
     r.wayWrits--;
   }
   if (heavy) {
-    const f = g.stats.atk * 0.53 + g.stats.hp * 0.024;
+    const band=region80(30+target(1)*3+12*r.convoy);
+    const f=band.atk*.53+band.hp*.024;
+    w.regionHP=band.hp;
     w.unit = f;
     g.cart.hp = g.cart.max = Math.round(66 * f);
   }

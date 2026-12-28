@@ -375,9 +375,9 @@ function hit(u, power, hero = false) {
     const d = g.grand || g.waybill;
     damage = Math.ceil(
       (((damage / d.unit) *
-        g.hero.max *
+        d.regionHP *
         [0.0095, 0.013, 0.018][g.grand ? d.tier : p.rank]) /
-        (1 + Math.min(0.72, g.stats.def / (g.hero.max * 0.28)))) *
+        (1 + Math.min(0.72, g.stats.def / (d.regionHP * 0.28)))) *
         (p.r.origin === 4 ? 0.95 : 1) *
         (g.soulGuard > 0 ? 0.28 : 1),
     );

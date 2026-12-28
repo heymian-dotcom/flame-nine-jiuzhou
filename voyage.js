@@ -97,7 +97,7 @@ function voyageOptions() {
     (v.heaven ? courtBanner(h) : bossPortrait(h)) +
       "<p>" +
       h.hint +
-      "</p><p>按 Q 或「輕功」衝去建議位置，亦可以直接點地面移動。探路難度開啟自動練功後會幫你走位。鏖戰同絕境由你自己解招。</p>" +
+      "</p><p>推住方向再撳 Q 或「輕功」向前衝 300 步，亦可以點地面移動。探路有自動走位。鏖戰同絕境要自己解招，失手會令首領回 8% 血、增傷兩成，三次就敗陣。</p>" +
       (W.deep ? abyssDescription() : ""),
     btn("撤退", "leaveVoyage(true)") + btn("繼續", "closePanel()", true),
   );
@@ -138,8 +138,8 @@ function voyageHud() {
       '%"></i></div><div class="farStatus">' +
       (d ? left.toFixed(1) + " 秒" : "化解 " + v.passes + " / 3") +
       "　" +
-      (v.t === 2
-        ? "失誤 " + v.strikes + "/2"
+      (v.t > 0
+        ? "失誤 " + v.strikes + "/3"
         : v.assisted && p.r.afk
           ? "協助走位"
           : "手動走位") +
@@ -273,8 +273,8 @@ function voyageEnd(win) {
         ? "已完成三段試煉。"
         : h.hint +
           "　" +
-          (v.strikes >= 2 && t === 2
-            ? "絕境兩次失誤會敗退。"
+          (v.strikes >= 3 && t > 0
+            ? "失誤三次會敗退。"
             : W.elapsed >= v.limit
               ? "時間已到。"
               : "")) +
