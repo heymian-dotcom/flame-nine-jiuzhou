@@ -200,3 +200,22 @@ test("four active hours have bounded retained heap on the live training loop", a
   expect(data.at(-1)).toBe(0);
   expect(end - start).toBeLessThan(5000000);
 });
+test("text-only mode has no inherited artwork and returns with one real tap", async ({
+  page,
+}) => {
+  await ready(page);
+  await page.locator("#aidOpen").tap();
+  await expect(page.locator("#plain80")).toBeVisible();
+  const clean = await page.evaluate(() =>
+    [...document.querySelectorAll("#plain80,#plain80 *")].every(
+      (el) => getComputedStyle(el).backgroundImage === "none",
+    ),
+  );
+  expect(clean).toBe(true);
+  await page.locator("#plain80 button").tap();
+  await expect(page.locator("#plain80")).toBeHidden();
+  expect(await page.evaluate(() => [window.fishing80, quietSession])).toEqual([
+    false,
+    false,
+  ]);
+});
