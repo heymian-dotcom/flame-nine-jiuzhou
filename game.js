@@ -971,6 +971,8 @@ async function restore(input) {
 // A release from the underlying fight must never activate a fresh panel.
 // Test the physical endpoint too: touch captures can retarget pointerup.
 function panelInput(e) {
+  // Native dialogs live in the browser's top layer above the game overlay.
+  if (e.target.closest?.("dialog[open]")) return;
   if (!menu || $("overlay").hidden) return;
   const overlay = $("overlay");
   const block = () => {
