@@ -22,6 +22,7 @@ function saveWorld() {
   save();
 }
 function newMap(type, name, map, lv, x = 1152, y = 715) {
+  lootDone80(true);
   W.firstTrail80=false;W.practiceRing80=null;
   clearHands();
   $("realm").classList.toggle("inMission", !["town", "wild"].includes(type));
@@ -665,6 +666,12 @@ function pop(a, s, c = "#fff3ac", size = 19) {
   );
 }
 function lootMob(a) {
+  const prev=W.dropping80;
+  W.dropping80=a;
+  try {return dropFrom80(a)}
+  finally {W.dropping80=prev}
+}
+function dropFrom80(a) {
   idleRecord80(a);
   let r = p.r,
     wild = W.type === "wild";
@@ -778,24 +785,8 @@ function lootMob(a) {
     addLoot(item);
     afterFall(() => {
       note("拾取　" + gearTitle(item) + "　Lv." + item.l, colors[g]);
-      if (a.boss || g >= 5) {
-        W.lootUntil = W.time + 3;
-        setWorld(
-          "rareLoot",
-          gearIcon(item) +
-            '<div style="color:' +
-            colors[g] +
-            '">' +
-            gearTitle(item) +
-            "<small>Lv." +
-            item.l +
-            " · " +
-            affixName(item) +
-            "</small></div>",
-        );
-      }
-      fxW("loot", a.x, a.y, { g, slot: item.i }, 1.25);
-      if (g >= 3) tone(870, 1670, 0.3, 0.045);
+      // Preserve the existing reward timestamp, including on repeat drops.
+      if (a.boss || g>=5) W.lootUntil=W.time+3;
     });
     if(W.training&&g>=3)W.training.gear[g-3]=(W.training.gear[g-3]||0)+1;
     if (r.autoEquip || W.training) wearBest();

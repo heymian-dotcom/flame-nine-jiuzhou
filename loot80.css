@@ -1,0 +1,166 @@
+#find80 {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+  bottom: 38%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 13px;
+  background: #160c08cf;
+  border-radius: 5px;
+  font: bold 14px/1.3 var(--serif);
+  max-width: 80vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#showGear80 {
+  --edge80: #ffd092;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  color: #ffedae;
+  text-align: center;
+  font: bold 16px/1.3 var(--serif);
+}
+.shaft80 {
+  position: absolute;
+  left: var(--groundX);
+  top: var(--groundY);
+  width: 82px;
+  height: min(56dvh, 404px);
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) scaleY(var(--beamHeight));
+  background: linear-gradient(
+    to right,
+    transparent,
+    #ffd15277,
+    #fffbe4 49%,
+    #ffda658c,
+    transparent
+  );
+  mask-image: linear-gradient(transparent, #fff 80%);
+  opacity: var(--beamAlpha);
+}
+.shaft80:before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 26px;
+  height: 84%;
+  border-inline: 2px solid #fff5b1;
+  transform: translateX(-50%);
+  background: linear-gradient(transparent, var(--edge80));
+}
+#showGear80 section {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: min(78vw, 302px);
+  box-sizing: border-box;
+  padding: 15px 15px 13px;
+  border: 2px solid #f5c571;
+  outline: 1px solid #e9ba6e8f;
+  outline-offset: -6px;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 34%, #94542088, transparent 60%),
+    linear-gradient(#32190ef5, #170e0bf5 76%);
+  box-shadow:
+    0 10px 40px #160805bc,
+    0 0 24px var(--edge80);
+  transform: translate(var(--dx), var(--dy)) scale(var(--grow));
+}
+#showGear80 b {
+  font-size: 15px;
+  letter-spacing: 4px;
+}
+#showGear80 [aria-label="收起展示"] {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #fff2bc;
+  font: 25px serif;
+}
+#showGear80 strong {
+  font: 700 22px/1.25 var(--serif);
+  color: var(--edge80);
+  text-shadow: 0 1px 2px #140504;
+}
+#weapon80 {
+  height: 75px;
+  max-width: 98%;
+  object-fit: contain;
+}
+#slot80 {
+  height: 46px;
+  width: 46px;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  border: 1px solid var(--edge80);
+  border-radius: 8px;
+  background: #1e0b08;
+}
+#slot80 i {
+  display: block;
+  width: 42px;
+  height: 42px;
+}
+#delta80 {
+  color: #aef8be;
+  font-size: 16px;
+}
+#wear80 {
+  font: bold 17px/1.2 var(--serif);
+  padding: 10px 32px;
+  color: #fff4c6;
+  background: linear-gradient(#a43b18, #621d0d);
+  border: 1px solid #fed18a;
+  border-radius: 5px;
+  min-height: 44px;
+}
+#showGear80:is([data-phase="fall"], [data-phase="beam"]) section,
+#showGear80[data-phase="show"] .shaft80,
+#showGear80.lite80 .shaft80,
+#showGear80.lite80[data-phase="fly"] section {
+  display: none;
+}
+#showGear80:is([data-phase="show"], .lite80) section {
+  transform: none;
+}
+#showGear80[data-phase="show"] section {
+  pointer-events: auto;
+}
+#showGear80:not(.lite80).quiet80[data-phase="beam"] .shaft80 {
+  box-shadow: 0 0 70px 14px #ffe6a3cc;
+}
+#showGear80.lite80 section {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #showGear80 section {
+    transform: none;
+  }
+  .shaft80 {
+    display: none;
+  }
+}
+
+body:has(#showGear80:not([hidden])) :is(#lootHint, #find80) {
+  display: none !important;
+}
+#showGear80 .shaft80 {
+  pointer-events: none;
+}

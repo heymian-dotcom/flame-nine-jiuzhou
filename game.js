@@ -866,6 +866,7 @@ function addLoot(a, origin = 0) {
     const removed = p.bag.splice(i, 1)[0];
     if (!depotSpare(removed)) p.cash += (removed.g + 1) * 200;
   }
+  lootIn80(a);
 }
 function craft() {
   if (p.gold < 100) return;
