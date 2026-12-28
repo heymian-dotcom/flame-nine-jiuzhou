@@ -353,6 +353,7 @@ function m21Ready(i, l) {
       Math.round(100 * m21Boost80(worldStats())) +
       "% · " +
       steelArts[steelIndex()][0] +
+      (r.job === 3 ? " · 影刃追擊半血以下敵人增傷 30%" : "") +
       "<br>" +
       (l < 3
         ? "敵情 · " + m21Mods[v] + "　" + m21Traits[v]

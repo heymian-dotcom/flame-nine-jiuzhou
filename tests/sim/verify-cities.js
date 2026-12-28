@@ -8,7 +8,28 @@ const load = (f) =>
     .map((s) => JSON.parse(s));
 const clears = load(first),
   battles = load(bots);
-assert.equal(clears.length, 21);
+assert.equal(clears.length, 126);
+for (let job = 0; job < 6; job++) {
+  const section = clears.slice(job * 21, job * 21 + 21);
+  const durations = section.map((row, i) => {
+    const minutes = row.reduce((s, u) => s + u.t, 0) / 60;
+    assert.ok(
+      row.length === 9 &&
+        row.every((u) => u.job === job && u.i === i && u.win === 1) &&
+        minutes >= 25 &&
+        minutes <= 40,
+      "first clear " + job + " city " + (i + 1) + " in " + minutes + " minutes",
+    );
+    return minutes;
+  });
+  console.log(
+    JSON.stringify({
+      job,
+      min: Math.min(...durations),
+      max: Math.max(...durations),
+    }),
+  );
+}
 assert.equal(battles.length, 420);
 let rates = [];
 for (let i = 0; i < 21; i++) {

@@ -193,6 +193,8 @@ function m21Hurt(b, u, amount) {
     )
       return;
     const direct = resolvingStrike?.src === b.h;
+    // Give the single-target class its finishers in dense garrison fights.
+    if (direct && b.kit.job === 3 && u.hp < u.max * 0.5) amount *= 1.3;
     if (direct && b.relic === 1 && u.kind !== 5)
       u.stun = Math.max(u.stun, 0.28);
     if (direct && b.relic === 4) b.h.hp = Math.min(b.h.max, b.h.hp + 0.12);
