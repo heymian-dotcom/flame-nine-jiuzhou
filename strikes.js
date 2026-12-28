@@ -227,7 +227,14 @@ function bossFalling() {
   return W.bossFall && W.bossFall.age < W.bossFall.life;
 }
 function afterFall(fn) {
-  if (bossFalling()) W.fallRewards.push(fn);
+  if (bossFalling()) {
+    const source = W.dropping80 || W.bossFall.body;
+    W.fallRewards.push(() => {
+      const previous=W.dropping80;
+      W.dropping80=source;
+      try{ fn() } finally { W.dropping80=previous }
+    });
+  }
   else fn();
 }
 function advanceFalls(dt) {

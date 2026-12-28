@@ -23,6 +23,7 @@
     <meta name="twitter:image" content="https://heymian-dotcom.github.io/flame-nine-jiuzhou/share.jpg" />
     <link rel="icon" href="marchSeals.webp" type="image/webp" />
     <link rel="stylesheet" href="hud80.css?v=8.0" />
+    <link rel="stylesheet" href="loot80.css?v=8.0" />
   </head>
   <body inert>
     <section id="realm">
@@ -252,6 +253,19 @@
     </section>
     <div id="cancel80" hidden>拖到呢度取消</div>
     <button id="fish80" hidden onclick="fish80()">摸魚</button>
+    <output id="find80" hidden></output>
+    <div id="showGear80" hidden>
+      <div class="shaft80"></div>
+      <section aria-label="新裝備">
+        <button aria-label="收起展示" onclick="lootDone80()">×</button>
+        <b>首獲高階裝備</b>
+        <canvas id="weapon80" width="420" height="160" aria-label="武器外觀"></canvas>
+        <div id="slot80"></div>
+        <strong id="lootName80"></strong>
+        <div id="delta80"></div>
+        <button id="wear80" onclick="lootWear80()">即刻換上</button>
+      </section>
+    </div>
     <dialog id="ask80" aria-labelledby="askText80"><h2>再確認一次</h2><p id="askText80"></p><form method="dialog"><button autofocus value="no">取消</button><button value="yes">確定</button></form></dialog>
     <dialog id="plain80" aria-label="暫停"><div><strong>備忘</strong><p>已暫停</p><button autofocus onclick="fish80()">返回</button></div></dialog>
     <div id="overlay" hidden>
@@ -376,6 +390,7 @@
     <script src="strikes.js?v=8.0"></script>
     <script src="kits.js?v=8.0"></script>
     <script src="rig.js?v=8.0"></script>
+    <script src="loot80.js?v=8.0"></script>
     <script src="hud80.js?v=8.0"></script>
     <script src="pocket.js?v=7.2"></script>
     <script src="realm.js?v=7.2"></script>

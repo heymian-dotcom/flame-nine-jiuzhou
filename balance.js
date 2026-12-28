@@ -92,6 +92,8 @@ function balanceDefaults80() {
     refund80: [0, 0, 0, 0, 0, 0],
     excessStudents80: 0,
     seenFront80: 0,
+    lootHigh80: Array(6).fill(0),
+    lootShown80: Array(6).fill(0),
   };
 }
 // Material costs are exact sums of the original per-level prices.
@@ -99,6 +101,9 @@ function balanceDefaults80() {
 // excess lesson series with the original graduation kindness reward.
 function settle80(q) {
   const r = q.r;
+  for (const a of [...q.gear,...q.bag,...(r.depot||[])]) {
+    if(a&&a.i>=0&&a.i<6)r.lootHigh80[a.i]=Math.max(a.g,r.lootHigh80[a.i]);
+  }
   const sum = (n) => (n * (n + 1)) / 2,
     sq = (n) => (n * (n + 1) * (2 * n + 1)) / 6;
   r.gate80 = clamp(Math.max(r.gate80, Math.floor((q.lv - 1) / 200)), 0, 12);

@@ -1884,7 +1884,7 @@ function updateWorldUI(force = false) {
       Array.from({ length: 23 }, (_, i) => i).some(dailyReady),
     );
   }
-  $("rareLoot").hidden = bossFalling() || W.time >= (W.lootUntil || 0);
+  $("rareLoot").hidden = true;
   mapDraw();
   line80();
 }
@@ -1895,6 +1895,7 @@ function worldFrame(now) {
   refundNotice80();
   let dt = Math.min(0.18, (now - W.last) / 1000);
   W.last = now;
+  if(!document.hidden)dt=lootFrame80(dt);
   if (!$("realm").hidden && !menu && !document.hidden) {
     if(spendStop(W,dt,now))dt=0;
     while (dt > 0.000001 && !stopRemaining(W,now)) {
