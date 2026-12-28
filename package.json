@@ -1,0 +1,17 @@
+{
+  "name": "flame-nine-jiuzhou",
+  "private": true,
+  "scripts": {
+    "lint": "node tests/lint.js",
+    "test": "npm run lint && playwright test",
+    "test:webkit": "playwright test --project=webkit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1",
+    "eslint": "10.17.0",
+    "globals": "16.5.0"
+  }
+}

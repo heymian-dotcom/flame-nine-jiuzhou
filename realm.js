@@ -1452,7 +1452,7 @@ function buy(i) {
   worldPanel("shop");
   toast("已購入");
 }
-function toolbar(list) {
+function realmToolbar(list) {
   return list
     .map(
       ([t, i, fn]) =>
@@ -1466,7 +1466,7 @@ function toolbar(list) {
     )
     .join("");
 }
-$("events").innerHTML = toolbar([
+$("events").innerHTML = realmToolbar([
   ["每日", 5, "day"],
   ["副本", 2, "dungeons"],
   ["首領", 4, "boss"],
@@ -1474,7 +1474,7 @@ $("events").innerHTML = toolbar([
   ["國戰", 3, "standardHub()"],
   ["爭霸", 7, "front"],
 ]);
-$("dock").innerHTML = toolbar([
+$("dock").innerHTML = realmToolbar([
   ["裝備", -8, "panel('bag')"],
   ["鍛造", -9, "panel('forge')"],
   ["轉職", 11, "jobs"],
