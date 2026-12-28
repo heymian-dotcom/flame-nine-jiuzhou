@@ -82,6 +82,69 @@ const { ready } = require("./helpers");
       null,
       { timeout: 4000 },
     );
+    // Start with a fresh profile. Make every destination available on a fake
+    // graduate, then check for stale map pixels as well as failed requests.
+    const world = await browser.newPage({
+      baseURL: process.argv[2] || "http://127.0.0.1:3873/",
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    world.on("pageerror", (e) => errors.push(e.stack || String(e)));
+    world.on("response", (r) => {
+      if (r.status() >= 400) errors.push(r.url());
+    });
+    await world.addInitScript(() =>
+      Object.defineProperty(window, "OffscreenCanvas", { value: undefined }),
+    );
+    await ready(world);
+    await world.evaluate(
+      () =>
+        new Promise((done) => {
+          requestAnimationFrame(() => done());
+          window.requestAnimationFrame = () => 0;
+        }),
+    );
+    const checked = await world.evaluate(async () => {
+      p.lv = 2400;
+      p.r.gate80 = 12;
+      p.r.riftPass.fill(1);
+      let count = 0,
+        peak = 0;
+      for (let i = 0; i < zones.length; i++) {
+        if (!canReach(i)) throw Error("unreachable zone " + i);
+        travel(i);
+        if (baseMap80 !== null || radar80 !== null)
+          throw Error("previous map not released");
+        await W.back.decode();
+        drawWorld();
+        mapDraw();
+        await Promise.all([...pics.values()].map((im) => im.decode()));
+        drawWorld();
+        mapDraw();
+        if (
+          (baseMap80 && baseMap80.source !== W.back) ||
+          radar80?.back !== W.back
+        )
+          throw Error("stale image in zone " + i);
+        peak = Math.max(peak, pics.size);
+        count++;
+      }
+      const icon = nodePlate80(nodeArt.ore, 42),
+        w = icon.width;
+      const pixels = icon.getContext("2d").getImageData(0, 0, w, w).data;
+      return {
+        count,
+        peak,
+        corner: pixels[3],
+        centre: pixels[4 * (w / 2) * (w + 1) + 3],
+      };
+    });
+    console.log("Map and fallback canvas checks", checked);
+    assert.equal(checked.count, 69);
+    assert.ok(checked.peak <= 40);
+    assert.equal(checked.corner, 0);
+    assert.ok(checked.centre > 80);
     assert.deepEqual(errors, []);
     console.log(
       "Release OK • single hashed pair • five tabs • field LRU • 216 soldiers • lazy guide",

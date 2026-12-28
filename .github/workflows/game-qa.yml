@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -39,6 +40,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -54,6 +56,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -90,6 +93,7 @@ jobs:
           - { name: hours, args: "" }
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -119,6 +123,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
@@ -137,6 +142,7 @@ jobs:
         policy: [orders, full, auto]
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -161,6 +167,7 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
