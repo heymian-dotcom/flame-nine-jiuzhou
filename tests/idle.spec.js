@@ -219,3 +219,21 @@ test("text-only mode has no inherited artwork and returns with one real tap", as
     false,
   ]);
 });
+test("leaving a focused bridge iframe for the text screen never opens a second pause sheet", async ({
+  page,
+}) => {
+  await ready(page);
+  await page.evaluate(() => enterBridge(0));
+  const frame = page.frameLocator("#threeFront");
+  await frame.locator("#driver").tap();
+  const tab = page.frames().find((f) => f.url().includes("three.html"));
+  await tab.waitForFunction(() => b.frame >= 3);
+  await page.locator("#fish80").tap();
+  await expect(page.locator("#plain80")).toBeVisible();
+  const before = await tab.evaluate(() => b.frame);
+  await page.waitForTimeout(250);
+  expect(await tab.evaluate(() => b.frame)).toEqual(before);
+  await page.locator("#plain80 button").tap();
+  await tab.waitForFunction((n) => b.frame > n, before, { timeout: 4000 });
+  expect(await tab.evaluate(() => paused)).toBe(false);
+});

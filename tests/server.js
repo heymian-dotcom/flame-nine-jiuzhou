@@ -2,6 +2,9 @@
 // package caches, test artifacts, or files outside the release root.
 const http = require("node:http");
 const fs = require("node:fs");
+// Isolated contexts deliberately start with cold HTTP caches. Serve
+// each file's bytes from memory for the lifetime of this test process.
+const cache = new Map();
 const types = {
   html: "text/html; charset=utf-8",
   js: "text/javascript; charset=utf-8",
@@ -28,7 +31,9 @@ http
       res.writeHead(404).end();
       return;
     }
-    res.writeHead(200, { "Content-Type": mime });
-    fs.createReadStream(name).pipe(res);
+    if (!cache.has(name)) cache.set(name, fs.readFileSync(name));
+    const data = cache.get(name);
+    res.writeHead(200, { "Content-Type": mime, "Content-Length": data.length });
+    res.end(data);
   })
   .listen(Number(process.argv[2]), "127.0.0.1");
