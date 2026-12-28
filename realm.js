@@ -38,7 +38,21 @@ function oval(x, y, w, h, fill, stroke, width = 2) {
 let tileFlash=false,alignUnitFeet=false;
 function tile(key, id, x, y, size, flip = false, flash=tileFlash) {
   let img = worldArt(key);
-  if (!img.naturalWidth) return;
+  if (!drawable80(img)) {
+    if (alignUnitFeet) {
+      c.save();
+      c.translate(x, y);
+      c.scale((flip ? -1 : 1) * size, size);
+      const col = key === "lords" ? "#e6ac4d" : key === "beast" ? "#be7655" : "#7698b3";
+      oval(0, -.31, .28, .23, col, "#39251c", .025);
+      oval(-.09, -.65, .17, .18, col, "#39251c", .025);
+      c.fillStyle = col;
+      c.fillRect(-.19, -.22, .11, .22);
+      c.fillRect(.09, -.22, .11, .22);
+      c.restore();
+    }
+    return;
+  }
   let icons = key === "emblems" || key === "items",
     cols = icons ? 4 : 3,
     w = img.naturalWidth / cols,
@@ -515,7 +529,10 @@ function drawWorld() {
   W.cam = { x, y, vw, vh,scale };
   beginCaptions(scale);
   c.setTransform(land.width / vw, 0, 0, land.height / vh, 0, 0);
-  if(!W.back?.naturalWidth)c.clearRect(0, 0, vw, vh);
+  if (!drawable80(W.back)) {
+    c.fillStyle = W.type === "town" ? "#614534" : "#284437";
+    c.fillRect(0, 0, vw, vh);
+  }
   c.translate(-x, -y);
   contactShake(c,h,W.time);
   ground80();
@@ -718,7 +735,7 @@ function pointWorld(e) {
 function mapDraw() {
   let m = mini;
   m.clearRect(0, 0, 180, 180);
-  if(W.back?.naturalWidth){
+  if(drawable80(W.back)){
     if(radar80?.back!==W.back || radar80?.nodes!==W.nodes){
       const map=surface80(180,180);
       fieldTexture(map,180,180);
@@ -1856,6 +1873,7 @@ function worldFrame(now) {
     }
     if (now - W.paint >= (p.r.ecoMode ? 32 : 14) || !W.cam) {
       drawWorld();
+      if (!warming80) warmFirstField80();
       W.paint = now;
     }
     if (!W.ui || now > W.ui || W.dirty) {

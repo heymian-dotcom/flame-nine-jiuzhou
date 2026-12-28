@@ -40,7 +40,29 @@ function seal80(ctx) {
   const v = ctx.canvas;
   return v.transferToImageBitmap ? v.transferToImageBitmap() : v;
 }
+// A decoded header alone is not enough. Canvas and bitmap sources have no
+// naturalWidth and come from both the game and the same-origin war frame.
+function drawable80(img) {
+  if (!img) return false;
+  if ("naturalWidth" in img) return img.complete !== false && img.naturalWidth > 0;
+  return img.width > 0 && img.height > 0;
+}
+let warming80 = false;
+function warmFirstField80() {
+  if (warming80 || W.type !== "town" || !drawable80(W.back)) return;
+  warming80 = true;
+  requestAnimationFrame(() => {
+    const start = () => {
+      if (W.type !== "town") return;
+      performance.mark("field-preload");
+      for (const name of ["beast", "bandits0", "lords", zones[1][2]]) worldArt(name);
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 1800 });
+    else setTimeout(start, 100);
+  });
+}
 function atlasPixel80(context, img, x, y, w, h, dx, dy, dw, dh) {
+  if (!drawable80(img)) return;
   // World sprites have a uniform projected scale. Keep the full transform for
   // articulated rig parts, previews and battle scenes with local transforms.
   const m =
@@ -124,7 +146,7 @@ function aura80(context, color, x, y, w, h, ring = false) {
 }
 function nodePlate80(id, size) {
   const img = worldArt("emblems");
-  if (!img.naturalWidth || !Number.isInteger(id)) return null;
+  if (!drawable80(img) || !Number.isInteger(id)) return null;
   return retain80(nodes80, id + "/" + size, 48, () => {
     const span = size + 36,
       w = img.naturalWidth / 4,
@@ -165,7 +187,7 @@ function nodePlate80(id, size) {
 }
 function warmNodes80() {
   const atlas = worldArt("emblems");
-  if (!atlas.naturalWidth) {
+  if (!drawable80(atlas)) {
     atlas.addEventListener("load", warmNodes80, { once: true });
     return;
   }
@@ -189,6 +211,8 @@ function releaseField80() {
         "items",
         "people",
         "beast",
+        "bandits0",
+        zones[1][2],
         "lords",
         "party",
         "army",
@@ -226,7 +250,7 @@ function haloPlate80(edge, col, full) {
 
 let baseMap80 = null;
 function ground80() {
-  if (!W.back?.naturalWidth) return;
+  if (!drawable80(W.back)) return;
   const m = c.getTransform(),
     w = Math.ceil(2304 * m.a),
     h = Math.ceil(1296 * m.d);

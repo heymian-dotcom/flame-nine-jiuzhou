@@ -373,7 +373,7 @@ function rigDraw(g, u, size, t, face, walk, opts = {}) {
 // Sample once per source crop. Re-use for monster, camp and city frames.
 // Disregard isolated compression noise at the edge of transparent cells.
 function rigFoot(img, x, y, w, h) {
-  if (!img.naturalWidth) return 0;
+  if (!drawable80(img)) return 0;
   let cells = rigBases.get(img);
   if (!cells) rigBases.set(img, (cells = new Map()));
   const id = [x, y, w, h].join("_");
