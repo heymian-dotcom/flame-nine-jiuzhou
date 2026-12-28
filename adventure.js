@@ -1480,6 +1480,7 @@ function worldStep(dt) {
     if (["fort", "raid"].includes(W.type)) return failFront("兵敗沙場");
     if (W.type === "wild") {
       W.dead = 4;
+      trainingTick(dt);
       note("四秒後喺本區復活，已獲獎勵保留");
       return;
     }

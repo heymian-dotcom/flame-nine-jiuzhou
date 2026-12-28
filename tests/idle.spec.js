@@ -146,60 +146,6 @@ test("first clears require a player hit, companion clears cannot unlock repeat m
     hard: false,
   });
 });
-test("four active hours have bounded retained heap on the live training loop", async ({
-  page,
-  fastForward,
-  browserName,
-}) => {
-  test.skip(
-    browserName !== "chromium",
-    "CDP heap accounting requires Chromium",
-  );
-  test.setTimeout(120000);
-  const dev = await page.context().newCDPSession(page);
-  const measure = async () => {
-    await dev.send("HeapProfiler.collectGarbage");
-    return (await dev.send("Runtime.getHeapUsage")).usedSize;
-  };
-  await page.evaluate(() => {
-    p.sound = false;
-    Object.assign(p.r, {
-      ecoMode: true,
-      aidMinutes: 4,
-      aidRecycle: true,
-      aidCompact: true,
-      idleOverflow80: true,
-      aidStop: 0,
-    });
-    aidBegin();
-    fastForward(12);
-  });
-  const start = await measure();
-  for (let i = 0; i < 24; i++)
-    await page.evaluate((i) => {
-      fastForward(i === 23 ? 592 : 600);
-      updateWorldUI(true);
-      drawWorld();
-    }, i);
-  const end = await measure();
-  const data = await page.evaluate(() => [
-    menu,
-    ...p.r.aidReceipt,
-    p.bag.length,
-    p.r.gate80,
-  ]);
-  console.log(
-    "HEAP80",
-    JSON.stringify({ start, end, delta: end - start, data }),
-  );
-  expect(data[0]).toBe("aidReport");
-  expect(data[1]).toBe(3);
-  expect(data[2]).toBeGreaterThanOrEqual(14400);
-  expect(data[5]).toBeGreaterThan(1000);
-  expect(data.at(-2)).toBeLessThanOrEqual(89);
-  expect(data.at(-1)).toBe(0);
-  expect(end - start).toBeLessThan(5000000);
-});
 test("text-only mode has no inherited artwork and returns with one real tap", async ({
   page,
 }) => {

@@ -1153,6 +1153,7 @@ function trainingTick(dt) {
   const t = W.training;
   if (!t) return;
   t.t += dt;
+  if(t.until&&t.t>=t.until-1e-6)t.t=t.until;
   t.end = p.lv;
   if (t.assistant) return aidTick(t);
   if(t.until&&t.t>=t.until){stopTraining(true);return idlePanel80()}

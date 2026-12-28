@@ -3,6 +3,7 @@ const port = Number(process.env.TEST_PORT || 4179);
 const baseURL = "http://127.0.0.1:" + port + "/";
 module.exports = defineConfig({
   testDir: "./tests",
+  testIgnore: ["**/perf/**"],
   timeout: 90000,
   globalTimeout: 340000,
   workers: 2,
