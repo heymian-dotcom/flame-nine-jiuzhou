@@ -448,8 +448,17 @@ function closePanel() {
   if (game) game.paused = false;
   mixScore();
 }
+let panelInputAt = 0;
+const panelPress = new Map();
+let panelRelease;
 function modal(type, title, body, actions = "", closable = true) {
   clearHands();
+  panelPress.clear();
+  panelRelease = null;
+  panelInputAt = performance.now() + 450;
+  $("content").dataset.reward =
+    /^(end|pause|pass|failed|loot|outCamp|hallRoom|labRest|wildGear|lootRecord)$|(?:Win|Won|Result|End|Report|Prize|Reward|Loot)$/.test(type) ||
+    /戰利品|戰果|結算|得勝|收穫/.test(title) ? "yes" : "no";
   const keepScroll =
     menu === type ? document.querySelector(".scroll")?.scrollTop || 0 : 0;
   menu = type;
@@ -947,14 +956,48 @@ async function restore(input) {
   }
   input.value = "";
 }
-$("overlay").onclick = (e) => {
-  if (
-    e.target === $("overlay") &&
-    !["end", "pause", "pass", "failed"].includes(menu) &&
-    $("content").dataset.closable !== "no"
-  )
-    closePanel();
+// A release from the underlying fight must never activate a fresh panel.
+// Test the physical endpoint too: touch captures can retarget pointerup.
+function panelInput(e) {
+  if (!menu || $("overlay").hidden) return;
+  const overlay = $("overlay");
+  const block = () => {
+    if (e.cancelable) e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  if (performance.now() < panelInputAt) return block();
+  if (e.type === "pointerdown") {
+    if (!overlay.contains(e.target)) return block();
+    panelRelease = null;
+    panelPress.set(e.pointerId, e.target);
+  } else if (e.type === "pointercancel") {
+    panelPress.delete(e.pointerId);
+  } else if (e.type === "pointerup") {
+    const start = panelPress.get(e.pointerId);
+    panelPress.delete(e.pointerId);
+    if (!start) return block();
+    panelRelease = {x: e.clientX, y: e.clientY, id: e.pointerId};
+    if (start === overlay && e.target === overlay && e.button === 0 &&
+        document.elementFromPoint(e.clientX, e.clientY) === overlay &&
+        $("content").dataset.reward !== "yes" &&
+        $("content").dataset.closable !== "no") {
+      panelRelease.backdrop = true;
+    }
+  } else if (e.type === "click" && e.detail) {
+    const q = panelRelease;
+    panelRelease = null;
+    if (!q || (e.pointerType !== "mouse" && e.pointerId > 0 && q.id !== e.pointerId) ||
+        Math.hypot(q.x - e.clientX,q.y - e.clientY) > 24 ||
+        (e.target === overlay && !q.backdrop)) return block();
+  }
+}
+// WebKit only dispatches a touch click to an interactive target. Keep the
+// overlay in place until then so the tap cannot hit the HUD underneath.
+$("overlay").onclick = e => {
+  if (e.detail && e.target === $("overlay")) closePanel();
 };
+for (const name of ["pointerdown", "pointerup", "pointercancel", "click", "keydown"])
+  document.addEventListener(name, panelInput, true);
 $("sparks").innerHTML = Array.from(
   { length: 48 },
   () =>

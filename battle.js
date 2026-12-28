@@ -563,7 +563,7 @@ function control(g, enemies, dt) {
     } else for (let u of enemies) if (distance(h, u) < 99) hit(u, h.atk, true);
   }
   if (h.cd<=0) freeSwing(h,g.t,keys);
-  if (g.auto && !keys.axis && !striking()) {
+  if (g.auto && !skillAim) {
     if (h.hp < h.max * 0.59 || (g.cart && g.cart.hp < g.cart.max * 0.6))
       cast(3, true);
     if (target && target.hp > 0) {
