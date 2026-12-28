@@ -183,7 +183,7 @@ function movePost(winner, loser) {
     eligible.find((j) => Math.floor(j / 3) === loser) ??
     eligible[0];
   if (spot == null) return 0;
-  a[spot] = winner;
+  setFlag80(p.r,"bLands",spot,winner);
   return spot + 1;
 }
 function place7(id) {
@@ -408,9 +408,9 @@ function standardAfter() {
               (t, j) =>
                 t +
                 "<strong style='color:" +
-                states[r.bLands[i * 3 + j]].color +
+                (states[r.bLands[i * 3 + j]]?.color||"#d1bc96") +
                 "'> " +
-                states[r.bLands[i * 3 + j]].name +
+                (states[r.bLands[i * 3 + j]]?.name||"無主") +
                 "</strong>",
             )
             .join("　"),
@@ -445,7 +445,7 @@ function standardAfter() {
     "standardAfter",
     "國庫與邊疆",
     body,
-    btn("十國地圖", "nationPanel()") + btn("國戰", "standardHub()", true),
+    btn("領地簿","warDiary()")+btn("十國戰圖", "warAtlas()") + btn("國戰", "standardHub()", true),
   );
 }
 
@@ -472,17 +472,18 @@ function familyCouncil7() {
     v = votes7(),
     sum = v.reduce((a, b) => a + b, 0),
     king = r.crowned[h],
-    voted = r.bPollDay[h] === day;
+    voted = r.bPollDay[h] === day,
+    service = canCrown();
   const votes = (king && r.bVotes[h]) || voted ? r.bVotes[h] : sum;
   let body =
     `<div class="stdNote"><b>${country()} · ${king ? "國君 " + p.name : "候選人 " + p.name + " 對 " + leaders7[h][5]}</b><br>${king ? "在位 · 每場可額外發一次國王令" : voted ? "今日點票完畢" : "六族推算票數"}${!king || r.bVotes[h] ? "　" + votes + " / 108 票" : ""}</div>` +
     row(
-      "<b>六族議事</b><br><small>每族 18 票，得 55 票登基。每日可參選一次，落選翌日再戰。聲望、交情、共同出征都影響支持度。</small>",
+      "<b>元帥戰功或六族過半</b><br><small>聲望 "+r.nationalRep[h]+" / 150，另需遠征、會戰或佔城勝績。符合就直接登基。亦可以每日開票一次，55 票當選。國庫 +40，軍餉 +18。</small>",
       btn(
-        king ? "已登基" : voted ? "今日已投票" : "開票選王",
+        king ? "已登基" : service?"戰功登基": voted ? "今日已投票" : "開票選王",
         "poll7()",
-        !king && !voted,
-        king || voted,
+        !king && (service||!voted),
+        king || (!service&&voted),
       ),
     ) +
     houses7[h]
@@ -547,17 +548,18 @@ function poll7() {
   const r = p.r,
     h = r.origin,
     t = serial7();
-  if (r.crowned[h] || r.bPollDay[h] >= t) return;
+  if(r.crowned[h])return;
+  if(canCrown()){
+    raiseCrown80(r,h);save();render();familyCouncil7();
+    return toast("元帥登基 · 國庫 +40 · 軍餉 +18");
+  }
+  if(r.bPollDay[h]>=t)return;
   const v = votes7(h),
     n = v.reduce((a, b) => a + b);
   r.bPollDay[h] = t;
   r.bVotes[h] = n;
   r.bBallot.splice(h * 6, 6, ...v);
-  if (n >= 55) {
-    r.crowned[h] = 1;
-    r.exchequer[h] += 40;
-    r.warCash += 18;
-  }
+  if(n>=55)raiseCrown80(r,h);
   save();
   render();
   familyCouncil7();
@@ -593,7 +595,7 @@ function betray7(i, confirmed = false) {
         btn("確定叛國", "betray7(" + i + ",true)", true),
     );
   r.crowned[h] = 0;
-  if (r.palaceMaster === h + 1) r.palaceMaster = 0;
+  if (r.palaceMaster === h + 1) setFlag80(r,"palaceMaster",0,0);
   r.nationalRep[h] = Math.floor(r.nationalRep[h] / 2);
   r.allyCountry = r.policy = r.policyEnd = 0;
   r.treaties[h] = r.treaties[i] = 0;
@@ -627,7 +629,7 @@ function kit7() {
     food,
     engine,
     percent: gear + Math.floor(fortune7().boost / 2) + (edict(3) ? 10 : 0),
-    speed: (r.mounted ? 9 : 0) + Math.min(6, r.horse),
+    speed:riding80(r).bridge,
     troops: (edict(2) ? 5 : 0) + food * 2,
   };
 }
@@ -801,7 +803,7 @@ function enterBridge(side, counter = false) {
     btn("返回國戰", "exitBridge()");
   document.body.append(loading);
   if (window.inlineThree) frame.srcdoc = window.inlineThree;
-  else frame.src = "three.html?v=7.2";
+  else frame.src = "three.html?v=8.0";
   document.body.append(frame);
   q.timer = setTimeout(() => {
     if (bridgeSession === q && !q.started)

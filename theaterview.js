@@ -127,7 +127,7 @@ function theaterLine() {
   const r = p.r;
   return row(
     "<b>十國戰圖</b>　·　六十一城<br><small>" +
-      (r.eastSeed
+      (r.eastSeed&&!r.eastNew80
         ? country(r.eastOrigin) +
           "　" +
           linkedGates().length +
@@ -136,7 +136,7 @@ function theaterLine() {
           " 回合"
         : "攻城掠地、斷補給，十二位名將各有兵符。") +
       "</small>",
-    btn(r.eastSeed ? "繼續" : "開戰圖", "warAtlas()", true),
+    btn(r.eastSeed&&!r.eastNew80 ? "繼續" : "開戰圖", "warAtlas()", true),
   );
 }
 function warChoice() {
@@ -165,8 +165,8 @@ function warChoice() {
       )
       .join("") +
     "<p>中途轉國，今局仍然代表開局國。新戰圖會跟返現有國籍。" +
-    (r.eastSeed
-      ? "重新開局會換走現有城池，保留已經獲得嘅兵符、獎勵同戰績。"
+    (r.eastSeed&&!r.eastNew80
+      ? "重新開局會重置所有城池、屬國同皇位。保留兵符、獎勵同戰績。"
       : "國戰同押鏢都會補給你嘅軍隊。") +
     "</p>";
   modal(
@@ -175,14 +175,14 @@ function warChoice() {
     s,
     btn("兵符", "fieldHall()") +
       btn("戰法", "theaterHelp()") +
-      (r.eastSeed
+      (r.eastSeed&&!r.eastNew80
         ? btn("繼續今局", "warAtlas()", true)
         : btn("十國", "nationPanel()")),
   );
 }
 function warAtlas(i = p.r.eastSelected) {
   const r = p.r;
-  if (!r.eastSeed) return warChoice();
+  if (!r.eastSeed||r.eastNew80) return warChoice();
   if (!warCells[i]) i = r.eastCap[r.eastOrigin];
   r.eastSelected = i;
   const a = eastBrief(),
@@ -241,7 +241,7 @@ function warAtlas(i = p.r.eastSelected) {
       warPolicies[r.eastStance][0] + "陣 · " + ranks[r.eastTier],
       "warStrategy()",
     ) +
-    btn("戰報", "warDiary()") +
+    btn(flagConflicts80(r)&&!r.flagsPaid80?"領補償":"領地簿", "warDiary()") +
     "</div>" +
     '<button class="kingTip" onclick="warAtlas(adviseGate())">軍師推薦 · ' +
     (names || "前線") +
@@ -309,7 +309,7 @@ function theaterHelp() {
     "<h3>前線同補給</h3><p>同國都連成一片嘅領地先可以出兵、收錢同出糧。敵國主城畀你攻陷，就唔會再出兵。失去中間城池令補給中斷，打通失地就會恢復。</p>" +
     "<p>新攻佔嘅城有三回合保護。敵人每回合最多搶走你一個郡，攻陷會摧毁當地建築。三級烽臺保住所在城池，亦會幫隔籬友城防守。商埠、軍戶同屯田打勝仗有收益。</p>" +
     "<h3>臨陣指揮</h3><p>先處理前線嘅目標，之後名將先會出場。見到招式預告可以自己走位。Q 召援，E 萬箭，R 擂鼓。成功討伐一定攞到兵符。兵符可以裝兩個。</p>" +
-    "<p>戰圖由你每次出兵推進，離線或者做其他事期間冇人會郁你嘅城。試招唔會失地，亦冇獎勵。</p>";
+    "<p>戰圖回合由出兵推進。三橋、會戰同其他奪城會改旗主，入侵過咗午夜未應戰亦可能失守。試招唔會失地，亦冇獎勵。</p>";
   modal(
     "theaterHelp",
     "開疆戰法",
@@ -415,7 +415,7 @@ function warDiary() {
       })
       .join("") +
     "</div><h3>邊關軍報</h3>";
-  for (let j = 0; j < 60 && h[j]; j += 4) {
+  for (let j = 0; j < 60 && h[j+1]; j += 4) {
     let [n, b, x, y] = h.slice(j, j + 4),
       title = warCellName(b - 1);
     s += row(
@@ -428,7 +428,7 @@ function warDiary() {
   modal(
     "warDiary",
     "領地簿",
-    s,
+    mapNotes80()+s,
     btn("換戰役", "warChoice()") +
       btn("戰法", "theaterHelp()") +
       btn("戰圖", "warAtlas()", true),

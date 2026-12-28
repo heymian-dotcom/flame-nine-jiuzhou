@@ -396,6 +396,7 @@ function m21Prize(b) {
     if (l === 3)
       r.m21Best[i] = Math.min(r.m21Best[i] || Infinity, Math.ceil(b.t));
     if (newRelic) {
+      lines.push("十國戰圖 · "+creditTown80(i,r));
       lines.push("首勝 · " + m21Gift(i) + "　全境戰力 +0.3%");
       if (m21Complete((i / 3) | 0)) {
         r.m21Seal = ((i / 3) | 0) + 1;

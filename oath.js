@@ -44,9 +44,19 @@ function readOath(r) {
   if (r.oathQuest > oathAssignments.length) r.oathQuest = 0;
   r.oathNext = Math.min(r.oathNext, Math.ceil(r.minutes * 60) + 120);
 }
-function swornList() {
-  return p.r.sworn.map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
+// Slots 0–5 are recruited officers. Slots 6–8 are village companions.
+// Keep the mutually exclusive village promise or marriage and all five
+// officer seats, even for a legacy save with both rosters full.
+function swornList(r=p.r) {
+  const list=r.sworn.map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
+  if(r.partner>=1&&r.partner<=3&&!r.marriage)list.push(5+r.partner);
+  return list;
 }
+function signOath80(r,i){
+  if(r.oathSigned & (1<<i))return;
+  r.oathSigned|=1<<i;r.tokenOath+=2;r.swornMarks+=2;
+}
+function oathName80(i){return (i<6?officers[i]:allies[i-6])[0]}
 function oathScale() {
   return Math.min(20, Math.floor(Math.sqrt(p.r.swornMarks / 3)));
 }
@@ -55,7 +65,7 @@ function oathWait() {
 }
 function oathBattleBonus(k) {
   let r = p.r;
-  return !r || r.pledge !== k || !r.sworn?.some(Boolean)
+  return !r || r.pledge !== k || !swornList(r).length
     ? 0
     : oathTeams[k][3] * (1 + oathScale() * 0.05);
 }
@@ -69,7 +79,7 @@ function oathLink() {
   return row(
     "結拜同袍 " +
       swornList().length +
-      " / 5　·　義氣 " +
+      " / 6　·　義氣 " +
       num(r.swornMarks) +
       "<br><small>同袍令 " +
       r.tokenOath +
@@ -77,12 +87,13 @@ function oathLink() {
     btn("結拜", "oathPanel()"),
   );
 }
-function oathPanel() {
+function oathPanel(village=false) {
   today();
   const r = p.r,
     n = swornList().length,
     s = oathTeams[r.pledge],
     count = r.friendly.filter((x) => x >= 12).length;
+  const villagers=swornList().filter(i=>i>=6);
   let body =
     '<div class="bannerField" style="--bg:' +
     artURL("oathyard0") +
@@ -97,7 +108,9 @@ function oathPanel() {
     " / 20　·　同袍令 " +
     r.tokenOath +
     "</span></div>" +
-    "<p>招募副將，送花、送茶或者一齊打仗。交情滿十二就可以結拜。連埋你自己最多六人，另有情緣同師徒。</p>" +
+    "<p>五位副將同一位村中知己共用誓言、義氣、任務同求援。每人首次結義送兩面同袍令同兩點義氣。成親保留家書同伴侶招式。</p>" +
+    (n?row("同袍",swornList().map(oathName80).join("、")):"")+
+    row("桃溪村 · 默契 3 點立誓　副將 · 交情 12 點結拜",btn(village?"副將":"村中同伴","oathPanel("+!village+")"))+
     row(
       n
         ? "同袍戰技 +" + Math.round(100 * (0.08 + oathScale() * 0.015)) + "%"
@@ -112,7 +125,7 @@ function oathPanel() {
         "</small>",
       btn("設定", "oathHelp()"),
     );
-  body += officers
+  body += village?companionRows80():officers
     .map(([name, title], i) => {
       const a = r.friendly[i],
         b = r.sworn[i];
@@ -139,7 +152,7 @@ function oathPanel() {
                   ? "oathJoin(" + i + ")"
                   : "officerPanel(" + i + ")",
               !b && a >= 12,
-              !b && a >= 12 && n >= 5,
+              !b && a >= 12 && n-villagers.length >= 5,
             )
           : "") +
         "</div></div>"
@@ -169,10 +182,10 @@ function oathPanel() {
     "<p>至少有一位結拜同袍先會生效，每級情義多加基本效果嘅半成。可隨時更改誓言。</p>";
   modal(
     "oath",
-    "義結同袍",
+    "義結同袍 · 江湖情緣",
     body,
-    btn("組隊", "companyPanel()") +
-      btn("信箱", "courier()") +
+    (village?btn("別院","estatePanel()"):btn("組隊", "companyPanel()")) +
+      (village?btn("家族","worldPanel(\'guild\')"):btn("信箱", "courier()")) +
       btn("結義任務", "oathTasks()", true, !n),
   );
 }
@@ -183,15 +196,11 @@ function oathJoin(i) {
     !Number.isInteger(i) ||
     r.friendly[i] < 12 ||
     r.sworn[i] ||
-    swornList().length >= 5
+    r.sworn.filter(Boolean).length >= 5
   )
     return;
   r.sworn[i] = 1;
-  if (!(r.oathSigned & (1 << i))) {
-    r.oathSigned |= 1 << i;
-    r.tokenOath += 2;
-    r.swornMarks += 2;
-  }
+  signOath80(r,i);
   save();
   oathPanel();
   toast("同 " + officers[i][0] + " 立下誓言");
@@ -276,8 +285,6 @@ function oathAllowed(s) {
           "sanctum",
           "raid",
           "fort",
-          "spy",
-          "brick",
           "escort",
           "survey",
           "assassin",
@@ -313,8 +320,8 @@ function oathCall(s, manual = false) {
   s.oathTime = 20;
   s.oathComrades = people.filter((i) =>
     army
-      ? !s.units.some((u) => u.officer === i && u.hp > 0)
-      : !r.retainers.includes(i + 1),
+      ? !s.units.some((u) => (i<6?u.officer===i:u.swornAlly80===i) && u.hp > 0)
+      : i<6?!r.retainers.includes(i+1):r.ally!==i-5,
   );
   const guard = 2 + oathBattleBonus(1);
   if (army) {
@@ -322,7 +329,7 @@ function oathCall(s, manual = false) {
     label(h, "同袍來援", "#9bffed", 28);
     for (let j of s.oathComrades) {
       let pos = backupPos(s, j),
-        v = officerAmp(j);
+        v = j<6?officerAmp(j):1+Math.min(.6,r.ties[j-6]*.04);
       let u = soldier(
         0,
         j === 0 || j === 3 ? 1 : 2,
@@ -332,16 +339,16 @@ function oathCall(s, manual = false) {
         s.stats.atk * 0.21 * v,
         220,
       );
-      u.officer = j;
+      if(j<6)u.officer=j;else u.swornAlly80=j;
       u.station = 4 + j;
       u.aid = 0.25 + j * 0.38;
       u.reinforcement = true;
-      u.range = [76, 329, 239, 97, 174, 198][j];
+      u.range = [76, 329, 239, 97, 174, 198,244,95,329][j];
     }
   } else {
     s.shield = Math.max(s.shield, guard);
     fxW("halo", h.x, h.y, { r: 278, c: "#9cffd6" }, 0.72);
-    announce("同袍來援 · " + people.map((i) => officers[i][0]).join(" "));
+    announce("同袍來援 · " + people.map(oathName80).join(" "));
   }
   r.swornMarks++;
   tone(365, 902, 0.22);
@@ -441,7 +448,10 @@ function oathRedeem() {
   r.tokenOath += 3;
   r.swornMarks += 9;
   r.flowers += 2;
-  for (let j of swornList()) r.friendly[j] = Math.min(9999, r.friendly[j] + 2);
+  for (let j of swornList()){
+    if(j<6)r.friendly[j]=Math.min(9999,r.friendly[j]+2);
+    else r.ties[j-6]++;
+  }
   grantLevels(3);
   save();
   oathTasks();

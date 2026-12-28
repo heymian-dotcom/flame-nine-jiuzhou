@@ -51,18 +51,7 @@ function readPasture(r) {
   r.beastLevel = r.beastLevel.slice(0, 6).map((n) => Math.min(30, n));
 }
 function tackBonus(i) {
-  let r = p.r;
-  if (!r.mounted) return 0;
-  return (
-    r.horseTack[i] * tackInfo[i][2] +
-    (r.stable === 1 && i === 2
-      ? 0.12
-      : r.stable === 2 && i === 0
-        ? 0.06
-        : r.stable === 3 && i === 1
-          ? 0.05
-          : 0)
-  );
+  return mountBonus80(i);
 }
 function beastIcon(i) {
   return atlasSprite(i >= 6 ? "steeds0" : "beasts0", i % 6, "schoolArt");
@@ -133,7 +122,7 @@ function pasturePanel(tab = 0) {
       .map(([name, ability], i) => {
         if (tab ? i < 6 : i >= 6) return "";
         const horse = i >= 6,
-          on = horse ? r.mounted && r.stable === i - 5 : r.withBeast === i + 1;
+          on = horse ? r.mounted && !r.bRegalia&&!r.skinMount&&r.stable === i - 5 : r.withBeast === i + 1;
         return (
           '<div class="friendLine">' +
           beastIcon(i) +
@@ -200,7 +189,7 @@ function carePanel(i) {
   const r = p.r;
   if (!r.animals[i]) return;
   const horse = i >= 6,
-    active = horse ? r.mounted && r.stable === i - 5 : r.withBeast === i + 1,
+    active = horse ? r.mounted && !r.bRegalia&&!r.skinMount&&r.stable === i - 5 : r.withBeast === i + 1,
     lv = r.beastLevel[i],
     feed = 1 + Math.floor(lv / 6);
   modal(
@@ -245,15 +234,8 @@ function selectAnimal(i) {
   const r = p.r;
   if (!r.animals[i]) return;
   if (i >= 6) {
-    if (r.mounted && r.stable === i - 5) {
-      r.stable = 0;
-      r.mounted = false;
-    } else {
-      r.horse = Math.max(1, r.horse);
-      r.stable = i - 5;
-      r.mounted = true;
-      r.skinMount = 0; r.bRegalia=0;
-    }
+    if(r.mounted&&r.stable===i-5&&!r.skinMount&&!r.bRegalia)equipRide80("toggle",0,false);
+    else equipRide80("stable",i-5);
   } else r.withBeast = r.withBeast === i + 1 ? 0 : i + 1;
   save();
   carePanel(i);
@@ -494,10 +476,7 @@ function finishTaming(win) {
       r.beastLevel[v.i] = Math.max(1, r.beastLevel[v.i]);
       r.withBeast = v.i + 1;
     } else {
-      r.horse = Math.max(r.horse, 1);
-      r.stable = v.i - 5;
-      r.mounted = true;
-      r.skinMount = 0; r.bRegalia=0;
+      equipRide80("stable",v.i-5);
     }
     experience(Math.round(need() * 0.45));
     record("tame");
@@ -578,7 +557,7 @@ function updateHerd() {
   });
 }
 function activeSteed() {
-  return !!(p.r.mounted && p.r.stable && !p.r.skinMount);
+  return !!(p.r.mounted && p.r.stable && !p.r.skinMount&&!p.r.bRegalia);
 }
 function drawSteedArmy(u, w) {
   const img = worldArt("steeds0"),

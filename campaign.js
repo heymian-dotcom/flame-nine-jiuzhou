@@ -85,6 +85,7 @@ function warCouncil() {
 function launchGrand(kind, town = -1) {
   const r = p.r;
   if (!grandModes[kind] || (game && !game.ended)) return;
+  if(kind===0&&r.enemies===r.eastOrigin&&r.origin!==r.eastOrigin)return toast("呢座係今局戰圖嘅開局國都。請揀另一個敵國，或者去十國戰圖換戰役。");
   if (kind === 2 && !emperorReady()) return thronePanel();
   if (kind === 3 && (!r.clan || town < 0 || town >= 6)) return clanPanel();
   if (kind === 4 && !r.guild) return toast("先喺家族創立炎武堂");
@@ -567,7 +568,7 @@ function grandResult(win) {
   if (win) {
     if (k === 0) {
       r.expeditionWins++;
-      r.vassals[d.enemy] = r.origin + 1;
+      setFlag80(r,"vassals",d.enemy,r.origin+1);
       r.merit += 18;
       worldNews(0, r.origin, d.enemy);
       result = country(d.enemy) + "臣服　·　合計 " + countConquered() + " 國";
@@ -575,7 +576,7 @@ function grandResult(win) {
     if (k === 1) result = "城防餘 " + Math.ceil(100 * d.roof) + "%　王都得保";
     if (k === 2) {
       r.imperialWins++;
-      r.palaceMaster = r.origin + 1;
+      setFlag80(r,"palaceMaster",0,r.origin+1);
       r.merit += 60;
       worldNews(8, r.origin, d.enemy);
       result = country() + "一統皇城　·　攻血 +4%";

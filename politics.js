@@ -268,7 +268,6 @@ function nationalCredit(k, n) {
     opponent =
       bridgeSession?.foe ?? game?.enemy ??
       (W.citadel?.i < 10 ? W.citadel.i : null) ??
-      (W.type === "brick" || W.type === "spy" ? W.foreign : null) ??
       r.enemies,
     target =
       opponent === home || opponent === r.allyCountry - 1
@@ -597,19 +596,7 @@ function courtPanel() {
     amt = r.nationalRep[i];
   let body =
     nationBanner() +
-    row("六族選王 · 贏得 55 票亦可登基",btn("家族選王","familyCouncil7()"))+
-    row(
-      "官階 · " +
-        office() +
-        "<br><small>校尉 20　將軍 65　元帥 150 聲望</small>",
-      btn(
-        king ? "已登基" : "登基",
-        "claimCrown()",
-        true,
-        !!king || !canCrown(),
-      ),
-    ) +
-    "<p>打國戰、護鏢、搬磚、刺探都可以升官。成為元帥後，打贏一場遠征、會戰或者佔領一座城就可以登基。</p>" +
+    row("官階 · "+office()+"<br><small>校尉 20　將軍 65　元帥 150 聲望。戰功達標或六族選王都可以登基。</small>",btn(king?"六族議事":"家族選王","familyCouncil7()",true))+
     row(
       "捐十萬銅錢充實國庫 +20",
       btn("捐助", "giftCourt()", false, p.cash < 100000),
@@ -641,16 +628,6 @@ function courtPanel() {
       btn("太廟", "templePanel()") +
       btn("皇城爭帝", "thronePanel()", true),
   );
-}
-function claimCrown() {
-  const r = p.r;
-  if (!canCrown() || r.crowned[r.origin]) return;
-  r.crowned[r.origin] = 1;
-  r.exchequer[r.origin] += 40;
-  r.warCash += 18;
-  save();
-  courtPanel();
-  toast("登基為" + country() + "之君　·　軍餉 +18");
 }
 function giftCourt() {
   if (p.cash < 100000) return;
@@ -710,7 +687,7 @@ function templePanel() {
     body,
     btn("天下圖", "nationPanel()") +
       btn("國探令", "courtPanel()") +
-      btn("搬磚", "enterEvent('brick')", true),
+      btn("搬磚", "goCity80(1)", true),
   );
 }
 function buildTemple() {

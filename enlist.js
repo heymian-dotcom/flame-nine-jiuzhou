@@ -179,6 +179,7 @@ function applyMuster() {
   const ratio = W.hero ? W.hero.hp / worldStats().hp : 1;
   if (first) {
     r.origin = m.origin;
+    if(r.eastNew80){r.eastOrigin=r.origin;r.eastSelected=adviseGate(r)}
     r.joinedDay = r.day;
     if (r.origin === r.enemies)
       r.enemies = states.find((q) => q.i !== r.origin).i;

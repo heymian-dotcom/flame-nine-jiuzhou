@@ -62,6 +62,14 @@ for (const version of ["7.0", "7.1", "7.2"])
       await ready(page);
       const initial = await saved(page);
       expect(initial.schema).toBe(80);
+      if(version==="7.2"){
+        // A cold, unstarted campaign receives a new map. The live clock
+        // and town recovery may tick between boot and the first commit.
+        const audit=require("../tools/save-diff").diff(before,initial.data);
+        expect(audit.missing).toEqual([]);
+        expect(audit.changed.filter(path=>!/^\/r\/(eastSeed|eastSelected|eastCap|eastOwner|eastPlace|eastPlan|minutes|dailyMinutes|hpRatio)(?:\/|$)/.test(path))).toEqual([]);
+        expect(initial.data.r.hpRatio).toBeGreaterThanOrEqual(before.r.hpRatio);
+      }
       // All three legacy fixtures have 5–7 first-lane wins and no lord.
       // Require the original fields AND the exact additive 8.0 projection.
       const expected = progress(before);

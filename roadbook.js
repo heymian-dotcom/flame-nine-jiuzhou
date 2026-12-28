@@ -165,8 +165,8 @@ function pathAction(k) {
     exam: "examDesk()",
     boat: "boatPanel()",
     abyss: "abyssPanel()",
-    spy: "enterEvent('spy')",
-    brick: "enterEvent('brick')",
+    spy: "goCity80(0)",
+    brick: "goCity80(1)",
     trade: "market()",
     cup: "familyPanel()",
     siege: "siegePanel()",
@@ -503,9 +503,9 @@ function roadSegments(focus = p.r.roadStyle) {
     [
       "深入敵境",
       "睇吓敵國有咩動靜，先探路、搶磚再出兵。",
-      ["刺探", "enterEvent('spy')"],
-      ["搬磚", "enterEvent('brick')"],
-      ["劫鏢", "beginFront('raid')"],
+      ["刺探", "goCity80(0)"],
+      ["搬磚", "goCity80(1)"],
+      ["劫糧", "goCity80(2)"],
     ],
     [
       "沙場爭霸",
@@ -602,7 +602,7 @@ function roadSegments(focus = p.r.roadStyle) {
   order[4] = pool[(r.day + focus) % pool.length];
   tracks[2] = [
     "十國攻防",
-    r.eastSeed
+    r.eastSeed&&!r.eastNew80
       ? "睇住補給線，喺軍師推薦嘅前線出兵。"
       : "即時開一場國戰，或者揀戰圖打一場可以分日完成嘅戰役。",
     ["國戰", "warCouncil()"],
@@ -733,7 +733,7 @@ function otherProgress() {
   let s = "";
   if (tradeDue()) s += exchangeLink();
   if (r.labSeed) s += labLink();
-  if (r.eastSeed && !r.eastCleared)
+  if (r.eastSeed && !r.eastNew80 && !r.eastCleared)
     s += row(
       "十國戰圖　·　第 " +
         (r.eastYear + 1) +

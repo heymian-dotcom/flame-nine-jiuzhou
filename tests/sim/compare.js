@@ -9,6 +9,7 @@ const hour = require("./hour");
       "tower",
       "spy",
       "brick",
+      "raid",
       "arena",
       "guild",
       "dungeon",
@@ -39,7 +40,7 @@ const hour = require("./hour");
         .filter((t) => t !== r)
         .map((t) => t.total)
         .sort((a, b) => a - b);
-      const median = others[Math.floor(others.length / 2)];
+      const median = (others[Math.floor((others.length-1)/2)] + others[Math.floor(others.length/2)])/2;
       if (r.total > median * 1.6 || r.elapsed !== 3600 || r.total <= 0) {
         console.error(
           "outside range",

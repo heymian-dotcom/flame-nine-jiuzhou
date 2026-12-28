@@ -215,8 +215,6 @@ function fieldReward80(m, base) {
 function clearRatio80() {
   const rate =
     {
-      spy: 0.19,
-      brick: 0.155,
       guild: 0.036,
       tower: 1.18,
       arena: 3.6,
@@ -227,9 +225,7 @@ function clearRatio80() {
     }[W.type] ?? 0.1;
   const lv = clamp(W.lv, 1, p.lv);
   const base = 280 + 95 * lv;
-  const value = ["spy", "brick"].includes(W.type)
-    ? Math.min(8600, need() * rate)
-    : rate * base;
+  const value = rate * base;
   return value / need();
 }
 function stepWarnings80(h, dt) {

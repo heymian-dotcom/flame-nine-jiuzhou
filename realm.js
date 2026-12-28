@@ -360,9 +360,6 @@ const nodeArt = {
   ore: 9,
   treasure: 5,
   seal: 14,
-  spy: 1,
-  brick: 13,
-  escape: 3,
   fish: 0,
 };
 function paintNode(a) {
@@ -371,8 +368,8 @@ function paintNode(a) {
   let portal = a.kind === "portal",
     x = a.x,
     y = a.y;
-  if (portal || W.target === a || a.kind === "escape") {
-    const col = a.kind === "escape" ? "#97ffb7" : a.idx ? "#ffd859" : "#9bffff";
+  if (portal || W.target === a) {
+    const col = a.idx ? "#ffd859" : "#9bffff";
     oval(x, y, 54, 18, "#37ddfc44", col, 3);
     oval(x, y - 8 - Math.sin(W.time * 3) * 6, 46, 16, null, col, 2);
   }
@@ -1212,12 +1209,12 @@ function worldPanel(which) {
             action(r.horse ? "養馬" : "買馬", "horse", 0, r.horse >= 10),
           ) +
           row(
-            "騎乘加快移速 · 快捷鍵 T",
+            steedLine80()+"<br>快捷鍵 T",
             action(
               r.mounted ? "落馬" : "騎乘",
               "mount",
               0,
-              !r.horse && !r.skinMount && !r.bRegalia,
+              !r.horse && !r.stable&&!r.skinMount && !r.bRegalia,
             ),
           ) +
           "<h3>戰寵 Lv." +
@@ -1282,22 +1279,8 @@ function worldPanel(which) {
       break;
     case "border":
       box(
-        "敵境行動",
-        row(
-          "行動目標　" + foe() + "　·　金磚 " + r.temple[r.enemies],
-          btn("十國天下", "nationPanel()"),
-        ) +
-          "<p>點目標自動接近並互動，避開巡邏圈，收集後返回左方接應點。</p>" +
-          row(
-            "刺探軍情<br><small>取得右上密函及右下兵符。</small>",
-            btn("潛入", "enterEvent('spy')", true),
-          ) +
-          row(
-            "太廟搬磚<br><small>取走金磚，負重會減速並引來追兵。</small>",
-            btn("奪磚", "enterEvent('brick')", true),
-          ) +
-          cityLink() +
-          row("截擊敵鏢", btn("追擊", "beginFront('raid')")) +
+        "王都行動",
+        hostileRows80()+cityLink()+
           row(
             "逐鹿洲 · 三國搶台、奪寶、三人論劍",
             btn("上島", "shoalPanel()"),
@@ -1584,12 +1567,6 @@ function eventTip() {
           ? "　" + W.tally + "/3"
           : "　餘 " + W.mobs.filter((a) => a.alive).length)
     );
-  if (W.type === "spy" || W.type === "brick")
-    return W.carry >= (W.type === "spy" ? 2 : 1)
-      ? "返回左方接應點"
-      : W.type === "spy"
-        ? "收集密函、兵符　" + W.carry + "/2"
-        : "取走右方金磚";
   return "擊敗所有敵人";
 }
 function trackEvent() {
@@ -1614,8 +1591,7 @@ function trackEvent() {
     return;
   }
   let a =
-    W.nodes.find((a) => !a.timer && a.kind !== "escape") ||
-    W.nodes.find((a) => a.kind === "escape");
+    W.nodes.find((a) => !a.timer);
   if (a) {
     W.target = a;
     W.to = W.gather = null;

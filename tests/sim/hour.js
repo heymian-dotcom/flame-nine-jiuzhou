@@ -33,7 +33,7 @@ module.exports = function hour80(mode) {
     if (menu === "coach80")
       throw Error("Unexpected coach during manual dungeon combat");
     if (menu || W.clear) {
-      if (menu === "failed") losses++;
+      if (menu === "failed" || menu === "streetFail") losses++;
       else wins++;
       if (mode === "dungeon" && r.run && menu === "pass") nextRoom(1);
       else if (mode === "dungeon" && r.run) {

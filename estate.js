@@ -385,9 +385,9 @@ function lessonAction() {
     );
   else mentorPanel();
 }
-function partnerPanel() {
+function partnerPanel(){return oathPanel(true)}
+function companionRows80() {
   const r = p.r;
-  today();
   let body =
     "<p>紅袖、岳騰同青蘿係桃溪村嘅成年同伴。先提升家族等級招募，再一齊完成心願。每次加 1 點默契，滿 3 點可以揀一位結義或成親。</p>";
   if (r.partner) {
@@ -452,14 +452,7 @@ function partnerPanel() {
         : "") +
       "</div></div>";
   }
-  modal(
-    "partner",
-    "江湖情緣",
-    body,
-    btn("別院", "estatePanel()") +
-      btn("家族", "worldPanel('guild')") +
-      btn("夥伴", "worldPanel('team')"),
-  );
+  return body;
 }
 function wish(i) {
   let r = p.r;
@@ -493,7 +486,7 @@ function vowChoice(i) {
 }
 function promiseTo(i, n) {
   let r = p.r;
-  if (r.partner || r.promised || r.ties[i] < 3) return;
+  if (!allies[i]||![1,2].includes(n)||r.partner || r.promised || r.ties[i] < 3) return;
   r.promised = r.ally = i + 1;
   r.vowKind = n;
   r.vowStep = r.prepared = 0;
@@ -551,6 +544,7 @@ function vowAction() {
   }
   r.marriage = r.vowKind === 2;
   r.partner = r.promised;
+  if(!r.marriage)signOath80(r,5+r.partner);
   r.promised = r.vowKind = r.vowStep = 0;
   const title = r.marriage ? "花好月圓" : "義結金蘭",
     actor = allies[r.partner - 1];
@@ -693,7 +687,7 @@ function placeGroups() {
         ["王城會戰", "siegePanel()"],
         ["烽臺守關", "watchPanel()"],
         ["九州爭霸", "front"],
-        ["敵境行動", "border"],
+        ["王都行動", "border"],
         ["國戰運鏢", "camp()"],
         ["萬里鏢局", "postHouse()"],
         ["通天塔", "enterEvent('tower')"],
@@ -792,7 +786,7 @@ const quickWords = {
   十國戰事: "国战 國戰 出征 攻城 守城 远征",
   萬里鏢局: "鏢車 護鏢 保色令 進貨 重鏢",
   國戰運鏢: "押鏢 押镖 運镖 運鏢 鏢車 运镖 皇鏢",
-  敵境行動: "出國 刺探 搬砖 搬磚 奪磚 劫鏢 偷磚 劫镖",
+  王都行動: "敵境行動 劫糧 出國 刺探 搬砖 搬磚 奪磚 劫鏢 偷磚 劫镖",
   組隊好友: "队友 npc 同伴 組隊 夥伴 出戰",
   幫會: "战车 戰車 家族護鏢 幫派 奪城 佔領",
   江湖情緣: "結婚 成親 婚姻 結義 结拜 夫妻 離婚",
@@ -834,6 +828,8 @@ const quickWords = {
   幫會軍校: "副將 兵書 家族 訓練",
 };
 function quickId(label) {
+  // Keep all six pinned shortcuts from the old menu.
+  if(label==="王都行動")label="敵境行動";
   let n = 1;
   for (let c of label) n = (n * 31 + c.codePointAt(0)) % 2147483647;
   return n;

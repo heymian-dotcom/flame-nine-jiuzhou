@@ -271,10 +271,10 @@ function gloryHall(
  <div class="tryMove"><span>${hotbarNames(r.job)[2]}　·　<b style="color:${steelArts[steelIndex()][2]}">${steelArts[steelIndex()][0]}</b>　·　${["","鳳翼","冰晶","雷光"][n]}</span><button id="testCast9">試招</button></div>
  <div class="stdHint">${!unlock ? left : on ? "已穿戴　·　按 T 落馬或上馬" : "試身中　·　換外觀保留裝備、強化同騎術"}</div>` +
     row(
-      "光階　" +
+      steedLine80()+"<br>光階　" +
         ["", "流金", "星環", "天曜"][glowTier7()] +
         "<br><small>六件裝備品階同鍛造越高，星芒越多。</small>",
-      btn("原本造型", "wearGlory(0,false)", false, !r.bRegalia) +
+      btn("本騎馬具","worldPanel(\'team\')")+btn("原本造型", "wearGlory(0,false)", false, !r.bRegalia) +
         btn("裝備", "panel('bag')"),
     );
   modal(
@@ -327,13 +327,7 @@ function gloryLight(n, ride) {
 function wearGlory(n, ride) {
   if (!gloryOpen(n)) return;
   const r = p.r;
-  if (n) {
-    r.airEnabled = false;
-    r.echoShown = false;
-    r.mounted = !!ride;
-  } else if (r.bRegalia)
-    r.mounted = !!(r.horse || r.skinMount || r.stable) && r.mounted;
-  r.bRegalia = n;
+  if(!equipRide80("glory",n,ride,r))return;
   W.dirty = true;
   save();
   render();

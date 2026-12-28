@@ -279,6 +279,8 @@ const blank = () => ({
   ...mallDefaults(),
   ...nationDefaults(),
   ...standardDefaults(),
+  unified80:false,eastNew80:false,flagsPaid80:false,
+  legacyFlags80:Array(56).fill(0),conflicts80:Array(56).fill(0),
   ...clanDefaults(),
   ...disciplineDefaults(),
   ...companyDefaults(),
@@ -464,7 +466,7 @@ const blank = () => ({
 });
 function readRealm(old, wins=[]) {
   let r = blank();
-  if (!old || typeof old !== "object") return r;
+  if (!old || typeof old !== "object") return bindMap80(r);
   const nat = (v) =>
     Number.isFinite(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER;
   for (const k in r) {
@@ -556,6 +558,8 @@ function readRealm(old, wins=[]) {
   readDepot(r, old);
   readCourier(r);
   readOath(r);
+  // Existing village vows count as signed. Migration never re-awards a bonus.
+  if(r.partner>0&&r.partner<=3&&!r.marriage)r.oathSigned|=1<<(5+r.partner);
   readWatch(r);
   readSaga(r, old);
   readSchool(r);
@@ -606,7 +610,7 @@ function readRealm(old, wins=[]) {
   if(!Array.isArray(old.armyRooms80))for(let i=0;i<3;i++)r.armyRooms80[i*3]=wins[i]||0;
   if(!Array.isArray(old.firstRooms80))r.firstRooms80=r.depth.map(n=>n?1:0);
   if(r.idleSite80>=zones.length)r.idleSite80=0;
-  return r;
+  return bindMap80(r);
 }
 const initial80 = saves80.open();
 if (initial80) {
@@ -890,7 +894,7 @@ function worldStats(armyMode = false) {
       (1 + companyBoost(2) + tackBonus(2)) *
       (r.origin === 2 ? 1.08 : 1) *
       (1 + (currentSea?.[6] || 0) * 0.12) *
-      Math.min(475, a.speed + (r.mounted ? 65 + 12 * r.horse : 0)) *
+      Math.min(475, a.speed + rideSpeed80(r)) *
       (!armyMode && W.dangers?.ice ? 0.68 : 1) *
       (!armyMode && W.ritual === 4 && W.chillFree <= 0 ? 0.63 : 1),
     range: jobs[r.job][3],
@@ -919,11 +923,11 @@ async function improve(k, i = 0) {
     if (r.horse >= 10 || p.cash < 5000 * (r.horse + 1))
       return toast("銅錢不足或已滿級");
     p.cash -= 5000 * ++r.horse;
-    r.mounted = true;
+    equipRide80("toggle");
   }
   if (k === "mount") {
-    if (!r.horse && !r.skinMount && !r.bRegalia) return worldPanel("team");
-    r.mounted = !r.mounted;
+    if(!equipRide80("toggle",0,!r.mounted))return worldPanel("team");
+    if(menu==="team")worldPanel("team");
     save();
     return;
   }
@@ -1047,8 +1051,8 @@ function seek(k, z) {
   if (["cart", "duel"].includes(k))
     return camp(["war", "cart", "duel"].indexOf(k));
   if (k === "dungeon") return worldPanel("dungeons");
-  if (k === "raid" || k === "fort") return beginFront(k);
-  if (["spy", "brick", "tower", "arena", "guild"].includes(k))
+  if (k === "fort") return beginFront(k);
+  if (["spy", "brick", "raid","tower", "arena", "guild"].includes(k))
     return enterEvent(k);
   if (k === "fish") {
     travel(0);

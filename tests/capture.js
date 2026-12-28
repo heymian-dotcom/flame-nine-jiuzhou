@@ -35,7 +35,49 @@ const { mkdirSync } = require("node:fs");
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(480);
     if (scene === "rescue") await page.clock.fastForward(4200);
-    else if (scene === "cities") {
+    else if (scene === "crown") {
+      await page.evaluate(() => {
+        p.r.nationalRep[p.r.origin] = 150;
+        p.r.expeditionWins = 1;
+        familyCouncil7();
+      });
+      await page.waitForLoadState("networkidle");
+      await page.clock.runFor(500);
+    } else if (scene === "rides") {
+      await page.setViewportSize({ width: 900, height: 350 });
+      await page.evaluate(async () => {
+        await rigSheet(0).ready;
+        const cv = document.createElement("canvas");
+        cv.id = "beasts80";
+        cv.width = 900;
+        cv.height = 350;
+        cv.style.cssText =
+          "position:fixed;left:0;top:0;z-index:300000;width:900px;height:350px";
+        document.body.append(cv);
+        const g = cv.getContext("2d");
+        g.fillStyle = "#221a20";
+        g.fillRect(0, 0, 900, 350);
+        for (let n = 1; n <= 3; n++) {
+          g.save();
+          g.translate(150 + (n - 1) * 300, 285);
+          rigDraw(g, { face: 1 }, 251, 0, 1, false, {
+            n,
+            ride: true,
+            preview: true,
+          });
+          g.font = "21px serif";
+          g.textAlign = "center";
+          g.fillStyle = "#fffbd4";
+          g.fillText(glorySets[n][1], 0, 43);
+          g.restore();
+        }
+      });
+      await page.screenshot({
+        path: resolve(dir, name + ".png"),
+        timeout: 8000,
+      });
+      return;
+    } else if (scene === "cities") {
       await page.evaluate(() => {
         p.r.m21Choice[0] = 1;
         m21Town(0);

@@ -205,7 +205,7 @@ function checkpointCount() {
     r.freight,
     tradeDue(),
     r.labSeed,
-    r.eastSeed && !r.eastCleared,
+    r.eastSeed && !r.eastNew80 && !r.eastCleared,
     r.huntNext,
     ...r.outCamps,
     r.sagaTrail[r.sagaIndex],
