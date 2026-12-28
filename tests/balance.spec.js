@@ -306,3 +306,39 @@ test("convoy raiders, campaign and siege use their own region even after a large
   expect(readings[0].every((x) => Number.isFinite(x) && x > 0)).toBe(true);
   expect(readings[1]).toEqual(readings[0]);
 });
+
+test("a slow veteran reload cannot dispatch a HUD click before realm.js arrives", async ({
+  page,
+}) => {
+  let resume, entered;
+  const blocked = new Promise((r) => (resume = r));
+  const inFlight = new Promise((r) => (entered = r));
+  await page.route(/\/realm\.js(?:\?|$)/, async (route) => {
+    entered();
+    await blocked;
+    await route.continue();
+  });
+  const navigation = page.goto("/?hero=veteran");
+  await inFlight;
+  try {
+    await page.locator("#wallet").waitFor({ state: "attached" });
+    expect(
+      await page.evaluate(() => [
+        document.body.hasAttribute("inert"),
+        typeof worldPanel,
+      ]),
+    ).toEqual([true, "undefined"]);
+    const box = await page.locator("#wallet").boundingBox();
+    expect(box).toBeTruthy();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  } finally {
+    resume();
+    await navigation;
+  }
+  expect(
+    await page.evaluate(() => [
+      document.body.hasAttribute("inert"),
+      typeof worldPanel,
+    ]),
+  ).toEqual([false, "function"]);
+});

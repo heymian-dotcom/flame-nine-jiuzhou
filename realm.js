@@ -1989,6 +1989,9 @@ updateWorldUI(true);
 W.last = performance.now();
 requestAnimationFrame(worldFrame);
 
+// A switch to another character can paint the HUD while the scripts are
+// still in flight. Unlock it only when all handlers and game state exist.
+document.body.removeAttribute("inert");
 saves80.start();
 if (saves80.blocked) { /* The rescue dialog owns startup. */ }
 else if (p.r.aidStart) aidAwayPanel();
