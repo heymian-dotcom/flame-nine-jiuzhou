@@ -145,8 +145,9 @@ async function touchUI(page, mouse = false) {
   }
   async function tap(el) {
     if (typeof el === "string") el = page.locator(el).first();
+    // Wait for the actual button to be stable and hit-testable before the mouse down.
+    if (mouse) return el.click();
     const q = await target(el);
-    if (mouse) return page.mouse.click(q.x, q.y);
     if (held) await f.start(held, q);
     else await f.start(q);
     await f.end(q);

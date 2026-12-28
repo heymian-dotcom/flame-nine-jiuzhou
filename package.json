@@ -9,7 +9,8 @@
     "test:webkit": "playwright test --project=webkit",
     "test:wire": "node tests/phone/wire.js",
     "test:phone": "node tests/phone/run.js",
-    "test:maps": "node tests/phone/maps.js"
+    "test:maps": "node tests/phone/maps.js",
+    "test:dialogs": "node tests/phone/dialogs.js && node tests/phone/conflict.js"
   },
   "engines": {
     "node": ">=22"

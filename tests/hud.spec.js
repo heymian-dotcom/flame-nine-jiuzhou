@@ -212,15 +212,23 @@ test("dialog cancel preserves state, settings and selected hand survive reload",
   page,
 }) => {
   await ready(page);
-  await page.evaluate(() => {
-    controlsPanel();
-    padSetting("padLeft80");
-    padSetting("padX80");
-    padSetting("padY80");
-    window.answer80 = ask80("保留原有進度？");
-  });
-  await page.keyboard.press("Escape");
-  expect(await page.evaluate(() => window.answer80)).toBe(false);
+  async function tap(selector) {
+    await page.waitForTimeout(510);
+    await page.locator(selector).first().tap();
+  }
+  await tap("#paths80");
+  await tap('#content [onclick="controlsPanel()"]');
+  for (const key of ["padLeft80", "padX80", "padY80"])
+    await tap('#content [onclick*="' + key + '"]');
+  await tap("#content .close");
+  await tap("#paths80");
+  await tap('#content [onclick="character80()"]');
+  await tap('#content [onclick*="forge"]');
+  const before = await page.evaluate(() => [p.cash, p.forge]);
+  await tap('#content [onclick="batchForge()"]');
+  await tap('#ask80[open] button[value=no]');
+  await expect(page.locator("#ask80")).not.toBeVisible();
+  expect(await page.evaluate(() => [p.cash, p.forge])).toEqual(before);
   await ready(page);
   expect(
     await page.evaluate(() => [p.r.padLeft80, p.r.padX80, p.r.padY80]),
