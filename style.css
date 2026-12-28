@@ -6678,7 +6678,8 @@ article:has([data-type^="m21"]) {
   padding: 0.5em 0.72em;
   line-height: 1.15;
 }
-.m21Pad button:disabled {
+body:has(#threeFront, .m21Stage) #toast { z-index: 102; }
+.m21Pad button:is(:disabled, .cooling80) {
   opacity: 0.8;
 }
 .m21Pad button:nth-child(2) {

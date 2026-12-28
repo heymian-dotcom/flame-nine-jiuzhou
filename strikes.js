@@ -57,6 +57,12 @@ function queueStrike(s) {
 }
 function recoveryLeft(state = W) {
   const s = state.recovery;
+  // Recovery belongs to the attacker. Projectiles keep their own contact
+  // in state.strikes after launch, even when a different pose takes over.
+  if (s?.manual && s.slot < 0) {
+    if (s.job !== 0 && s.job !== 3) return 0;
+    return Math.max(0, s.at + s.contact - strikeTime(state));
+  }
   return s?.manual
     ? Math.max(
         0,

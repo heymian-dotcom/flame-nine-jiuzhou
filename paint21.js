@@ -525,7 +525,7 @@ function m21Draw(b, g) {
       b.terrain && !e && b.terrain.left > 4 ? m21TerrainNames80[b.i][1] : hint;
     for (let j = 0; j < 4; j++) {
       let el = $("m21Key" + j);
-      el.disabled = b.cd[j] > 0;
+      el.classList.toggle("cooling80", b.cd[j] > 0);
       el.lastElementChild.textContent =
         b.cd[j] > 0
           ? Math.ceil(b.cd[j]) + " 秒"

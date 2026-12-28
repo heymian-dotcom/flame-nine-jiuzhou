@@ -192,17 +192,29 @@ function releaseStick(e) {
   $("stick").hidden = true;
   if (tap && !menu) pointWorld(e);
 }
+function rejectCast80(reason) {
+  if (p.r.touchBuzz && navigator.vibrate && navigator.userActivation?.hasBeenActive)
+    navigator.vibrate(16);
+  tone(290, 140, 0.065, 0.025, "triangle");
+  toast(reason);
+}
+function cooling80(remaining) {
+  if (remaining <= attackBuffer) return false;
+  rejectCast80("回氣中 · " + remaining.toFixed(1) + " 秒");
+  return true;
+}
 function castByHand(i, aim) {
-  if (menu || W.dead || W.clear || W.citadel || $("realm").hidden) return;
-  if(W.cool[i]>0){
-    if(p.r.touchBuzz&&navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(16);
-    tone(290,140,.065,.025,"triangle");
-    if(W.cool[i]>attackBuffer)toast("回氣中 · "+W.cool[i].toFixed(1)+" 秒");
-  }
-  const wait=Math.max(W.cool[i],recoveryLeft());
-  if (wait > 1e-6) {
-    if (wait <= attackBuffer)
-      queuedCast = { i, aim, hero: W.hero, until: W.time + attackBuffer };
+  if (menu || W.clear || W.citadel || $("realm").hidden)
+    return rejectCast80("呢度暫時唔可以出招");
+  if (W.dead) return rejectCast80("重整旗鼓後先可以出招");
+  const delay = recoveryLeft();
+  if (cooling80(W.cool[i])) return;
+  if (delay > attackBuffer)
+    return rejectCast80("收招中 · " + delay.toFixed(1) + " 秒");
+  if (queuedCast && queuedCast.i !== i)
+    rejectCast80("已改用最新一招");
+  if (W.cool[i] > 0 || delay > 1e-6) {
+    queuedCast = { i, aim, hero: W.hero, until: W.time + attackBuffer };
     return;
   }
   queuedCast = null;
@@ -212,8 +224,12 @@ function castByHand(i, aim) {
 function bufferedCast() {
   const q = queuedCast;
   if (!q) return;
-  if (W.dead || W.hero !== q.hero || W.time > q.until+.05) queuedCast = null;
-  else if (W.cool[q.i] <= 0 && recoveryLeft()<=1e-6) castByHand(q.i, q.aim);
+  if (W.dead || W.hero !== q.hero || W.time > q.until + 0.05) {
+    queuedCast = null;
+    rejectCast80("出招中斷，請再撳一次");
+  } else if (W.cool[q.i] <= 0 && recoveryLeft() <= 1e-6) {
+    castByHand(q.i, q.aim);
+  }
 }
 // WebKit can synthesize a MouseEvent (no pointerId). Match the
 // release position as a fallback, even if the button has been replaced.
