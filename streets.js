@@ -210,7 +210,7 @@ function startStreet(i, k, patrol = false) {
     };
   const friendly = cityFriendly(i),
     [title, detail] = streetTask(k, friendly);
-  newMap("city", t.name + " · " + title, t.art, p.lv, 386, 654);
+  newMap("city", t.name + " · " + title, t.art, 95+i*29+18*k, 386, 654);
   const b = (W.citadel = {
     i,
     k,

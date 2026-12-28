@@ -142,14 +142,7 @@ function node(kind, x, y, label, idx = 0, fn = null) {
   return a;
 }
 function spawn(x, y, id, elite = false, boss = false, scale = 1) {
-  let lv = W.lv,
-    levelFactor =
-      (1 + 0.083 * lv + 0.00085 * Math.min(lv, 240) * lv) *
-      (W.type === "wild" && p.r.zone >= 14 ? 1.47 + (p.r.zone - 14) * 0.27 : 1),
-    hard = W.type === "dungeon" ? [1, 1.7, 2.8][p.r.run.hard] : 1;
-  let hp = Math.round(
-    (boss ? 7100 : elite ? 1280 : 360) * levelFactor * scale * hard,
-  );
+  const lv=W.lv;
   let high = W.type === "wild" && p.r.zone >= 15 && !W.far && !W.rift;
   let m = {
     high,
@@ -158,15 +151,7 @@ function spawn(x, y, id, elite = false, boss = false, scale = 1) {
     id,
     elite,
     boss,
-    hp,
-    max: hp,
     lv,
-    atk: Math.round(
-      (boss ? 105 : elite ? 53 : 25) *
-        (1 + 0.077 * lv + 0.00065 * Math.min(lv, 230) * lv) *
-        scale *
-        Math.sqrt(hard),
-    ),
     home: coords(x, y),
     cd: rand(0.4, 1.5),
     next: rand(1.6, 3.1),
@@ -182,6 +167,7 @@ function spawn(x, y, id, elite = false, boss = false, scale = 1) {
         ? lordNames[id]
         : beastNames[id],
   };
+  fieldEnemy80(m,scale,W.type==='dungeon'?(p.r.run?.hard||0):0);
   if (W.rift) riftSpawn(m);
   else if (W.far) {
     m.far = horizons[(W.far.c % 4) * 6 + id];
@@ -198,7 +184,7 @@ function travel(z, resume = false) {
     y = resume ? r.y : 651;
   r.zone = z;
   r.afk = false;
-  newMap(z ? "wild" : "town", title, map, z >= 13 ? p.lv : lv, x, y);
+  newMap(z ? "wild" : "town", title, map, lv, x, y);
   if (resume) W.hero.hp = Math.max(1, Math.round(worldStats().hp * r.hpRatio));
   if (!z) {
     node("npc", 874, 494, "村長 · 陶伯", 0);
@@ -275,7 +261,7 @@ function dungeon(id, hard = p.r.hard, resume = false, inSeries = false) {
       id,
       hard,
       room: 0,
-      lv: Math.max(dungeonLevel[id], Math.floor(p.lv * 0.82)),
+      lv: dungeonLevel[id],
       bonus: 0,
     };
   }
@@ -346,7 +332,7 @@ function nextRoom(boon) {
 }
 function enterEvent(type) {
   let r = p.r,
-    lv = p.lv;
+    lv = type==='guild'?Math.max(10,(r.guild+1)*18):type==='arena'?Math.max(1,(r.arena+1)*4):42;
   const names = {
     spy: "刺探軍情",
     brick: "太廟奪磚",
@@ -453,7 +439,7 @@ function clearRoom() {
     r.souls[id % 3] += hard + 1;
     record("dungeon");
     r.run = null;
-    reward = drop(hard === 2 || r.depth[id] % 3 === 0 ? 4 : 3);
+    reward=drop(grade80());
     reward.i = id;
     r.shards += 2 + hard;
     r.book += 5;
@@ -474,7 +460,7 @@ function clearRoom() {
     if (k === "tower") {
       r.tower++;
       r.gem += 2;
-      reward = drop(r.tower % 5 ? 3 : 4);
+      reward=drop(grade80());
       desc = "已登上 " + r.tower + " 層 · 寶石 +2";
       actions =
         btn("強攻 ↑", "climb(0)", true) +
@@ -534,7 +520,7 @@ function clearRoom() {
       actions = btn("再出發", "enterEvent('" + k + "')", true);
     }
   }
-  grant(8000, 32, 2, 0.45);
+  grant(8000, 32, 2, clearRatio80());
   if (reward) {
     addLoot(reward);
     save();
@@ -726,7 +712,7 @@ function lootMob(a) {
       (W.type === "march" ? 1 + 0.16 * r.expTactic[8] : 1),
   );
   if (wild) xp = restField(Math.round(xp * (1 + lanternGrade(2) * 0.02)));
-  xp = huntXP(xp);
+  xp = fieldReward80(a,xp);
   experience(xp, true);
   if (W.training) {
     W.training.kills++;
@@ -772,7 +758,16 @@ function lootMob(a) {
       item = farReward(a.far.i);
       g = item.g;
     }
-    item.l = Math.min(p.lv, a.lv + Math.ceil(a.lv * 0.3) + 4);
+    if(wild||W.type==="dungeon"||W.type==="tower"){
+      const top=grade80(wild?Math.min(a.lv,p.lv):p.lv);
+      const rank=a.boss?top:Math.max(0,top-(Math.random()<(a.elite?.76:.4)?0:1));
+      if(g!==rank){
+        g=rank;
+        const roll=drop(rank);
+        item={...item,g,mod:g<3?null:(item.mod??roll.mod)};
+      }
+    }
+    item.l = wild?Math.min(p.lv,a.lv+Math.ceil(a.lv*.3)+4):p.lv;
     const before = aidActive() ? p.gear.slice() : null;
     addLoot(item);
     afterFall(() => {
@@ -796,7 +791,7 @@ function lootMob(a) {
       fxW("loot", a.x, a.y, { g, slot: item.i }, 1.25);
       if (g >= 3) tone(870, 1670, 0.3, 0.045);
     });
-    if (W.training && g >= 3) W.training.gear[g - 3]++;
+    if(W.training&&g>=3)W.training.gear[g-3]=(W.training.gear[g-3]||0)+1;
     if (r.autoEquip || W.training) wearBest();
     if (before && aidActive()) aidSort(W.training, item, before);
   }
@@ -817,6 +812,8 @@ function deal(m, power, hero = true) {
   // and skills earn the bonus, before shields, limits and immunity.
   if (hero && (resolvingStrike?.held ?? striking()) && m.boss && (W.hall || W.voyage || W.out || W.lab || W.trial))
     power *= 1.35;
+  if(W.voyage?.heaven&&hero&&resolvingStrike?.manual)W.voyage.personal=true;
+  if(crushing80(m))power*=m.boss?1.94:1.8;
   let a = W.stats,
     crit = hero && Math.random() < a.crit + (resolvingStrike?.job===3 && (W.hero.x-m.x)*m.face<0 ? .4 : 0),
     d = Math.round(
@@ -1076,26 +1073,11 @@ function thinkMob(m, dt) {
           ).summon = true;
       }
     }
-    if (!m.rift && (m.next -= dt) <= 0) {
-      let shape = m.id % 3;
-      W.warnings.push({
-        x: h.x,
-        y: h.y,
-        shape,
-        r: m.raged ? 160 : 130,
-        t: 1.6,
-        source: m,
-      });
-      if (m.id === 3 || m.id === 5)
-        W.warnings.push({
-          x: h.x + rand(-200, 200),
-          y: h.y + rand(-160, 160),
-          shape: 0,
-          r: 135,
-          t: 2.3,
-          source: m,
-        });
-      m.next = m.raged ? 3.7 : 5.2;
+    if((m.next-=dt)<=0){
+      const shape=(m.pattern80||0)%4;
+      warning80(m,m.atk*2.45,shape,m.raged?152:125,[.86,1,.95,.82][shape]);
+      m.pattern80=(m.pattern80||0)+1;
+      m.next=m.raged?3.7:5.2;
     }
   }
   if (m.post && distance(h, m.post) > 250) {
@@ -1115,7 +1097,8 @@ function thinkMob(m, dt) {
     m.cd = m.raged ? 0.86 : m.boss ? 1.18 : 1.45;
     if (ranged)
       fxW("shot", m.x, m.y - 68, { tx: h.x, ty: h.y - 38, c: "#ff6f6f" }, 0.24);
-    if (target === h) hurt(m.atk);
+    if(target===h&&(m.boss||m.elite))warning80(m,m.atk,0,m.boss?111:80,m.boss?.72:.6);
+    else if (target === h) hurt(m.atk);
     else target.hp -= m.atk;
   }
 }
@@ -1218,10 +1201,6 @@ function roomStep(dt) {
   if (W.type === "wild") {
     if (W.mobs.some((m) => m.summon && !m.alive))
       W.mobs = W.mobs.filter((m) => !m.summon || m.alive);
-    if (r.zone >= 13 && W.lv !== p.lv) {
-      W.lv = p.lv;
-      for (let m of W.mobs) m.lv = p.lv;
-    }
     if (W.rift) riftWild(dt);
     else if (W.far) horizonWild(dt);
     else if (r.zone >= 15) highGround(dt);
@@ -1233,7 +1212,7 @@ function roomStep(dt) {
         t: 2.5,
         r: 140,
         shape: 0,
-        source: { alive: true, atk: W.stats.hp * 0.045 },
+        source: { alive: true, atk: region80(W.lv).hp * 0.045 },
       });
     }
     if (
@@ -1363,6 +1342,10 @@ function worldStep(dt) {
         W.nodes.filter((a) => !a.timer && a.kind === W.guide),
       );
     if (!W.target && r.afk && !W.to && W.manual <= 0) {
+      if(!live.length&&(W.type==="spy"||W.type==="brick")){
+        const next=W.carry>=(W.type==="spy"?2:1)?"escape":W.type;
+        W.target=nearest(h,W.nodes.filter(u=>u.kind===next&&!u.timer));
+      }
       let priority = live.filter((m) =>
         W.guide === "boss"
           ? m.boss
@@ -1370,7 +1353,7 @@ function worldStep(dt) {
             ? m.elite && !m.boss
             : false,
       );
-      W.target = W.training?.prey?.alive
+      if(!W.target)W.target = W.training?.prey?.alive
         ? W.training.prey
         : W.wagon?.alive
           ? W.wagon
@@ -1458,14 +1441,7 @@ function worldStep(dt) {
   regaliaTick(W, dt);
   rituals(dt);
   for (let m of W.mobs) thinkMob(m, dt);
-  W.warnings = W.warnings.filter((q) => {
-    if (!q.source.alive) return false;
-    if ((q.t -= dt) > 0) return true;
-    if (q.shape ? inZone(h, q) : distance(h, q) < q.r) hurt(q.source.atk * 4.3);
-    fxW("halo", q.x, q.y, { r: q.r, c: "#ff3f1b" });
-    impact(0.26, 0.4, 840);
-    return false;
-  });
+  stepWarnings80(h,dt);
   oathCheck(W, dt);
   if (h.hp <= 0 || (W.flag && W.flag.hp <= 0)) {
     if (series?.kind === "dungeon" && W.type === "dungeon") {

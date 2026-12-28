@@ -223,7 +223,7 @@ function startErrand(type) {
     type,
     objectives[type],
     type === "escort" ? "road" : type === "survey" ? "meadow" : "outpost",
-    p.lv,
+    ({escort:20,survey:12,assassin:36})[type],
     350,
     655,
   );

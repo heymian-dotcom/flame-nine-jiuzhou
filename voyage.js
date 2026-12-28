@@ -24,7 +24,7 @@ function beginVoyage(i, t = 0, trial = false, route = null, heaven = false) {
     route ? "deep" : "voyage",
     (heaven ? "天關 · " : trial ? "試戰 · " : route ? "星海 · " : "") + h.name,
     h.art,
-    p.lv,
+    h.lv,
     1152,
     835,
   );
@@ -45,7 +45,7 @@ function beginVoyage(i, t = 0, trial = false, route = null, heaven = false) {
     brush: 0,
     flash: 0,
     rumble: 0,
-    assisted: t === 0,
+    assisted: t === 0&&!heaven,
     mode: "",
     closed: false,
   });
@@ -62,15 +62,10 @@ function beginVoyage(i, t = 0, trial = false, route = null, heaven = false) {
     worldArt("heavenKing" + h.c);
   }
   m.drift = 0;
-  // Blend a gear-independent target with the actual build. Stronger gear always saves time.
-  let scale = clamp((m.max / a.atk) * 0.14, 12, 42);
-  m.hp = m.max = Math.ceil(
-    (trial ? 55 : scale + 93) *
-      a.atk *
-      [1, 1.84, 3.05][t] *
-      (1 + (route?.health || 0)),
-  );
-  m.atk = a.hp * [0.043, 0.073, 0.107][t];
+  const base=trial?a:region80(h.lv);
+  m.hp=m.max=Math.ceil((trial?55:155)*base.atk*[1,1.84,3.05][t]*(1+(route?.health||0)));
+  m.atk=base.hp*[.043,.073,.107][t];
+  m.recommended=trial?0:region80(h.lv,t).power;
   m.cd = 2.1;
   r.afk = true;
   W.target = m;
@@ -79,7 +74,7 @@ function beginVoyage(i, t = 0, trial = false, route = null, heaven = false) {
   W.enemy = m;
   W.horizonSkill = 0;
   announce(W.far.boss + " · " + W.far.move);
-  note((trial ? "試戰無消耗　" : "") + W.far.hint, "#ffe8af");
+  note((trial ? "練習 · 敵人會跟你嘅能力調整　" : "") + W.far.hint, "#ffe8af");
   $("counter").hidden = false;
   updateWorldUI(true);
 }
@@ -102,7 +97,7 @@ function voyageOptions() {
     (v.heaven ? courtBanner(h) : bossPortrait(h)) +
       "<p>" +
       h.hint +
-      "</p><p>按 Q 或「輕功」衝去建議位置，亦可以直接點地面移動。探路難度開啟自動練功後會幫你走位。鏖戰同絕境由你自己解招。</p>" +
+      "</p><p>推住方向再撳 Q 或「輕功」向前衝 300 步，亦可以點地面移動。探路有自動走位。鏖戰同絕境要自己解招，失手會令首領回 8% 血、增傷兩成，三次就敗陣。</p>" +
       (W.deep ? abyssDescription() : ""),
     btn("撤退", "leaveVoyage(true)") + btn("繼續", "closePanel()", true),
   );
@@ -143,8 +138,8 @@ function voyageHud() {
       '%"></i></div><div class="farStatus">' +
       (d ? left.toFixed(1) + " 秒" : "化解 " + v.passes + " / 3") +
       "　" +
-      (v.t === 2
-        ? "失誤 " + v.strikes + "/2"
+      (v.t > 0
+        ? "失誤 " + v.strikes + "/3"
         : v.assisted && p.r.afk
           ? "協助走位"
           : "手動走位") +
@@ -198,7 +193,7 @@ function voyageThink(m, dt) {
       },
       0.32,
     );
-    hurt(m.atk * (1 + v.stage * 0.18));
+    warning80(m,m.atk*(1+v.stage*.18),0,100,.72);
   }
 }
 function voyageKill(m) {
@@ -278,8 +273,8 @@ function voyageEnd(win) {
         ? "已完成三段試煉。"
         : h.hint +
           "　" +
-          (v.strikes >= 2 && t === 2
-            ? "絕境兩次失誤會敗退。"
+          (v.strikes >= 3 && t > 0
+            ? "失誤三次會敗退。"
             : W.elapsed >= v.limit
               ? "時間已到。"
               : "")) +
@@ -301,7 +296,7 @@ function voyageEnd(win) {
 }
 function voyageTick(dt) {
   const v = W.voyage;
-  if (W.elapsed >= v.limit || W.hero.hp <= 0 || (v.t === 2 && v.strikes >= 2))
+  if (W.elapsed >= v.limit || W.hero.hp <= 0 || (v.t>0&&v.strikes>=3))
     return voyageEnd(false);
   if (v.fallen && (!W.deep || !W.mobs.some((x) => x.alive)))
     return voyageEnd(true);
@@ -845,14 +840,11 @@ function voyageDash() {
   const v = W.voyage,
     d = W.dangers;
   if (!v || !d || v.dash > 0 || menu || W.clear) return;
-  const p = towardSpot(d),
-    h = W.hero;
-  if (!p) return;
-  fxW("halo", h.x, h.y, { r: 98, c: "#edfcff" });
-  const len = distance(h, p) || 1,
-    k = Math.min(1, 456 / len);
-  h.x += (p.x - h.x) * k;
-  h.y += (p.y - h.y) * k;
+  const h=W.hero,{dx,dy}=readDrive(),len=Math.hypot(dx,dy);
+  if(!len)return toast("推住方向掣再衝");
+  fxW("halo",h.x,h.y,{r:98,c:"#edfcff"});
+  h.x=clamp(h.x+300*dx/len,180,2115);
+  h.y=clamp(h.y+300*dy/len,280,1080);
   W.to = null;
   W.manual = 0.19;
   W.shield = Math.max(0.75, W.shield);
@@ -1005,7 +997,14 @@ function advanceDanger(dt) {
         W.cool[0] = 0;
       } else {
         v.strikes++;
-        v.b.cd = 0.6;
+        if(v.t>0){
+          v.b.hp=Math.min(v.b.max,v.b.hp+Math.round(v.b.max*.08));
+          v.baseAttack??=v.b.atk;
+          v.b.atk=v.baseAttack*(1+.2*v.strikes);
+          pop(v.b,"回復 8% · 增傷 "+v.strikes+"/3","#ffd4ad");
+          if(v.strikes>=3)return voyageEnd(false);
+        }
+        v.b.cd=.6;
       }
       if (v.stage === 3) announce("封印已破 · 全力出擊");
     }

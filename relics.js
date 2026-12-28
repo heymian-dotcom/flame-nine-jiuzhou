@@ -259,6 +259,7 @@ function relicDetail(i) {
   );
 }
 function craftRelic(i, renew = false) {
+  if(lockedGear80())return;
   const h = horizons[i],
     r = p.r,
     old = p.gear[h.j],

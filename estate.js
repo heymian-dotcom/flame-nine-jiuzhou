@@ -63,7 +63,7 @@ const nameOfVow = (w) => (w === 2 ? "成親" : "結義");
 const estateBonus = () =>
   1 +
   (p.r?.house || 0) * 0.012 +
-  (p.r?.graduates?.reduce((a, b) => a + b, 0) || 0) * 0.02;
+  Math.min(6,p.r?.graduates?.reduce((a,b)=>a+b,0)||0)*.02;
 function homeRecord(k, n) {
   const r = p.r;
   if (r.cadet && r.lesson < lessonPath.length) {
@@ -179,6 +179,7 @@ function estatePanel() {
   );
 }
 function buildVilla() {
+  if(p.r.house>=20)return toast('別院已達 20 級');
   const r = p.r,
     h = r.house + 1,
     price = 3500 * h * h;
@@ -278,11 +279,11 @@ function mentorPanel() {
     "<center>門下出師 " +
     r.graduates.reduce((a, b) => a + b, 0) +
     " 人 · 永久攻血 +" +
-    r.graduates.reduce((a, b) => a + 2 * b, 0) +
+    Math.min(12,r.graduates.reduce((a, b) => a + 2 * b, 0)) +
     "%</center>";
   if (n < 0) {
     body +=
-      "<p>收徒後，徒弟同你一齊出戰。六課畢業後可以再收徒。出師一次，該職業熟練度 +500，所有職業永久攻血 +2%。</p>";
+      "<p>收徒後，徒弟同你一齊出戰。六課畢業後可以再收徒。出師一次，該職業熟練度 +500，所有職業永久攻血 +2%，最多計六位。</p>";
     body += pupils
       .map(
         (name, i) =>
@@ -343,6 +344,7 @@ function mentorPanel() {
   );
 }
 function takePupil(i) {
+  if(p.r.graduates.reduce((a,b)=>a+b,0)>=6)return toast('已教滿六位徒弟');
   const r = p.r;
   if (r.cadet) return;
   r.cadet = i + 1;

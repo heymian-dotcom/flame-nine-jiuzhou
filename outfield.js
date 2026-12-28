@@ -50,9 +50,9 @@ function outStart(i, tier = p.r.outTier, way = 0, trial = false) {
   }
   newMap(
     "outlands",
-    q.name + " · " + (trial ? "試戰" : ["前哨", "深入", "決戰"][stage]),
+    q.name + " · " + (trial ? "練習 · 敵人隨能力調整" : ["前哨", "深入", "決戰"][stage]),
     q.art,
-    p.lv,
+    q.lv,
     stage === 2 ? 747 : 395,
     694,
   );
@@ -103,7 +103,7 @@ function outStart(i, tier = p.r.outTier, way = 0, trial = false) {
   });
   const a = (W.stats = worldStats());
   W.hero.hp = a.hp;
-  v.heroBase = a.atk;
+  v.heroBase=trial?a.atk:region80(q.lv).atk;
   worldArt("odysseyFoe" + q.c);
   worldArt("odysseyKing" + q.c);
   if (!trial) worldArt("odysseyGear" + q.c);
@@ -175,7 +175,7 @@ function outStart(i, tier = p.r.outTier, way = 0, trial = false) {
 function outEnemy(v, x, y, role = "rank") {
   const high = role === "king",
     elite = role !== "rank",
-    a = W.stats;
+    a = v.trial?W.stats:region80(v.q.lv);
   let m = spawn(x, y, v.q.j, elite, high);
   m.frontier = 1;
   m.role = role;
@@ -203,11 +203,8 @@ function outEnemy(v, x, y, role = "rank") {
           : role === "guard"
             ? 25
             : 6.9;
-  // Build strength matters, but a practice fight remains playable at level one.
-  const reference = v.trial
-    ? a.atk
-    : clamp(p.lv * 7600 * (1 + v.q.c * 0.24), a.atk * 0.72, a.atk * 1.37);
-  const unit = Math.round(0.64 * a.atk + 0.36 * reference);
+  const unit=a.atk;
+  m.recommended=v.trial?0:region80(v.q.lv,v.tier).power;
   m.hp = m.max = Math.ceil(unit * pace * v.enemyScale * scale);
   m.atk = Math.ceil(
     a.hp * (high ? 0.066 : elite ? 0.032 : 0.018) * v.enemyScale,
@@ -301,7 +298,7 @@ function outThink(m, dt) {
     m.swing = 0.19;
     if (m.ranged)
       fxW("shot", m.x, m.y - 69, { tx: q.x, ty: q.y - 39, c: "#fb996d" }, 0.28);
-    if (q === h) hurt(m.atk);
+    if(q===h){if(m.boss||m.elite)warning80(m,m.atk);else hurt(m.atk)}
     else q.hp -= m.atk;
   }
 }

@@ -76,7 +76,7 @@ function openOmen() {
 }
 function startOmen() {
   let i = sign();
-  newMap("omen", omens[i][0], omens[i][2], p.lv);
+  newMap("omen", omens[i][0], omens[i][2], 72+12*i);
   W.sign = i;
   W.round = 0;
   p.r.afk = true;
@@ -126,6 +126,7 @@ function omenPurchase(i) {
   panel("bag");
 }
 function bless() {
+  if(p.r.bless>=30)return toast('祈福加成已達六成');
   if (p.r.tokens < 4) return;
   p.r.tokens -= 4;
   p.r.bless++;
@@ -146,7 +147,7 @@ function rituals(dt) {
         t: 1.6 + i * 0.52,
         r: 124,
         shape: 0,
-        source: { alive: true, atk: W.stats.hp * 0.042 },
+        source: { alive: true, atk:region80(W.lv).hp*.042 },
       });
   }
   if (W.ritual === 3) {

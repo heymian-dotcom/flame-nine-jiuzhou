@@ -72,6 +72,7 @@ function seasonPanel(page = Math.floor(courtNext().i / 4)) {
     '%"></i></div><div>已破 ' +
     r.heavenWins.filter(Boolean).length +
     " / 12</div></div>";
+  s+=poolLine80();
   s += atlasTabs(["初入九州", "踏遍山海", "日月終章"], page, "seasonPanel");
   s +=
     '<div class="courtGrid">' +

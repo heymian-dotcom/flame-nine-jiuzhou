@@ -41,7 +41,7 @@ function labContinue() {
   if (r.labChoice) return labFork();
   return labEnter(r.labIndex, r.labTier, r.labRoom);
 }
-function labEnter(i, tier, room, trial = false) {
+function labEnter(i, tier, room, trial = false, demoSpiral=false) {
   if (!labOpen(i)) return;
   const q = underworld[i],
     r = p.r;
@@ -68,16 +68,16 @@ function labEnter(i, tier, room, trial = false) {
     hpRatio: r.hpRatio,
     afk: r.afk,
   };
-  const spiral = !trial && r.spiral ? r.spiralFloor + 1 : 0;
+  const spiral=trial&&demoSpiral?1:!trial&&r.spiral?r.spiralFloor+1:0;
   newMap(
     "lab",
     spiral
-      ? "幻宮 " + num(spiral) + " 層 · " + q.name
+      ? (trial?"練習 · 敵人隨能力調整 · ":"")+"幻宮 " + num(spiral) + " 層 · " + q.name
       : q.name +
           " · " +
-          (trial ? "試行" : room === 5 ? "宮主" : "地宮 " + (room + 1) + "/6"),
+          (trial ? "練習 · 敵人隨能力調整" : room === 5 ? "宮主" : "地宮 " + (room + 1) + "/6"),
     q.art,
-    p.lv,
+    q.lv,
     start.x,
     start.y,
   );
@@ -129,7 +129,7 @@ function labEnter(i, tier, room, trial = false) {
   const a = (W.stats = worldStats()),
     h = W.hero;
   h.hp = trial ? a.hp : Math.round(a.hp * clamp(r.labHP / 1000, 0.35, 1));
-  v.unitAtk = a.atk / (1 + 0.2 * perks[0]);
+  v.unitAtk = trial?a.atk/(1+.2*perks[0]):region80(q.lv).atk;
   W.shield = 2.5;
   if (v.task === 9) {
     v.boss = labEnemy(v, v.exit, "boss");
@@ -185,14 +185,12 @@ function labEnemy(v, n, role, rank = 0) {
           : v.q.mob,
     ranged:
       role !== "seal" && ((v.units + v.i) % 4 === 0 || (boss && v.i % 2 === 1)),
-    atk: Math.ceil(W.stats.hp * (boss ? 0.073 : elite ? 0.045 : 0.026) * amp),
+    atk: Math.ceil((v.trial?W.stats:region80(v.q.lv)).hp * (boss ? 0.073 : elite ? 0.045 : 0.026) * amp),
     speed: (boss ? 143 : elite ? 162 : 141) * (v.tide === 4 ? 1.36 : 1),
     cd: 1 + (v.units % 7) / 13,
   });
-  const baseline = v.trial
-    ? v.unitAtk
-    : clamp(p.lv * 13300, v.unitAtk * 0.68, v.unitAtk * 1.61);
-  m.hp = m.max = Math.ceil((v.unitAtk * 0.52 + baseline * 0.48) * tier * amp);
+  m.recommended=v.trial?0:region80(v.q.lv,v.tier).power;
+  m.hp=m.max=Math.ceil(v.unitAtk*tier*amp);
   v.units++;
   return m;
 }
@@ -278,7 +276,7 @@ function labThink(v, m, dt) {
   m.cd = m.boss ? (v.rage ? 1.12 : 1.42) : m.ranged ? 2.32 : 1.75;
   if (m.ranged)
     fxW("shot", m.x, m.y - 63, { tx: h.x, ty: h.y - 44, c: v.q.color }, 0.28);
-  labWound(v, m.atk);
+  if(m.boss||m.elite)warning80(m,m.atk);else labWound(v,m.atk);
 }
 function labCurrent(v) {
   if (v.task === 9) return v.boss;
@@ -597,6 +595,7 @@ function labStep(dt) {
   labPoint(v, dt);
   if (v.done) return;
   for (const m of W.mobs) if(!(W.time<m.staggerUntil||W.time<m.frozenUntil)) labThink(v, m, dt);
+  stepWarnings80(h,dt);
   labTickDanger(v, dt);
   if (h.hp <= 0) return labFinish(false);
   relicPulse(dt);

@@ -43,13 +43,13 @@ function highGround(dt) {
       shape,
       t,
       r: radius,
-      source: { alive: true, atk: W.stats.hp * 0.045 },
+      source: { alive: true, atk: region80(W.lv).hp*.045 },
     });
   if (r.zone === 15) attack(h.x, h.y, 1);
   if (r.zone === 17) {
     const sentry = nearest(
       h,
-      W.mobs.filter((m) => m.elite && m.alive && !m.boss),
+      W.mobs.filter((m) => m.elite && m.alive && !m.boss && !m.apex),
     );
     if (sentry && distance(sentry, h) < 520) {
       sentry.hp = Math.min(sentry.max, sentry.hp + sentry.max * 0.23);
@@ -163,6 +163,7 @@ function starCost(i) {
   return Math.round(125000 * (p.r.stars[i] + 1) ** 1.55);
 }
 function upgradeStar(i) {
+  if(lockedGear80())return;
   let r = p.r,
     cost = starCost(i),
     dust = 2 + Math.floor(r.stars[i] / 5);
@@ -175,6 +176,7 @@ function upgradeStar(i) {
   toast(slots[i] + "升階成功 · ✦ " + r.stars[i]);
 }
 function renewSaint(i) {
+  if(lockedGear80())return;
   let r = p.r,
     a = p.gear[i];
   if (r.seals[i] < 2 || a.g !== 6 || a.l >= p.lv) return;

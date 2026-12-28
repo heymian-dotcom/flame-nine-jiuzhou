@@ -109,7 +109,8 @@ function prepareGrand(g, plan) {
   const r = p.r,
     t = plan.tier,
     kind = plan.kind;
-  const scale = g.stats.atk * 0.44 + g.stats.hp * 0.024;
+  const base=region80(110+t*50+kind*7);
+  const scale=base.atk*.44+base.hp*.024;
   const d = (g.grand = {
     ...plan,
     total: 0,
@@ -119,6 +120,7 @@ function prepareGrand(g, plan) {
     timed: 0,
     boss: false,
     unit: scale,
+    regionHP:base.hp,
     stage: 0,
     reinforce: 0,
     next: 9,

@@ -479,8 +479,8 @@ function abyssTick(dt) {
           );
         m.name = alt.mob;
         m.far = alt;
-        m.hp = m.max = Math.ceil(a.atk * (1.4 + z.k));
-        m.atk = a.hp * 0.023;
+        m.hp = m.max = Math.ceil(region80(W.lv).atk*(1.4+z.k));
+        m.atk=region80(W.lv).hp*.023;
         m.summon = true;
       }
     }
@@ -514,7 +514,7 @@ function abyssTick(dt) {
       t: 1.7,
       r: 104,
       shape: 0,
-      source: { alive: true, atk: a.hp * 0.043 },
+      source: { alive: true, atk: region80(W.lv).hp*.043 },
     });
   }
   if (z.mode === 5) {

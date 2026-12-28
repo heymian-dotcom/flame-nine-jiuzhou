@@ -424,12 +424,12 @@ function huntAdvance(t, dt) {
       rift: null,
       far: null,
       name: b.name,
-      atk: Math.ceil(W.stats.hp * (0.056 + k * 0.018)),
+      atk: Math.ceil(region80(W.lv).hp * (0.056 + k * 0.018)),
       next: 0.55,
       hazards: [],
       cycle: 0,
     });
-    m.hp = m.max = Math.ceil(W.stats.atk * [214, 320, 412][k]);
+    m.hp=m.max=Math.ceil(region80(W.lv).atk*[214,320,412][k]);
     W.target = W.enemy = m;
     W.to = null;
     announce("追獵 · " + b.name);
