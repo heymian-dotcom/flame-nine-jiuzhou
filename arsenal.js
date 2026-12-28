@@ -177,6 +177,9 @@ function inspectGear(n) {
     (n >= 0 ? item(now, "", "穿戴中") : "") +
     item(g, "", n < 0 ? "穿戴中" : "行囊") +
     "</div>";
+  const accents = ["", "受擊時浮現護甲光弧", "受擊時護印閃耀", "移動時留下流光足跡", "回春時升起靈光", "暴擊時迸出星芒"];
+  body += '<p class="artHint">' + (g.i===0 ? artLabel(g) :
+    '<b style="color:'+colors[g.g]+'">'+grades[g.g]+' · '+slots[g.i]+'</b>　'+accents[g.i])+'</p>';
   if (n >= 0) {
     const diff = (title, k) => title + " " + num(a[k]) + " → " + num(b[k]);
     body +=

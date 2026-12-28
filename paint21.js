@@ -39,6 +39,9 @@ function m21Start(i, l) {
     btn("繼續", "m21Pause()", true) +
     "</div></div></div>";
   document.body.appendChild(el);
+  clearHands();
+  b.pad = mountPad(el.querySelector(".m21Stage"),b.keys);
+  bindActions(el,".m21Pad button");
   let v = $("m21Play"),
     g = v.getContext("2d");
   g.setTransform(1.6, 0, 0, 1.6, 0, 0);
@@ -95,6 +98,7 @@ function m21Start(i, l) {
 function m21Pause() {
   let b = m21Battle;
   if (!b) return;
+  b.pad.reset();
   b.halt = !b.halt;
   b.keys.clear();
   $("m21Rest").hidden = !b.halt;
@@ -103,6 +107,7 @@ function m21Pause() {
 function m21Exit(over) {
   const b = m21Battle;
   if (!b) return;
+  b.pad.dispose();
   m21Battle = null;
   $("m21Field").remove();
   $("realm").hidden = false;
@@ -252,6 +257,8 @@ function m21Draw(b, g) {
           ];
     g.save();
     g.translate(u.x, u.y + 4 + Math.sin(u.x * 0.01 + b.t * 4) * 1.5);
+    if(u===h) fighterPose(g,h,b.t,size,h.walk);
+    else recoilPose(g,u,b.t);
     if (flip) g.scale(-1, 1);
     if (u.flash > 0) g.globalAlpha = 0.67;
     g.drawImage(a, ...r, -size / 2, -size, size, size);
@@ -415,6 +422,7 @@ function m21Draw(b, g) {
     ellipse(h.x, h.y, 59, 24, "#e3bb6e46", "#ffe992", 3);
   if (b.guard > 0) ellipse(h.x, h.y - 39, 52, 53, "#65fbd931", aqua, 3);
   if (b.focus > 0) ellipse(h.x, h.y, 48, 18, null, gold, 3);
+  drawStroke(g,h,b.t,.77);
   const mid = followField(g.canvas, h.x, 1000);
   if (b.msg > 0) tag(b.message, mid, 61, gold, 24);
   let hint = e

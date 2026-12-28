@@ -51,56 +51,11 @@ function pocketTasks() {
           btn("廿一城", "m21Panel()") + btn("世界地圖", "worldPanel('travel')") +
           "</div>"
         : "") +
-      '<p>輕觸地面移動，拖住搖桿走位。<br>打開行程會暫停，關閉後繼續。</p>',
-    btn("遊戲設定", "panel('settings')") +
+      '<p>左手推搖桿，右手長按普攻或拖招瞄準。<br>打開行程會暫停，關閉後繼續。</p>',
+    btn("操控", "controlsPanel()") +
       (aidInTown() ? btn("打寶託管", "aidPanel()") : "") +
       btn("繼續", "closePanel()", true),
   );
 }
 
-// Tap commands still target exact world coordinates. A drag on the field
-// turns into an eight-way floating stick, using existing movement rules.
-let thumb = null;
-const stickKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
-function startStick(e) {
-  if (!upright.matches || thumb || menu || !e.isPrimary ||
-      e.pointerType === "mouse" || W.boat || W.jump || W.herd || W.clear) return;
-  thumb = { id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
-  e.currentTarget.setPointerCapture(e.pointerId);
-}
-function moveStick(e) {
-  if (!thumb || thumb.id !== e.pointerId) return;
-  if (menu || !upright.matches || W.clear) return releaseStick();
-  const x = e.clientX - thumb.x, y = e.clientY - thumb.y;
-  const distance = Math.hypot(x, y);
-  if (!thumb.active && distance < 10) return;
-  const stick = $("stick");
-  if (!thumb.active) {
-    thumb.active = true;
-    stick.hidden = false;
-    stick.style.left = thumb.x + "px";
-    stick.style.top = thumb.y + "px";
-    W.lastLeap = null;
-  }
-  const r = Math.min(1, 29 / (distance || 1));
-  stick.firstElementChild.style.transform = "translate(" + x*r + "px," + y*r + "px)";
-  const threshold = Math.max(6, distance * 0.38);
-  for (const [i, delta] of [-x, x, -y, y].entries()) {
-    if (delta > threshold) keys.add(stickKeys[i]);
-    else keys.delete(stickKeys[i]);
-  }
-}
-function releaseStick(e) {
-  if (!thumb || (e?.pointerId != null && e.pointerId !== thumb.id)) return;
-  if (thumb.active) for (const key of stickKeys) keys.delete(key);
-  $("stick").hidden = true;
-  thumb = null;
-}
-for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-  $("land").addEventListener(type, releaseStick);
-window.addEventListener("blur", releaseStick);
-document.addEventListener("visibilitychange", releaseStick);
-upright.addEventListener("change", () => {
-  releaseStick();
-  W.dirty = true;
-});
+setupHands();

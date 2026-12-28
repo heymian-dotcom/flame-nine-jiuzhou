@@ -349,9 +349,13 @@ function revive(b) {
 }
 function strike(b, u, a, dmg) {
   if (a.hp <= 0 || a.shield > 0) return;
-  if (u?.me) dmg *= b.equipment;
+  if (u?.me) {
+    dmg *= b.equipment;
+    b.contact?.(u,a,b.t);
+  }
   a.hp = Math.max(0, a.hp - dmg);
   a.flash = 0.13;
+  if(a.me) a.guardFlash=b.t;
   a.hit = b.t;
   if (!a.clan) {
     if (u?.me) b.score += dmg * 0.33;
@@ -368,6 +372,7 @@ function strike(b, u, a, dmg) {
       b.score += 10;
     }
     if (a.me) {
+      b.pad?.reset();
       b.playerFalls++;
       b.to = null;
       b.keys.clear();
@@ -427,6 +432,7 @@ function manualTarget(b, q) {
 function tactic(b, k) {
   const h = b.hero;
   if (b.finish !== null || h.dead || b.cd[k] > 0) return;
+  b.stroke?.(h,b.t,k===0?h.aim:null,[0,3,2][k]);
   if (k === 0) {
     b.cd[0] = 7.5;
     circle(b, h, 170, gold);
@@ -735,10 +741,11 @@ function action(b, u, dt) {
         +(k.has("a") || k.has("arrowleft")),
       dy =
         +(k.has("s") || k.has("arrowdown")) - +(k.has("w") || k.has("arrowup"));
+    if(k.axis) ({dx,dy}=k.axis);
     if (dx || dy) {
       b.to = null;
       b.manual = 1;
-      let len = Math.hypot(dx, dy);
+      let len = Math.hypot(dx, dy) / (k.axis?.speed || 1);
       let x = u.x + (dx * u.v * dt) / len,
         y = u.y + (dy * u.v * dt) / len;
       if (
@@ -747,7 +754,7 @@ function action(b, u, dt) {
       )
         x = u.x;
       if (!b.phase && !u.s && u.x <= 885 && x > 885 && laneAt(y) === 1) x = 885;
-      u.flip = dx < 0;
+      if (Math.abs(dx)>.06) u.flip = dx < 0;
       u.walk += 14 * dt;
       place(u, x, y);
       moving = true;
@@ -759,7 +766,7 @@ function action(b, u, dt) {
   }
   if (enemy && dist(u, enemy) <= u.range + (focus ? 43 : 0)) {
     if (u.cd <= 0) {
-      u.cd = me ? 0.52 : u.role === 0 ? 0.93 : 1.22;
+      u.cd = me ? (b.pad?.active() ? .32 : .52) : u.role === 0 ? 0.93 : 1.22;
       u.swing = 0.23;
       u.flip = u.x > enemy.x;
       let hit =
@@ -777,6 +784,7 @@ function action(b, u, dt) {
                 ? 1.02
                 : 0.54
               : 0.37;
+      if(me) b.stroke?.(u,b.t,enemy);
       strike(b, u, enemy, hit);
       if (me || focus || u.role || dice(b) < 0.21)
         effect(
@@ -790,6 +798,7 @@ function action(b, u, dt) {
         );
     }
   }
+  if (me && u.cd<=0) b.pad?.swing(u,b.t);
   if (moving || (me && b.manual)) return;
   if (me) {
     march(b, u, obj, dt);

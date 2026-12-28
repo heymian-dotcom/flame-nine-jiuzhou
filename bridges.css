@@ -1,3 +1,4 @@
+@import url("pads.css?v=7.2");
 @font-face {
   font-family: War;
   src: url(brush.woff);
@@ -781,4 +782,46 @@ nav button {
     text-shadow: 0 1px 4px #000;
     pointer-events: none;
   }
+}
+
+/* Route orders stay on one line. Thumb controls use a separate lower row. */
+@media (orientation:portrait) {
+  #app { --foot:calc(104px + min(38vw,184px)); --u:min(1vw,4.8px) }
+  footer { display:block; padding:0 var(--space); }
+  #channel { height:32px; text-align:center; overflow:hidden; }
+  #channel div:nth-child(n+2){display:none}
+  .groupName {display:none}
+  .orders {height:62px}
+  .route {min-width:0;line-height:1.1;padding:2px}
+  .route b {font-size:1.1em}
+  #hud .handControls {bottom:calc(2 * var(--u))}
+  #hud .handControls .direction {bottom:calc(17 * var(--u))}
+  #hud .handControls .strikeKey {right:calc(5.3 * var(--u));bottom:calc(1.1 * var(--u))}
+  #aid {
+    position:absolute; left:37%; bottom:calc(3 * var(--u));
+    width:28%; height:calc(13.5 * var(--u)); padding:0; font-size:.98em;
+  }
+  .actions {
+    position:absolute; margin:0; left:37%; right:2%; bottom:calc(23.6 * var(--u));
+    align-items:start;
+  }
+  .spell {display:grid;position:relative;min-width:0;flex:1;line-height:1}
+  .spell:last-child {top:calc(-1.35 * var(--u))}
+  .spell i {width:calc(12.9 * var(--u));height:calc(12.9 * var(--u))}
+  .spell b {margin-top:-.5em; text-shadow:0 0 3px #000,0 1px 2px #000}
+  .spell:disabled small{top:.48em}
+  #app #hud .handControls {z-index:1}
+  #hud #rally {max-width:60%}
+}
+@media (orientation:portrait) and (max-height:696px) {
+  #app {--top:102px;--foot:calc(92px + min(38vw,160px))}
+  #channel {height:24px}
+  .orders {height:58px}
+}
+@media (pointer:coarse) and (orientation:landscape) {
+  #hud .handControls { --dial:212px; --u:9px;bottom:22% }
+  #hud .handControls .direction { left:12% }
+  #hud .handControls .strikeKey { bottom:12px; right:6%; font-size:28px }
+  #hud #aid {left:22%}
+  #hud #rally {left:25%}
 }

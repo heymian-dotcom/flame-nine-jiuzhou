@@ -22,7 +22,7 @@ function saveWorld() {
   save();
 }
 function newMap(type, name, map, lv, x = 1152, y = 715) {
-  releaseStick();
+  clearHands();
   $("realm").classList.toggle("inMission", !["town", "wild"].includes(type));
   $("realm").classList.toggle("encounter", ["voyage", "deep"].includes(type));
   W.rift = type === "wild" && p.r.zone >= 45 ? wilds[p.r.zone - 45] : null;
@@ -858,6 +858,7 @@ function deal(m, power, hero = true) {
             (p.r.job === 5 ? 0.035 : 0)),
     );
   m.hp -= d;
+  if (hero && d>0) registerContact(W.hero,m,W.time,crit,m.hp<=0,aidActive());
   m.hit = 0.11;
   floatingHit(m, d, crit, crit ? "#ffb03b" : "#fff9dc", crit ? 23 : 17);
   if (m.hp <= 0) lootMob(m);
@@ -881,27 +882,38 @@ function hurt(amount) {
   h.hp -= damage;
   h.lastHit = W.time;
   h.hit = 0.12;
+  h.guardFlash=W.time;
   floatingHit(h, damage, false, "#ff8566", 16, false, true);
 }
 function walkW(u, to, v, dt) {
   let d = distance(u, to);
   if (d < 1) return;
   let k = Math.min(1, (dt * v) / d);
-  u.face = to.x > u.x ? 1 : -1;
+  const swing = u === W.hero && blows.get(u);
+  if (swing && W.time - swing.at < .17) u.face = swing.face;
+  else if (Math.abs(to.x-u.x) > 1) u.face = to.x > u.x ? 1 : -1;
   u.x += (to.x - u.x) * k;
   u.y += (to.y - u.y) * k;
   u.walk = true;
   u.x = clamp(u.x, 180, 2115);
   u.y = clamp(u.y, 280, 1080);
 }
-function worldCast(i, automatic = false) {
+function worldCast(i, automatic = false, aim = null) {
   if (W.citadel) return;
   if (menu || W.dead || W.cool[i] > 0 || W.clear) return;
   let a = (W.stats = worldStats()),
     h = W.hero,
     j = p.r.job;
   if (i === 3) {
-    if (h.hp >= a.hp) return;
+    if (h.hp >= a.hp && (automatic || W.type!=="town")) {
+      if(!automatic) toast("氣血已滿");
+      return;
+    }
+    beginStroke(h,W.time,null,3);
+    if (W.type==="town") {
+      fxW("halo", h.x, h.y, {r:130,c:"#58e680"});
+      return;
+    }
     h.hp = Math.min(a.hp, h.hp + a.hp * 0.48 * skillScale(i));
     if (j === 5) W.shield = 5;
     pop(h, "回春", "#9fffaa");
@@ -909,18 +921,21 @@ function worldCast(i, automatic = false) {
     tone(320, 930, 0.45);
   } else {
     let range = [a.range + 86, 420, 390][i],
-      targets = W.mobs.filter(
-        (m) =>
-          m.alive &&
-          distance(m, h) <= range &&
-          (!W.lab || labSight(W.lab, h, m)),
-      );
-    if (!targets.length) {
+      targets = W.mobs.filter(m=>canStrike(m,h,range));
+    const focus = strikeFocus(h,targets,aim);
+    if (!focus && (automatic || W.type!=="town")) {
       if (!automatic) toast("射程內未有敵人");
       return;
     }
-    let focus = nearest(h, targets);
+    const rune=steelIndex(), nearby=focus ? extraTargets(focus,rune,targets) : [];
+    const oldX=h.x, oldY=h.y;
+    beginStroke(h,W.time,focus,i,aim);
+    const stroke=blows.get(h);
+    h.face=stroke.face;
+    h.swing=.25;
+    if(!automatic && focus) W.enemy=focus;
     if (
+      focus && !keys.axis && !W.jump &&
       i === 1 &&
       (j === 0 || j === 3) &&
       !W.out &&
@@ -931,25 +946,38 @@ function worldCast(i, automatic = false) {
       h.x = focus.x - 24;
       h.y = focus.y + 20;
     }
-    for (let m of targets) {
-      if (i === 1 && j !== 0 && j !== 3) m.stun = m.boss || m.apex ? 0.45 : 2.7;
-      if (i === 2 || j === 1)
-        fxW("bolt", m.x, m.y, { c: i === 2 ? "#ffc654" : "#bdffdf" }, 0.4);
-      deal(
-        m,
-        a.atk *
-          skillDamage(i, m, j) *
-          [1.95, 2.55, 4.25][i] *
-          (j === 4 && i === 2 ? 1.4 : 1),
-      );
+    if (focus) {
+      const ordered=[focus,...targets.filter(m=>m!==focus)];
+      for (const m of ordered) {
+        if (i === 1 && j !== 0 && j !== 3) m.stun = m.boss || m.apex ? 0.45 : 2.7;
+        const mult=m===focus ? (rune===0 ? 1.25 : rune===1 && glassGuard(m) ? 1.15 : 1) : 1;
+        deal(m, a.atk * skillDamage(i,m,j) * [1.95,2.55,4.25][i] *
+          (j===4 && i===2 ? 1.4:1) * mult);
+        if(W.hero!==h || W.clear || menu) return;
+      }
+      // Extra damage goes through the same shields, caps, boss protections
+      // and loot path as any other attack. Immune targets never trigger it.
+      if(stroke.hit) {
+        if(rune===1 && focus.alive && !glassGuard(focus))
+          focus.stun=Math.max(focus.stun || 0,1.2);
+        if(rune===4) {
+          h.hp=Math.min(a.hp,h.hp+a.hp*.04);
+          pop(h,"靈泉 +4%","#88ffca");
+        }
+        for(const extra of nearby) {
+          if(!extra.alive) continue;
+          if(rune===2) fxW("bolt",extra.x,extra.y,{c:"#d6b3ff"},.3);
+          deal(extra,a.atk * (rune===2 ? .92:.64),false);
+          if(W.hero!==h || W.clear || menu) return;
+        }
+        if(rune===3) fxW("halo",focus.x,focus.y,{r:155,c:"#ff7623"},.37);
+      }
     }
-    fxW("halo", h.x, h.y, {
-      r: range,
-      c: ["#ffd870", "#52d6ff", "#ff7239"][i],
-    });
+    if (i===2 || (oldX!==h.x || oldY!==h.y))
+      fxW("halo",h.x,h.y,{r:range,c:stroke.base},.31);
     pop(h, hotbarNames(j)[i], "#ffdc80", 23);
     tone(310, 52, 0.22, 0.12, "triangle");
-    impact(0.24, 0.44, 2100);
+    if (!focus) return;
   }
   afterSkill(i, W);
   W.cool[i] = [3.5, 7, 14, 16][i] * a.cd;
@@ -975,28 +1003,21 @@ function approachTarget(t, dt) {
   )
     walkW(h, t, a.speed * (W.type === "brick" && W.carry ? 0.62 : 1), dt);
   if (d <= a.range + 10 && h.cd <= 0) {
+    const active=striking(), step=beginStroke(h,W.time,t);
     h.swing = 0.24;
-    h.cd = r.job === 1 ? 0.39 : 0.51;
+    h.cd = (r.job===1 ? .39 : .51) * (active ? .62 : 1);
     h.face = t.x > h.x ? 1 : -1;
-    if (a.range > 110)
-      fxW(
-        "shot",
-        h.x,
-        h.y - 50,
-        { tx: t.x, ty: t.y - 27, c: r.job === 2 ? "#ff8923" : "#fff5bc" },
-        0.2,
-      );
-    else fxW("slash", h.x, h.y - 31, { f: h.face }, 0.25);
+    if (!keys.striking) keys.strikeUntil=0;
+    if (active && step===3) pop(h, "重擊", "#ffdb75", 23);
     if (r.job === 0 || r.job === 2) {
       for (let m of W.mobs)
         if (m !== t && m.alive && distance(m, r.job === 0 ? h : t) < 100)
           deal(m, a.atk * 0.68);
     }
-    deal(t, a.atk);
-    tone(140, 42, 0.14, 0.04);
-    impact(0.08, 0.18, 2200);
+    deal(t,a.atk * (step===3 && active ? 1.48 : 1));
+    if(W.hero!==h || menu || W.clear) return;
   }
-  if (r.afk && t.alive) {
+  if (r.afk && t.alive && !keys.axis && !striking() && !skillAim) {
     if (d < a.range + 64 && W.cool[0] === 0) worldCast(0, true);
     else if (d < 298 && !W.cool[1]) worldCast(1, true);
     else if (
@@ -1363,12 +1384,9 @@ function worldStep(dt) {
   schoolTick(W, dt);
   h.hp = Math.min(h.hp, a.hp);
   if (W.time - h.lastHit > 4) h.hp = Math.min(a.hp, h.hp + a.hp * dt * 0.055);
-  let dx =
-      +(keys.has("d") || keys.has("arrowright")) -
-      +(keys.has("a") || keys.has("arrowleft")),
-    dy =
-      +(keys.has("s") || keys.has("arrowdown")) -
-      +(keys.has("w") || keys.has("arrowup"));
+  bufferedCast();
+  if (menu || W.clear || W.hero !== h) return;
+  const {dx,dy,speed} = readDrive();
   if (W.out && !dx && !dy) outPilot(dt);
   if (W.hall && !dx && !dy) hallPilot(dt);
   if (W.voyage && !dx && !dy) voyageSteer(dt);
@@ -1382,7 +1400,7 @@ function worldStep(dt) {
     walkW(
       h,
       { x: h.x + dx * 70, y: h.y + dy * 70 },
-      a.speed * (W.type === "brick" && W.carry ? 0.62 : 1),
+      a.speed * speed * (W.type === "brick" && W.carry ? 0.62 : 1),
       dt,
     );
   } else if (W.to) {
@@ -1438,6 +1456,13 @@ function worldStep(dt) {
     if (W.type === "escort" && r.afk && !W.to && !W.target && W.manual <= 0)
       walkW(h, { x: W.passenger.x + 95, y: 675 }, a.speed, dt);
     let t = W.target;
+    if (striking() && !W.jump && !aidActive()) {
+      const close = live.filter(m => distance(m,h) <= a.range+10);
+      const seek = !dx && !dy && !W.to && !W.hall && !W.out && !W.voyage;
+      t = close.includes(t) ? t : nearest(h,close.length ? close : seek ? live : []);
+      if (t && seek && !close.length) W.manual=0;
+      W.target=t || null;
+    }
     if (t) {
       approachTarget(t, dt);
       if (menu || W.hero !== h) return;
@@ -1451,6 +1476,11 @@ function worldStep(dt) {
       )
         approachTarget(e, dt);
     }
+  }
+  if (striking() && !W.jump && h.cd<=0 && !W.gather) {
+    const last=blows.get(h);
+    freeSwing(h,W.time,keys);
+    if(last!==blows.get(h)) tone(215,66,.08,.018,"triangle");
   }
   if (r.afk && h.hp < a.hp * 0.56 && !W.cool[3]) worldCast(3, true);
   if (

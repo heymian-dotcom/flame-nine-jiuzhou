@@ -127,12 +127,7 @@ function leapTo(point = null) {
   if (!breezeReady()) return;
   const h = W.hero,
     r = p.r;
-  let dx =
-      +(keys.has("d") || keys.has("arrowright")) -
-      +(keys.has("a") || keys.has("arrowleft")),
-    dy =
-      +(keys.has("s") || keys.has("arrowdown")) -
-      +(keys.has("w") || keys.has("arrowup"));
+  let {dx,dy}=readDrive();
   const target = point || W.to;
   if (target && (point || (!dx && !dy))) {
     dx = target.x - h.x;
@@ -141,7 +136,7 @@ function leapTo(point = null) {
   if (!dx && !dy) dx = h.face || 1;
   const length = Math.hypot(dx, dy),
     dist = Math.min(
-      target && (!keys.size || point) ? length : 1e6,
+      target && ((!keys.size && !keys.axis) || point) ? length : 1e6,
       262 + r.stepMaster * 8,
     );
   let tx = clamp(h.x + (dx / length) * dist, 183, 2110),

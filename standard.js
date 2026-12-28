@@ -712,7 +712,7 @@ function enterBridge(side, counter = false) {
     btn("返回國戰", "exitBridge()");
   document.body.append(loading);
   if (window.inlineThree) frame.srcdoc = window.inlineThree;
-  else frame.src = "three.html?v=7.1";
+  else frame.src = "three.html?v=7.2";
   document.body.append(frame);
   q.timer = setTimeout(() => {
     if (bridgeSession === q && !q.started)
@@ -776,6 +776,7 @@ function exitBridge(after = 0) {
   bridgeSession = null;
   window.fieldQuiet7 = false;
   clearTimeout(q.timer);
+  for (const pad of touchPads) if (pad.box.ownerDocument===q.frame.contentDocument) pad.dispose();
   q.frame.remove();
   $("stdLoader")?.remove();
   keys.clear();

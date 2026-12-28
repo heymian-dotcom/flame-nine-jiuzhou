@@ -154,6 +154,7 @@ function m21Hurt(b, u, amount) {
         amount * b.danger * (b.f === 1 ? 0.79 : 1) * (b.wards > 0 ? 0.37 : 1),
     );
     u.flash = 0.17;
+    if (u===b.h) u.guardFlash=b.t;
   } else {
     if (u.barrier) return;
     if (b.king === u && b.units.some((k) => k.kind === 4 && k.hp > 0)) return;
@@ -176,6 +177,7 @@ function m21Use(b, k) {
     k > 3
   )
     return;
+  if(b.pad) beginStroke(b.h,b.t,b.aim,[0,3,2,1][k]);
   if (k === 3) return m21Technique(b);
   const h = b.h;
   if (k === 0) {
@@ -302,11 +304,12 @@ function m21Step(b, dt) {
       +(K.has("a") || K.has("arrowleft")),
     dy =
       +(K.has("s") || K.has("arrowdown")) - +(K.has("w") || K.has("arrowup"));
+  if(K.axis) ({dx,dy}=K.axis);
   if (dx || dy) b.to = null;
   let dest = dx || dy ? { x: h.x + dx * 60, y: h.y + dy * 60 } : b.to;
   h.walk = !!dest && distance(h, dest) > 2;
   if (h.walk)
-    m21Move(h, dest, dt * (b.seal === 3 ? 285 : 235) * (b.speed > 0 ? 1.6 : 1));
+    m21Move(h, dest, dt * (K.axis?.speed || 1) * (b.seal === 3 ? 285 : 235) * (b.speed > 0 ? 1.6 : 1));
   if (b.herb && distance(b.herb, h) < 45) {
     h.hp = Math.min(h.max, h.hp + 25);
     w.hp = Math.min(w.max, w.hp + 20);
@@ -333,11 +336,13 @@ function m21Step(b, dt) {
       .sort((a, d) => distance(a, h) - distance(d, h));
   h.fire -= dt;
   if (targets.length && h.fire <= 0) {
-    h.fire = b.speed > 0 ? 0.29 : 0.48;
+    h.fire = b.pad?.active() ? .26 : b.speed > 0 ? 0.29 : 0.48;
     if (b.lifesteal > 0) h.hp = Math.min(h.max, h.hp + 4);
     h.flip = (b.aim || targets[0]).x < h.x;
     let u = targets.includes(b.aim) ? b.aim : targets[0];
+    if(b.pad) beginStroke(h,b.t,u);
     m21Hurt(b, u, 17);
+    if(b.pad) registerContact(h,u,b.t);
     b.shots.push({ x: h.x, y: h.y, target: u, t: 0.17, color: "#ffe99a" });
     b.allies.forEach((a, j) => {
       let v = targets[(j + (b.f === 2 ? 1 : 0)) % targets.length];
@@ -345,6 +350,7 @@ function m21Step(b, dt) {
       b.shots.push({ x: a.x, y: a.y, target: v, t: 0.14, color: "#a5fff0" });
     });
   }
+  if(h.fire<=0) b.pad?.swing(h,b.t);
   b.hazard -= dt;
   if (b.hazard <= 0) {
     let index =

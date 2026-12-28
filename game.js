@@ -461,6 +461,7 @@ function closePanel() {
   mixScore();
 }
 function modal(type, title, body, actions = "", closable = true) {
+  clearHands();
   const keepScroll =
     menu === type ? document.querySelector(".scroll")?.scrollTop || 0 : 0;
   menu = type;
@@ -704,6 +705,7 @@ function panel(type) {
     modal(
       type,
       "遊戲設定",
+      row("搖桿、瞄準同震動", btn("雙手操控", "controlsPanel()")) +
       row("本次遊戲靜音", btn(quietSession ? "解除靜音" : "全部靜音", "toggleQuiet()")) +
       row(
         "背景音樂",

@@ -203,6 +203,7 @@ function drawBridgeHero(c, u, x, y, t, img) {
     w = Math.min(r.mounted ? 129 : 114, Math.max(100, y - 108));
   c.save();
   c.translate(x, Math.max(210, y));
+  fighterPose(c,u,t,w,u.marching);
   if (u.flash > 0) c.globalAlpha = 0.87;
   let ok = true;
   if (r.bRegalia && !inAir())
@@ -285,6 +286,7 @@ function gloryHall(
  <strong>${ride ? a[1] : a[0]}　<span>戰力 ${num(attrs().power)}</span></strong>
  </div><div>${[3, 4, 5].map(item7).join("")}</div></div>
  <div class="regalTabs">${btn("步戰", "gloryHall(" + n + ",false)", !ride) + btn("神騎", "gloryHall(" + n + ",true)", ride) + btn("光效 · " + ["關", "微光", "璀璨"][r.bGleam], "gloryLight(" + n + "," + ride + ")")}</div>
+ <div class="tryMove"><span>${hotbarNames(r.job)[2]}　·　<b style="color:${steelArts[steelIndex()][2]}">${steelArts[steelIndex()][0]}</b>　·　${["","鳳翼","冰晶","雷光"][n]}</span><button id="testCast9">試招</button></div>
  <div class="stdHint">${!unlock ? left : on ? "已穿戴　·　按 T 落馬或上馬" : "試身中　·　換外觀保留裝備、強化同騎術"}</div>` +
     row(
       "光階　" +
@@ -308,15 +310,25 @@ function gloryHall(
   );
   const cv = $("costume7"),
     cx = cv.getContext("2d");
-  let last = 0;
+  let last = 0, startAt = -Infinity;
+  const dummy = {x: 282, y: 369, face: 1};
+  $("testCast9").onclick = cv.onclick = () => {
+    beginStroke(dummy, 0, {x: 474, y: 331}, 2, null, n);
+    blows.get(dummy).marks.push({x:474, y:302, angle:-.2, crit:true});
+    startAt = performance.now();
+  };
   const loop = (t) => {
     if (!cv.isConnected) return;
     if (t - last > 32) {
       cx.clearRect(0, 0, 620, 550);
       cx.save();
+      const phase = (t - startAt) / 2150;
+      const active = phase >= 0 && phase < .52;
       cx.translate(310, 482);
-      paintRegalia(cx, 452, t / 1000, 1, 0, false, n, ride);
+      if (active) fighterPose(cx, dummy, phase, 340);
+      paintRegalia(cx, 452, t / 1000, 1, active ? .2 : 0, false, n, ride);
       cx.restore();
+      if (active) drawStroke(cx, dummy, phase, 1.36);
       last = t;
     }
     requestAnimationFrame(loop);

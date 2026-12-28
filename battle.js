@@ -130,6 +130,7 @@ function shout(msg) {
   game.msgT = 1.65;
 }
 function start(siege = false, plan = null) {
+  clearHands();
   $("siegeOrders").hidden = true;
   $("hint").textContent = "點地面移動 · 點敵軍鎖定 · 靠近自動揮刀";
   $("hint").style.display = "";
@@ -286,6 +287,7 @@ function toggleAuto() {
   toast(game.auto ? "自動追擊及施招" : "手動走位 · 近身自動普攻");
 }
 function pauseGame() {
+  clearHands();
   if (!game || game.ended) return;
   game.paused = true;
   mixScore();
@@ -313,6 +315,7 @@ function pauseGame() {
   );
 }
 function home() {
+  clearHands();
   terminateSeries();
   cancelAnimationFrame(frame);
   game = null;
@@ -408,6 +411,8 @@ function hit(u, power, hero = false) {
         ),
     );
   u.hp -= damage;
+  if(u===g.hero && damage>0)u.guardFlash=g.t;
+  if (hero && damage>0) registerContact(g.hero,u,g.t,crit,u.hp<=0);
   u.hit = 0.105;
   if (
     hero ||
@@ -455,6 +460,7 @@ function cast(i, auto = false) {
       if (!auto) toast("氣血已滿");
       return;
     }
+    beginStroke(h,g.t,null,3);
     for (let u of [h, g.cart].filter(Boolean)) {
       let v = Math.min(
         u.max - u.hp,
@@ -471,6 +477,7 @@ function cast(i, auto = false) {
       if (!auto) toast("附近未有敵軍");
       return;
     }
+    beginStroke(h,g.t,near,i);
     let targets = foes.filter((u) => distance(u, h) <= [184, 470, 380][i]);
     if (i === 0) {
       slash(h, 189, "#ffb12e");
@@ -515,13 +522,7 @@ function rally() {
   fx("ring", g.hero, { r: 350, c: "#ffb423" }, 0.65);
 }
 function control(g, enemies, dt) {
-  let h = g.hero,
-    dx =
-      +(keys.has("d") || keys.has("arrowright")) -
-      +(keys.has("a") || keys.has("arrowleft")),
-    dy =
-      +(keys.has("s") || keys.has("arrowdown")) -
-      +(keys.has("w") || keys.has("arrowup"));
+  const h = g.hero, {dx,dy,speed} = readDrive();
   if (g.lock?.hp <= 0) g.lock = null;
   let target =
     g.lock ||
@@ -535,21 +536,22 @@ function control(g, enemies, dt) {
   if (dx || dy) {
     g.to = g.lock = null;
     g.manual = 1;
-    move(h, h.x + dx * 60, h.y + dy * 60, dt);
+    move(h, h.x + dx * 60, h.y + dy * 60, dt * speed);
   } else if (g.to) {
     move(h, g.to.x, g.to.y, dt);
     if (distance(h, g.to) < 4) g.to = null;
-  } else if (target && (g.lock || (g.auto && g.manual <= 0))) {
+  } else if (target && (striking() || g.lock || (g.auto && g.manual <= 0))) {
     if (distance(h, target) > (target.goal ? 12 : h.range - 12))
       move(h, target.x, target.y, dt);
   } else if (!target && g.cart && g.auto && g.manual <= 0)
     move(h, g.cart.x + 85, g.cart.y, dt);
   if (target && target.hp > 0 && distance(h, target) <= h.range && h.cd <= 0) {
     h.face = target.x > h.x ? 1 : -1;
+    beginStroke(h,g.t,target);
     if (h.range > 110) fx("arrow", h, { tx: target.x, ty: target.y }, 0.19);
     else slash(h, 99, "#ffe08e");
     h.swing = 0.2;
-    h.cd = g.job === 1 ? 0.33 : 0.46;
+    h.cd = striking() ? (g.job===1 ? .24 : .31) : g.job === 1 ? 0.33 : 0.46;
     tone(135, 48, 0.12, 0.062, "triangle");
     impact(0.13, 0.24, 2100);
     if (h.range > 110) {
@@ -560,7 +562,8 @@ function control(g, enemies, dt) {
           hit(u, h.atk, true);
     } else for (let u of enemies) if (distance(h, u) < 99) hit(u, h.atk, true);
   }
-  if (g.auto) {
+  if (h.cd<=0) freeSwing(h,g.t,keys);
+  if (g.auto && !keys.axis && !striking()) {
     if (h.hp < h.max * 0.59 || (g.cart && g.cart.hp < g.cart.max * 0.6))
       cast(3, true);
     if (target && target.hp > 0) {
@@ -999,8 +1002,12 @@ function unit(u, dead = false) {
       );
   }
   ctx.save();
-  ctx.translate(u.face * lunge * 11, 0);
-  ctx.rotate(u.face * (lunge * 0.16 + drift * 0.05));
+  if(hero) fighterPose(ctx,u,g.t,w,u.walk);
+  else {
+    recoilPose(ctx,u,g.t);
+    ctx.translate(u.face * lunge * 11, 0);
+    ctx.rotate(u.face * (lunge * 0.16 + drift * 0.05));
+  }
   if(hero&&!p.r.bRegalia)armorFX(ctx,w,g.t,u.face,u.swing,u.walk,0);
   if (hero && !p.r.bRegalia) {
     paintPlume(ctx, w, g.t);
@@ -1244,7 +1251,8 @@ function draw() {
   const mid = followField(canvas, h.x, 1280);
   ctx.clearRect(0, 0, 1280, 720);
   ctx.save();
-  if (!p.r.shakeOff)
+  contactShake(ctx,g.hero,g.t);
+  if (!p.r.shakeOff && !reduceMotion.matches)
     ctx.translate(rand(-g.shake, g.shake), rand(-g.shake, g.shake));
   if (g.grand) paintGrand();
   if (g.waybill) paintPost(g);
@@ -1281,6 +1289,7 @@ function draw() {
     else unit(u);
   }
   top.reverse().forEach((u) => unit(u));
+  drawStroke(ctx,h,g.t,.85);
   showEcho(g, ctx);
   drawArmyDragon(g, ctx);
   for (let e of g.fx) if (e.type !== "fall") effect(e);

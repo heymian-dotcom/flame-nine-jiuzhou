@@ -81,7 +81,7 @@ function skillPanel() {
   modal(
     "tech",
     title + " · 武學",
-    top +
+    top + '<p class="artHint">'+artLabel()+'</p>' +
       row(
         "主修 " +
           (mainSchool()?.branch || "未選") +

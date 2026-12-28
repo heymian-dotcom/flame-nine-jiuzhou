@@ -472,6 +472,7 @@ function cupDamage(src, target, n) {
   if (a.isle) shoalRecord(src, target, delta);
   target.hp -= delta;
   target.hit = 0.1;
+  if(src===W.hero) registerContact(src,target,W.time);
   if (src === W.hero || target === W.hero)
     pop(target, "−" + delta, src === W.hero ? "#fff1a4" : "#ff9a85", 17);
   if (target.hp > 0) return;
@@ -550,6 +551,7 @@ function cupCast(i) {
     u.hp = Math.min(u.max, u.hp + u.max * 0.4);
     pop(u, "回氣", "#a7ffc1", 22);
   }
+  beginStroke(u,W.time,i===0?cupFoe(u):null,i);
   W.cool[i] = [4.2, 8.5, 14, 18][i];
   tone(370, 840, 0.14);
 }
@@ -616,12 +618,7 @@ function cupWalk(u, foe, dt) {
   let aim,
     stop = 7;
   if (hero) {
-    const hor =
-      +(keys.has("d") || keys.has("arrowright")) -
-      +(keys.has("a") || keys.has("arrowleft"));
-    const vert =
-      +(keys.has("s") || keys.has("arrowdown")) -
-      +(keys.has("w") || keys.has("arrowup"));
+    const {dx:hor,dy:vert}=readDrive();
     if (hor || vert) {
       W.to = W.target = null;
       W.manual = 0.45;
@@ -637,7 +634,7 @@ function cupWalk(u, foe, dt) {
   if (!aim) aim = a.isle ? shoalGoal(u, foe) : cupGoal(u, foe);
   if (aim === foe && foe !== a.carrier) stop = u.range * 0.77;
   const speed =
-    u.speed *
+    u.speed * (hero && keys.axis ? keys.axis.speed : 1) *
     (a.isle ? 1 - u.bag * 0.085 : u === a.carrier ? 0.71 : 1) *
     (u.haste > 0 ? 1.85 : 1) *
     (u.slow > 0 ? 0.55 : 1);
@@ -735,7 +732,8 @@ function cupStep(dt) {
     if (foe && !foe.dead && u.cd <= 0 && distance(u, foe) < u.range) {
       u.swing = 0.12;
       u.face = foe.x > u.x ? 1 : -1;
-      u.cd = 0.83;
+      u.cd = u === h && striking() ? .46 : .83;
+      if (u===h) beginStroke(u,W.time,foe);
       if (u.range > 130)
         fxW(
           "shot",
@@ -942,6 +940,7 @@ function paintCup() {
   }
   if (a.carrier) seal(a.carrier.x, a.carrier.y - (a.carrier === h ? 151 : 120));
   for (let e of W.effects) drawFX(e);
+  drawStroke(c,W.hero,W.time);
 }
 function updateCup() {
   if (W.cup?.isle) return updateShore(W.cup);

@@ -247,6 +247,7 @@ function labWound(v, pow, special = false) {
     pop(h, "燈傷 " + v.wounds + " 層", "#fca68d", 20);
   }
   h.hp -= d;
+  h.guardFlash = W.time;
   h.hit = 0.11;
   h.lastHit = W.time;
   floatingHit(h, d, false, "#ff8c71", 21, false, true);
@@ -490,7 +491,7 @@ function labNavigate(v, dx, dy, dt) {
       v,
       h,
       { x: h.x + dx * 88, y: h.y + dy * 88 },
-      pace,
+      pace * (keys.axis?.speed || 1),
       dt,
       true,
     );
@@ -574,12 +575,8 @@ function labStep(dt) {
       if (m.alive && distance(m, h) < 341)
         deal(m, a.atk * v.perks[5] * 11, false);
   }
-  const dx =
-      +(keys.has("d") || keys.has("arrowright")) -
-      +(keys.has("a") || keys.has("arrowleft")),
-    dy =
-      +(keys.has("s") || keys.has("arrowdown")) -
-      +(keys.has("w") || keys.has("arrowup"));
+  bufferedCast();
+  const {dx,dy}=readDrive();
   schoolTick(W, dt);
   labNavigate(v, dx, dy, dt);
   const list = W.mobs.filter(
@@ -595,6 +592,7 @@ function labStep(dt) {
     ) || nearest(h, list);
   W.enemy = W.target = t || null;
   if (t) approachTarget(t, dt);
+  if(h.cd<=0) freeSwing(h,W.time,keys);
   if (h.hp <= 0) return labFinish(false);
   labPoint(v, dt);
   if (v.done) return;

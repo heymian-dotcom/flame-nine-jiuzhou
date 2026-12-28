@@ -13,9 +13,15 @@ function comfortDefaults() {
     fieldLabel: 0,
     ecoMode: false,
     shakeOff: false,
+    padSize: 0,
+    padGain: 0,
+    tapOnly: false,
+    touchBuzz: false,
   };
 }
 function readComfort(r) {
+  r.padSize = Math.min(2, r.padSize);
+  r.padGain = Math.min(2, r.padGain);
   r.hitText = Math.min(2, r.hitText);
   r.fieldLabel = Math.min(2, r.fieldLabel);
   r.talentMode = Math.min(r.talentMode, talentStyles.length - 1);

@@ -453,15 +453,13 @@ function herdStep(dt) {
     (i === 4 || i === 8 ? 1 + 0.5 * Math.sin(v.t * 2.5) : 1) *
     (v.slow > 0 || v.coast > 0 ? 0.03 : 1);
   walkW(m, v.goal, speed, dt);
-  let dx =
-      +(keys.has("d") || keys.has("arrowright")) -
-      +(keys.has("a") || keys.has("arrowleft")),
-    dy =
-      +(keys.has("s") || keys.has("arrowdown")) -
-      +(keys.has("w") || keys.has("arrowup"));
+  const {dx, dy, speed: pace} = readDrive();
   if (dx || dy) {
-    v.follow = false;
-    W.to = { x: h.x + dx * 69, y: h.y + dy * 69 };
+    v.auto = v.follow = false;
+    W.to = null;
+    walkW(h, { x: h.x + dx * 69, y: h.y + dy * 69 },
+      a.speed * pace * (v.sprint > 0 ? 1.85 : 1), dt);
+    return;
   }
   if (v.auto) {
     v.follow = true;

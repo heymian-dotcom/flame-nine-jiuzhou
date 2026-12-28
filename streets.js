@@ -315,12 +315,7 @@ function streetMove(b, dt) {
     r = p.r,
     q = streetTarget(b);
   h.walk = false;
-  const dx =
-      +(keys.has("d") || keys.has("arrowright")) -
-      +(keys.has("a") || keys.has("arrowleft")),
-    dy =
-      +(keys.has("s") || keys.has("arrowdown")) -
-      +(keys.has("w") || keys.has("arrowup"));
+  const {dx,dy,speed}=readDrive();
   const race =
     Math.min(395, a.speed) *
     (b.fast > 0 ? 1.57 : 1) *
@@ -347,7 +342,7 @@ function streetMove(b, dt) {
   if (dx || dy) {
     W.to = null;
     W.manual = 0.66;
-    walkW(h, { x: h.x + dx * 77, y: h.y + dy * 77 }, race, dt);
+    walkW(h, { x: h.x + dx * 77, y: h.y + dy * 77 }, race * speed, dt);
   } else if (W.to) {
     walkW(h, W.to, race, dt);
     if (distance(h, W.to) < 5) W.to = null;

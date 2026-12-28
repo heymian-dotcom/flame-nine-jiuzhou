@@ -1,0 +1,235 @@
+/* Direction and strike pads shared by the world, the expedition and both army modes. */
+.handControls {
+  --dial: clamp(86px, 27vw, 130px);
+  --u: min(1vw, 4.8px);
+  display: none;
+  position: absolute;
+  inset: auto 0 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  z-index: 2;
+}
+.direction,
+.handControls button.strikeKey {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+}
+.handControls * {
+  box-sizing: border-box;
+}
+.handControls .direction {
+  width: calc(var(--dial) * var(--ring-scale));
+  aspect-ratio: 1;
+  font-size: calc(var(--dial) * var(--ring-scale) * 0.1);
+  left: calc(var(--u) * 17.3);
+  bottom: calc(var(--u) * 15.7);
+  transform: translate(-50%, 50%);
+  color: #d69e51;
+  border: 1px solid #d8ac62;
+  background: radial-gradient(
+    circle,
+    #120805 28%,
+    #74451b 29%,
+    #27160ebd 30%,
+    #100905ed 64%,
+    #4f2c12 65%,
+    #c68839 67%,
+    #37210d 69%
+  );
+  box-shadow:
+    0 0 0 0.28em #180d06bf,
+    0 0 0 0.35em #95673998,
+    inset 0 0 0.45em 0.28em #3f2915;
+}
+.direction > * {
+  pointer-events: none;
+}
+.direction i {
+  position: absolute;
+  width: 0.92em;
+  height: 0.92em;
+  background: linear-gradient(135deg, #ffe194 30%, #bc7130);
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+  transform: rotate(var(--turn, 0deg)) translateY(-3.84em);
+}
+.direction i:nth-child(2) {
+  --turn: 90deg;
+}
+.direction i:nth-child(3) {
+  --turn: 180deg;
+}
+.direction i:nth-child(4) {
+  --turn: 270deg;
+}
+.direction::before,
+.direction::after {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 43deg,
+    #dfab6333 0deg 4deg,
+    transparent 4deg 90deg
+  );
+}
+.direction.moving::after {
+  inset: -5%;
+  background: conic-gradient(
+    from 65deg,
+    transparent,
+    #ffcd76 25deg,
+    transparent 50deg
+  );
+  mask: radial-gradient(closest-side, transparent 77%, #000);
+  transform: rotate(var(--angle));
+  filter: drop-shadow(0 0 6px #ffc462);
+}
+.direction b {
+  width: 4.28em;
+  height: 4.28em;
+  border: 1.5px solid #ffe6a0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 48% 25%, #b58043, #5c361b 56%, #160b07);
+  box-shadow:
+    inset 0 0 0 0.23em #351c0d,
+    inset 0 0 0 0.32em #d49242,
+    0 3px 9px #080302;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+.direction b:after {
+  content: "";
+  width: 46%;
+  height: 46%;
+  transform: rotate(45deg);
+  border: 1px solid #ffd686;
+  background: linear-gradient(135deg, #ffe4ae, #a76a27);
+  box-shadow: inset 0 0 0 0.34em #603719;
+}
+.direction.moving b {
+  box-shadow:
+    inset 0 0 0.4em 0.2em #ad6f1d,
+    0 0 1.3em #ffa127bc;
+}
+.handControls button.strikeKey {
+  --hue: var(--steel, #ff9436);
+  background: radial-gradient(
+    circle at 50% 40%,
+    #8e3517 0%,
+    #3d110a 58%,
+    #170906 59%
+  );
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--hue), #5a0800 48%),
+    #270e09 57%,
+    #190c07 59%
+  );
+  color: #ffe8ac;
+  border: 2px solid #fff0b1;
+  box-shadow:
+    inset 0 0 0 2px #51200b,
+    inset 0 0 0 3px #daa655,
+    0 0 0 3px #603314,
+    0 0 16px var(--hue);
+  right: calc(var(--u) * 8);
+  bottom: calc(var(--u) * 1.8);
+  width: calc(var(--u) * 20.4);
+  height: calc(var(--u) * 20.4);
+  font: 700 clamp(12px, 3.22vw, 16px) serif;
+}
+.handControls button.strikeKey svg {
+  width: 68%;
+  height: 68%;
+  transform: translateY(-6%);
+  filter: drop-shadow(0 0 4px var(--hue));
+  stroke: none;
+  pointer-events: none;
+}
+.strikeKey span {
+  position: absolute;
+  bottom: 3%;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-shadow:
+    0 1px 3px black,
+    0 0 4px black;
+  pointer-events: none;
+}
+.strikeKey:after {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  border: 1px solid #d7963eab;
+}
+.handControls button.strikeKey.held {
+  transform: scale(0.94);
+  filter: brightness(1.4);
+}
+.strikeKey.held:after {
+  animation: strikePulse 0.34s infinite;
+}
+@keyframes strikePulse {
+  to {
+    transform: scale(1.23);
+    opacity: 0;
+  }
+}
+button.pressed9 {
+  filter: brightness(1.47) drop-shadow(0 0 5px #ffdb76);
+}
+button.cancel9 {
+  filter: grayscale(0.6);
+  box-shadow: 0 0 0 4px #ff563c;
+}
+#hotbar button,
+#counter button,
+#skills button,
+.m21Pad button,
+.spell,
+#cupSpells button,
+#cupOrders button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+@media (orientation: portrait), (pointer: coarse) and (orientation: landscape) {
+  .handControls {
+    display: block;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .handControls {
+    --dial: min(15vw, 26dvh);
+    --u: min(0.53vw, 1.16dvh);
+    bottom: 18%;
+  }
+  .handControls .direction {
+    left: 10%;
+  }
+  .handControls button.strikeKey {
+    right: 6%;
+    bottom: 18px;
+    font-size: clamp(9px, 2.45dvh, 15px);
+  }
+  .handControls button.strikeKey span {
+    bottom: -13%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strikeKey.held:after {
+    animation: none;
+  }
+}

@@ -171,7 +171,7 @@ function paintUnit(u) {
     );
   c.save();
   c.translate(
-    x + Math.max(0, u.swing || 0) * 40 * (u.face || 1),
+    x + (hero ? 0 : Math.max(0, u.swing || 0) * 40 * (u.face || 1)),
     y +
       3 -
       Math.abs(bob) -
@@ -179,7 +179,11 @@ function paintUnit(u) {
         ? (W.jump?.lift || 0) + (inAir() ? 14 + Math.sin(W.time * 3) * 5 : 0)
         : 0),
   );
-  if (u.swing > 0) c.rotate(u.face * 0.13);
+  if (hero) fighterPose(c,u,W.time,size,u.walk);
+  else {
+    recoilPose(c,u,W.time);
+    if (u.swing > 0) c.rotate(u.face * 0.13);
+  }
   if (u.hit > 0) c.filter = "brightness(1.8)";
   const wearingGlory=hero&&!inAir()&&!echoHero()&&r.bRegalia;
   if(hero&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0);
@@ -532,6 +536,7 @@ function drawWorld() {
   c.setTransform(land.width / vw, 0, 0, land.height / vh, 0, 0);
   c.clearRect(0, 0, vw, vh);
   c.translate(-x, -y);
+  contactShake(c,h,W.time);
   fieldTexture(c, 2304, 1296);
   if (W.jump) drawLeap();
   if (arena && !W.out && !W.lab) palaceScenery();
@@ -590,6 +595,8 @@ function drawWorld() {
     meter(W.flag.x, W.flag.y - 91, W.flag.hp / W.flag.max, 84, "#74f796");
   }
   for (let a of W.nodes) if (a.kind !== "npc") paintNode(a);
+  floorWake(c,h,W.time);
+  drawAim(c);
   let units = [
     ...W.mobs.filter((m) => m.alive),
     ...W.nodes.filter((a) => a.kind === "npc"),
@@ -607,6 +614,7 @@ function drawWorld() {
   if (W.gather) meter(h.x, h.y + 26, W.gather.t / W.gather.max, 126, "#fdd573");
   showEcho(W, c);
   for (let e of W.effects) drawFX(e);
+  drawStroke(c,h,W.time);
   renderCaptions();
   if (arena) courtParticles();
   if (
@@ -706,7 +714,9 @@ land.onpointerdown = (e) => {
     land.setPointerCapture?.(e.pointerId);
     return skyTouch(e);
   }
-  startStick(e);
+  if (!startStick(e)) pointWorld(e);
+};
+function pointWorld(e) {
   let { x, y } = worldPoint(e),
     m = W.cam;
   if (m) {
@@ -723,7 +733,7 @@ land.onpointerdown = (e) => {
       } else W.lastLeap = { ...to, t: W.time };
     } else W.lastLeap = null;
   }
-};
+}
 function mapDraw() {
   let m = mini;
   m.clearRect(0, 0, 180, 180);
@@ -1730,14 +1740,14 @@ function updateWorldUI(force = false) {
         .map((a) => '<div style="color:' + a.c + '">' + a.s + "</div>")
         .join(""),
     );
-  if ($("hotbar").dataset.job !== String(r.job)) {
-    $("hotbar").dataset.job = r.job;
+  if ($("hotbar").dataset.job !== hotbarNames(r.job).join()) {
+    $("hotbar").dataset.job = hotbarNames(r.job).join();
     $("hotbar").innerHTML =
       '<button id="hunt" onclick="autoHunt()"></button>' +
       hotbarNames(r.job)
         .map(
           (n, i) =>
-            '<button class="skill" onclick="worldCast(' +
+            '<button class="skill" data-slot="' + i + '" onclick="castByHand(' +
             i +
             ')">' +
             icon(12 + i) +
@@ -1761,6 +1771,7 @@ function updateWorldUI(force = false) {
   setWorld("leapNow", W.stepLeft > 0 ? W.stepLeft.toFixed(1) : "輕功");
   for (let i = 0; i < 4; i++)
     setWorld("wait" + i, W.cool[i] > 0 ? "" + Math.ceil(W.cool[i]) : "");
+  $("realm").style.setProperty("--steel",steelArts[steelIndex()][1]);
   $("realm").classList.toggle("assisted", aidActive());
   $("realm").classList.toggle("huntActive", !!W.training?.patrol);
   $("hunt").className = r.afk ? "hunting" : "";

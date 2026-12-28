@@ -174,11 +174,14 @@ function unit(u, tick) {
         : u.s
           ? ["army", u.role ? 5 : 4, !u.flip]
           : ["army", u.role ? 2 : 1, u.flip];
+  c.save();
+  if(!hero) {c.translate(x,y);parent.recoilPose(c,u,tick);c.translate(-x,-y)}
   if (
     !hero ||
     !parent.drawBridgeHero(c, u, x + swing, y + 4 + bob, tick, assets.celestial)
   )
     image(skin[0], skin[1], x + swing, y + 4 + bob, size, skin[2], u.flash > 0);
+  c.restore();
   if (u.shield > 0 && hero) oval(x, y - 36, 46, 49, "#7affd628", "#ccffec", 3);
   if (!cap) {
     let col = sides[u.s];
@@ -286,6 +289,8 @@ function draw() {
   followCaptain();
   let t = b.t,
     h = b.hero;
+  c.save();
+  parent.contactShake(c,h,t);
   c.drawImage(assets.moat, 0, 0, 1672, 941);
   c.fillStyle = "#261c121c";
   c.fillRect(0, 0, 1672, 941);
@@ -409,7 +414,11 @@ function draw() {
     );
   for (let l of [0, 1, 2]) fortName(l);
   if (b.blast) txt("炮擊！", b.blast.x, b.blast.y + 65, "#fff3b0", 30);
-  if (!h.dead) unit(h, t);
+  if (!h.dead) {
+    unit(h, t);
+    parent.drawStroke(c,h,t,.81);
+  }
+  c.restore();
   if (!h.dead && h.hp < h.max * 0.24) {
     c.strokeStyle = "#ff200c66";
     c.lineWidth = 13;
@@ -560,6 +569,12 @@ async function begin(side) {
   if (!parent.enlist7(window, true)) return;
   scene = "field";
   b = field(side, seed++);
+  b.stroke = parent.beginStroke;
+  b.contact = (u,v,t)=>parent.registerContact(u,v,t,false,false,!audioOn);
+  b.pad = parent.mountPad($("hud"),b.keys,()=>{ if(b.auto) drive() });
+  parent.bindActions($("hud"),".spell,.route,#aid,#rally,#decree");
+  window.addEventListener("blur",b.pad.reset);
+  vertical.addEventListener("change",b.pad.reset);
   paused = false;
   stamp = -1;
   rate = 1;
@@ -614,6 +629,7 @@ function order(l) {
 }
 function pause(halt) {
   if (scene !== "field") return;
+  b.pad.reset();
   b.keys.clear();
   paused = halt;
   $("break").hidden = !halt;
@@ -653,6 +669,7 @@ function askExit() {
   parent.exitBridge();
 }
 function conclude() {
+  b.pad.dispose();
   scene = "end";
   $("end").hidden = false;
   $("hud").hidden = true;
@@ -785,6 +802,7 @@ requestAnimationFrame(tick);
 
 function drive() {
   if (!b || paused || b.finish !== null) return;
+  if(!b.auto) b.pad.reset();
   b.auto = !b.auto;
   b.nextDrive = 0;
   b.keys.clear();
