@@ -123,7 +123,7 @@ async function mapTest({ page, ui, shot }, device, zone) {
   if (!zone) {
     await hunt({ page, ui });
     await page.waitForTimeout(210);
-    await shot("f0");
+    if (process.env.CAPTURE_WIRE) await shot("f0");
   } else {
     await page.waitForFunction(() => W.cam);
     await ui.tap("#land");

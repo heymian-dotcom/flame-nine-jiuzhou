@@ -119,7 +119,7 @@ function image(name, i, x, y, w, mirror = false, flash = false) {
         name === "army"
           ? rects[i]
           : [(i % 3) * cw + 3, Math.floor(i / 3) * ch + 3, cw - 6, ch - 6];
-    if (!a.naturalWidth) return;
+    if (!parent.drawable80(a)) return;
     const part = document.createElement("canvas");
     // Avoid resampling a dense atlas for each of 216 figures per draw.
     const pixels = Math.ceil((w * canvas.width * (fullMap ? 1 : 2)) / 1672);

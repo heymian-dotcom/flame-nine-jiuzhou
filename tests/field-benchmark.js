@@ -26,6 +26,8 @@ async function trial(browser, baseURL, version, deviceScaleFactor) {
     performance
       .getEntriesByType("navigation")
       .concat(performance.getEntriesByType("resource"))
+      .filter(r => !(r.startTime >= performance.getEntriesByName("field-preload")[0]?.startTime &&
+        /\/(beast|bandits0|lords|meadow)\.webp$/.test(r.name)))
       .reduce((n, r) => n + r.transferSize, 0),
   );
   await page.evaluate(

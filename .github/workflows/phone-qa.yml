@@ -1,0 +1,31 @@
+name: Phone QA
+on:
+  push:
+    branches: ["codex/8.0.1-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cold-maps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53
+      options: --ipc=host
+    env:
+      BUILT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:wire
+      - run: node tests/phone/preload.js
+      - run: npm run test:phone -- F1
+      - run: npm run test:maps

@@ -283,6 +283,7 @@ function drawFalls() {
 // pixels from a canvas and never use CSS/canvas filters on the hot path.
 const whiteSprites = new WeakMap();
 function spriteHitImage(ctx, hit, img, x, y, w, h, dx, dy, dw, dh) {
+  if (!drawable80(img)) return;
   atlasPixel80(ctx,img,x,y,w,h,dx,dy,dw,dh);
   if (!hit || p.r.ecoMode || reduceMotion.matches) return;
   let sprites = whiteSprites.get(img);
