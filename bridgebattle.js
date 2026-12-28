@@ -351,9 +351,10 @@ function strike(b, u, a, dmg) {
   if (a.hp <= 0 || a.shield > 0) return;
   if (u?.me) {
     dmg *= b.equipment;
-    b.contact?.(u,a,b.t);
+
   }
   a.hp = Math.max(0, a.hp - dmg);
+  if (u?.me) b.contact?.(u,a,b.t,false,!a.hp);
   a.flash = 0.13;
   if(a.me) a.guardFlash=b.t;
   a.hit = b.t;
@@ -431,16 +432,22 @@ function manualTarget(b, q) {
 }
 function tactic(b, k) {
   const h = b.hero;
-  if (b.finish !== null || h.dead || b.cd[k] > 0) return;
-  b.stroke?.(h,b.t,k===0?h.aim:null,[0,3,2][k]);
+  if (b.finish !== null || h.dead) return;
+  if(!b.auto && b.buffer?.(b,b.cd[k],()=>tactic(b,k)))return;
+  if(b.cd[k]>0)return;
+  if(k!==0)b.stroke?.(h,b.t,null,[0,3,2][k]);
   if (k === 0) {
     b.cd[0] = 7.5;
+    function cleave(){
     circle(b, h, 170, gold);
     for (let u of b.units)
       if (u.s !== h.s && !u.dead && d2(u, h) < 170 ** 2) strike(b, h, u, 88);
     if (!h.s && b.phase < 2 && dist(h, route(b, 1)) < 180)
       strike(b, h, route(b, 1), 164);
     if (h.s && !b.phase && dist(h, b.cart) < 175) strike(b, h, b.cart, 209);
+    }
+    if(b.enqueue)b.enqueue({state:b,src:h,foe:h.aim,slot:0,manual:!b.auto,resolve:cleave});
+    else cleave();
   } else if (k === 1) {
     b.cd[1] = 15;
     circle(b, h, 213, cyan);
@@ -784,8 +791,10 @@ function action(b, u, dt) {
                 ? 1.02
                 : 0.54
               : 0.37;
-      if(me) b.stroke?.(u,b.t,enemy);
-      strike(b, u, enemy, hit);
+      if(me && b.enqueue)b.enqueue({state:b,src:u,foe:enemy,manual:!b.auto,resolve(){
+        if(!enemy.dead&&dist(u,enemy)<=u.range+(focus?43:0))strike(b,u,enemy,hit);
+      }});
+      else strike(b,u,enemy,hit);
       if (me || focus || u.role || dice(b) < 0.21)
         effect(
           b,
@@ -990,6 +999,7 @@ function advance(b, dt) {
     return;
   }
   for (let k = 0; k < 3; k++) b.cd[k] = Math.max(0, b.cd[k] - dt);
+  b.resolve?.(dt,b);
   commandHelp(b);
   intervention(b);
   if (b.nextCommand <= b.t) signal(b);

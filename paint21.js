@@ -73,7 +73,8 @@ function m21Start(i, l) {
     let delta = Math.min(0.22, (now - b.last) / 1000);
     b.last = now;
     if (!b.halt && !document.hidden) {
-      while (delta > 0 && !b.result) {
+      if(spendStop(b,delta,now))delta=0;
+      while (delta > 0 && !b.result && !stopRemaining(b,now)) {
         let s = Math.min(0.04, delta);
         m21Step(b, s);
         delta -= s;

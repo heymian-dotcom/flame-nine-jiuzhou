@@ -450,7 +450,9 @@ function slash(h, r, c) {
 }
 function cast(i, auto = false) {
   let g = game;
-  if (!g || g.ended || g.paused || g.cd[i] > 0) return;
+  if (!g || g.ended || g.paused) return;
+  if(!auto && bufferAction(g,g.cd[i],()=>cast(i)))return;
+  if(g.cd[i]>0)return;
   let h = g.hero,
     foes = g.units.filter((u) => u.side && u.hp > 0),
     near = nearest(h, foes),
@@ -477,7 +479,13 @@ function cast(i, auto = false) {
       if (!auto) toast("附近未有敵軍");
       return;
     }
-    beginStroke(h,g.t,near,i);
+    queueStrike({state:g,src:h,foe:near,slot:i,manual:!auto,resolve(){
+      let targets=g.units.filter(u=>u.side && u.hp>0 && distance(u,h)<=[184,470,380][i]);
+      if(i===1)targets=targets.sort((a,b)=>distance(a,h)-distance(b,h)).slice(0,15);
+      for(const u of targets)
+        hit(u,h.atk*[2.7,3.5,5.6][i]*skillDamage(i,u,g.job),true);
+      if(game===g&&!g.ended)afterSkill(i,g);
+    }});
     let targets = foes.filter((u) => distance(u, h) <= [184, 470, 380][i]);
     if (i === 0) {
       slash(h, 189, "#ffb12e");
@@ -501,10 +509,8 @@ function cast(i, auto = false) {
     }
     impact(0.34, 0.5, 3100);
     g.shake = [4, 6, 11][i];
-    for (let u of targets)
-      hit(u, h.atk * [2.7, 3.5, 5.6][i] * skillDamage(i, u, g.job), true);
   }
-  afterSkill(i, g);
+  if(i===3)afterSkill(i,g);
   g.cd[i] = cool[i] * (g.stats.cd ?? 1 - g.stats.mods[2] / 100);
 }
 function rally() {
@@ -547,20 +553,23 @@ function control(g, enemies, dt) {
     move(h, g.cart.x + 85, g.cart.y, dt);
   if (target && target.hp > 0 && distance(h, target) <= h.range && h.cd <= 0) {
     h.face = target.x > h.x ? 1 : -1;
-    beginStroke(h,g.t,target);
+    queueStrike({state:g,src:h,foe:target,manual:!g.auto||striking(),resolve(){
+      const live=g.units.filter(e=>e.side && e.hp>0);
+      const focus=target.hp>0&&distance(h,target)<=h.range?target:nearest(h,live);
+      if(!focus||distance(h,focus)>h.range)return;
+      if(h.range>110){
+        const amount=g.job===1?3:8;
+        let n=0;
+        for(const u of [focus,...live.filter(e=>e!==focus)])
+          if(distance(u,focus)<(g.job===2?108:60)&&n++<amount)hit(u,h.atk,true);
+      }else for(const u of live)if(distance(h,u)<99)hit(u,h.atk,true);
+    }});
     if (h.range > 110) fx("arrow", h, { tx: target.x, ty: target.y }, 0.19);
     else slash(h, 99, "#ffe08e");
     h.swing = 0.2;
     h.cd = striking() ? (g.job===1 ? .24 : .31) : g.job === 1 ? 0.33 : 0.46;
     tone(135, 48, 0.12, 0.062, "triangle");
     impact(0.13, 0.24, 2100);
-    if (h.range > 110) {
-      const amount = g.job === 1 ? 3 : 8;
-      let n = 0;
-      for (let u of [target, ...enemies.filter((e) => e !== target)])
-        if (distance(u, target) < (g.job === 2 ? 108 : 60) && n++ < amount)
-          hit(u, h.atk, true);
-    } else for (let u of enemies) if (distance(h, u) < 99) hit(u, h.atk, true);
   }
   if (h.cd<=0) freeSwing(h,g.t,keys);
   if (g.auto && !skillAim) {
@@ -605,6 +614,7 @@ function step(dt) {
   g.shake = Math.max(0, g.shake - dt * 32);
   g.flash = Math.max(0, g.flash - dt);
   g.cd = g.cd.map((t) => Math.max(0, t - dt));
+  resolveStrikes(dt,g);
   g.fx = g.fx.filter((e) => (e.t -= dt) > 0);
   let red = [],
     blue = [];
@@ -1056,11 +1066,7 @@ function unit(u, dead = false) {
     let r = rects[u.side ? (boss ? 3 : u.kind + 3) : u.kind],
       height = (w * r[3]) / r[2];
     if ((u.side ? -1 : 1) !== u.face) ctx.scale(-1, 1);
-    if (u.hit > 0) ctx.filter = "brightness(2.2)";
-    else if (boss)
-      ctx.filter = "hue-rotate(" + ((target() - 1) % 5) * 68 + "deg)";
-    else if (u.raider) ctx.filter = "hue-rotate(65deg)";
-    ctx.drawImage(sheet, ...r, -w * 0.5, -height + 3, w, height);
+    spriteHitImage(ctx,u.hit>.03,sheet, ...r, -w * 0.5, -height + 3, w, height);
   }
   ctx.restore();
   if (!dead && u.officer !== undefined)
@@ -1292,11 +1298,12 @@ function draw() {
   drawStroke(ctx,h,g.t,.85);
   showEcho(g, ctx);
   drawArmyDragon(g, ctx);
-  for (let e of g.fx) if (e.type !== "fall") effect(e);
+  for (let e of g.fx) if (e.type !== "fall" && e.type !== "label") effect(e);
   if (g.flash > 0) {
     ctx.fillStyle = "rgba(255,207,91," + g.flash + ")";
     ctx.fillRect(0, 0, 1280, 720);
   }
+  for (const e of g.fx) if(e.type==="label") effect(e);
   ctx.restore();
   if (g.msgT > 0) {
     ctx.save();
@@ -1399,7 +1406,8 @@ function loop(now) {
   let dt = Math.min((now - last) / 1000, 0.12) * g.speed;
   last = now;
   if (!g.paused) {
-    while (dt > 0 && !g.ended) {
+    if(spendStop(g,dt,now))dt=0;
+    while (dt > 0 && !g.ended && !stopRemaining(g,now)) {
       let s = Math.min(dt, 1 / 32);
       step(s);
       dt -= s;

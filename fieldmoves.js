@@ -341,8 +341,7 @@ function paintFieldLord(u, w) {
     b = v.naturalWidth / 3;
   if (u.face > 0) ctx.scale(-1, 1);
   if (u.illusion) ctx.globalAlpha = 0.53;
-  if (u.hit > 0) ctx.filter = "brightness(1.48)";
-  ctx.drawImage(
+  spriteHitImage(ctx,u.hit>0,
     v,
     b * (i % 3) + 1,
     h * Math.floor((i % 6) / 3) + 1,

@@ -539,9 +539,13 @@ function cupPower(u, foe) {
 function cupCast(i) {
   const u = W.hero,
     a = W.cup;
-  if (!a || menu || W.clear || u.dead || W.cool[i] > 0) return;
+  if (!a || menu || W.clear || u.dead) return;
+  if(!a.auto && bufferAction(W,W.cool[i],()=>cupCast(i)))return;
+  if(W.cool[i]>0)return;
   if (i === 0) {
-    if (!cupPower(u, cupFoe(u))) return;
+    const foe=cupFoe(u);
+    if(!foe||foe.dead||distance(u,foe)>Math.max(185,u.range+30))return;
+    queueStrike({src:u,foe,slot:i,manual:!a.auto,resolve:()=>cupPower(u,cupFoe(u))});
   } else if (i === 1) u.haste = 2.1;
   else if (i === 2) {
     for (let v of a.actors)
@@ -551,7 +555,7 @@ function cupCast(i) {
     u.hp = Math.min(u.max, u.hp + u.max * 0.4);
     pop(u, "回氣", "#a7ffc1", 22);
   }
-  beginStroke(u,W.time,i===0?cupFoe(u):null,i);
+  if(i!==0)beginStroke(u,W.time,null,i);
   W.cool[i] = [4.2, 8.5, 14, 18][i];
   tone(370, 840, 0.14);
 }
@@ -733,7 +737,7 @@ function cupStep(dt) {
       u.swing = 0.12;
       u.face = foe.x > u.x ? 1 : -1;
       u.cd = u === h && striking() ? .46 : .83;
-      if (u===h) beginStroke(u,W.time,foe);
+
       if (u.range > 130)
         fxW(
           "shot",
@@ -743,7 +747,10 @@ function cupStep(dt) {
           0.18,
         );
       else fxW("slash", u.x, u.y - 36, { f: u.face }, 0.21);
-      cupDamage(u, foe, u.atk * (u === h ? 1.35 : 1));
+      if(u===h)queueStrike({src:h,foe,manual:!a.auto,resolve(){
+        if(!foe.dead&&distance(h,foe)<h.range)cupDamage(h,foe,h.atk*1.35);
+      }});
+      else cupDamage(u,foe,u.atk);
     }
     if (u === h && a.auto) {
       cupCast(0);
@@ -926,9 +933,9 @@ function paintCup() {
       x + (u.swing > 0 ? u.face * 8 : 0),
       y - (u.walk ? Math.abs(Math.sin(W.time * 12)) * 5 : 0),
     );
-    if (u.hit > 0) c.filter = "brightness(1.5)";
+    if(hero)fighterPose(c,u,W.time,size,u.walk);
     if (hero) paintPlume(c, size, W.time);
-    tile(sheet, id, 0, 0, size, sheet === "army" ? u.face < 0 : u.face > 0);
+    tile(sheet, id, 0, 0, size, sheet === "army" ? u.face < 0 : u.face > 0,u.hit>0);
     c.restore();
     meter(x, y - s, u.hp / u.max, hero ? 101 : 69, col);
     if (a.isle && u.bag) {
@@ -939,8 +946,9 @@ function paintCup() {
       textW(u.name, x, y - s - 10, hero ? 24 : 19, hero ? "#fff093" : col);
   }
   if (a.carrier) seal(a.carrier.x, a.carrier.y - (a.carrier === h ? 151 : 120));
-  for (let e of W.effects) drawFX(e);
+  for (let e of W.effects) if(e.type!=="word")drawFX(e);
   drawStroke(c,W.hero,W.time);
+  for (let e of W.effects) if(e.type==="word")drawFX(e);
 }
 function updateCup() {
   if (W.cup?.isle) return updateShore(W.cup);

@@ -453,6 +453,10 @@ const panelPress = new Map();
 let panelRelease;
 function modal(type, title, body, actions = "", closable = true) {
   clearHands();
+  if(typeof W!=="undefined" && W && W.clear && bossFalling()){
+    afterFall(()=>modal(type,title,body,actions,closable));
+    return;
+  }
   panelPress.clear();
   panelRelease = null;
   panelInputAt = performance.now() + 450;

@@ -322,7 +322,7 @@ function drawWatch() {
     if (e.ward > 0)
       oval(x, y - w * 0.45, w * 0.58, w * 0.59, "#f3a65258", "#ffd287", 4);
     c.save();
-    if (e.hit > 0) c.filter = "brightness(1.52)";
+
     tile(
       e.boss ? "fortLord" + Math.floor(a.i / 6) : "fortUnit0",
       e.boss ? a.i % 6 : e.id,
@@ -330,6 +330,7 @@ function drawWatch() {
       y,
       w,
       e.face < 0,
+      e.hit>0,
     );
     c.restore();
     if (e.hp < e.max || e.boss)

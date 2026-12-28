@@ -53,7 +53,8 @@ function oval(x, y, w, h, fill, stroke, width = 2) {
     c.stroke();
   }
 }
-function tile(key, id, x, y, size, flip = false) {
+let tileFlash=false;
+function tile(key, id, x, y, size, flip = false, flash=tileFlash) {
   let img = worldArt(key);
   if (!img.naturalWidth) return;
   let icons = key === "emblems" || key === "items",
@@ -77,7 +78,7 @@ function tile(key, id, x, y, size, flip = false) {
   c.translate(x, y);
   if (flip) c.scale(-1, 1);
   if (icons) c.globalCompositeOperation = "screen";
-  c.drawImage(img, ...box, -size / 2, -size, size, size);
+  spriteHitImage(c,flash,img, ...box, -size / 2, -size, size, size);
   c.restore();
 }
 function meter(x, y, v, w, color) {
@@ -159,7 +160,7 @@ function paintUnit(u) {
     bob = u.walk ? Math.sin(W.time * 16) * 4 : Math.sin(W.time * 2 + x) * 1.5;
   if (u.guard) oval(x, y, 135, 115, "#fa40131a", "#ffe3ae66");
   oval(x, y, size * 0.37, size * 0.105, "#27140461");
-  if (hero || W.target === u || u.elite)
+  if (!u.falling && (hero || W.target === u || u.elite))
     oval(
       x,
       y,
@@ -184,7 +185,7 @@ function paintUnit(u) {
     recoilPose(c,u,W.time);
     if (u.swing > 0) c.rotate(u.face * 0.13);
   }
-  if (u.hit > 0) c.filter = "brightness(1.8)";
+  tileFlash=u.hit>0 && (u.flashUntil==null || (W.time<u.flashUntil && performance.now()-u.flashFrame<75));
   const wearingGlory=hero&&!inAir()&&!echoHero()&&r.bRegalia;
   if(hero&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0);
   if (hero && !wearingGlory) {
@@ -293,6 +294,8 @@ function paintUnit(u) {
     );
   if(hero&&!wearingGlory&&!inAir())armorFX(c,size,W.time,u.face,u.swing,u.walk,0,true);
   c.restore();
+  tileFlash=false;
+  if (u.falling) return;
   if (W.standard === u) tile("emblems", 3, x + size * 0.46, y - size * 0.4, 56);
   const label =
     y - size - 7 - (hero ? (W.jump?.lift || 0) + (inAir() ? 14 : 0) : 0);
@@ -597,6 +600,7 @@ function drawWorld() {
   for (let a of W.nodes) if (a.kind !== "npc") paintNode(a);
   floorWake(c,h,W.time);
   drawAim(c);
+  drawFalls();
   let units = [
     ...W.mobs.filter((m) => m.alive),
     ...W.nodes.filter((a) => a.kind === "npc"),
@@ -613,8 +617,9 @@ function drawWorld() {
       paintUnit(u);
   if (W.gather) meter(h.x, h.y + 26, W.gather.t / W.gather.max, 126, "#fdd573");
   showEcho(W, c);
-  for (let e of W.effects) drawFX(e);
+  for (let e of W.effects) if(e.type!=="word")drawFX(e);
   drawStroke(c,h,W.time);
+  for (let e of W.effects) if(e.type==="word")drawFX(e);
   renderCaptions();
   if (arena) courtParticles();
   if (
@@ -1867,7 +1872,7 @@ function updateWorldUI(force = false) {
     courtNotice();
     W.dirty = false;
     let gain = attrs(optimal()).power - a.power;
-    $("lootHint").hidden = gain <= 0;
+    $("lootHint").hidden = bossFalling() || gain <= 0;
     setWorld("lootHint", icon(8) + "換裝　↑ " + num(gain));
     $("dock").lastChild.classList.toggle("dot", !!estateReady());
     $("events").firstChild.classList.toggle(
@@ -1875,14 +1880,15 @@ function updateWorldUI(force = false) {
       Array.from({ length: 23 }, (_, i) => i).some(dailyReady),
     );
   }
-  $("rareLoot").hidden = W.time >= (W.lootUntil || 0);
+  $("rareLoot").hidden = bossFalling() || W.time >= (W.lootUntil || 0);
   mapDraw();
 }
 function worldFrame(now) {
   let dt = Math.min(0.18, (now - W.last) / 1000);
   W.last = now;
   if (!$("realm").hidden && !menu && !document.hidden) {
-    while (dt > 0.000001) {
+    if(spendStop(W,dt,now))dt=0;
+    while (dt > 0.000001 && !stopRemaining(W,now)) {
       let step = Math.min(dt, 0.05);
       worldStep(step);
       dt -= step;
@@ -1951,7 +1957,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     keys.add(k);
   }
-  if (["1", "2", "3", "4"].includes(k)) worldCast(+k - 1);
+  if (["1", "2", "3", "4"].includes(k)) castByHand(+k-1,null);
   if (W.type === "sanctum" && ["q", "e", "r"].includes(k))
     counterSpell(["q", "e", "r"].indexOf(k));
   if (k === "r" && W.type === "march") marchStrike();
