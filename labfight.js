@@ -596,7 +596,7 @@ function labStep(dt) {
   if (h.hp <= 0) return labFinish(false);
   labPoint(v, dt);
   if (v.done) return;
-  for (const m of W.mobs) labThink(v, m, dt);
+  for (const m of W.mobs) if(!(W.time<m.staggerUntil)) labThink(v, m, dt);
   labTickDanger(v, dt);
   if (h.hp <= 0) return labFinish(false);
   relicPulse(dt);

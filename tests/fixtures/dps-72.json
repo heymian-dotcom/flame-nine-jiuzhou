@@ -1,0 +1,14 @@
+[
+  { "job": 0, "manual": false, "total": 1067909 },
+  { "job": 0, "manual": true, "total": 1136352 },
+  { "job": 1, "manual": false, "total": 1295909 },
+  { "job": 1, "manual": true, "total": 1586880 },
+  { "job": 2, "manual": false, "total": 1067909 },
+  { "job": 2, "manual": true, "total": 1136352 },
+  { "job": 3, "manual": false, "total": 1067909 },
+  { "job": 3, "manual": true, "total": 1136352 },
+  { "job": 4, "manual": false, "total": 1184759 },
+  { "job": 4, "manual": true, "total": 1204752 },
+  { "job": 5, "manual": false, "total": 1067909 },
+  { "job": 5, "manual": true, "total": 1136352 }
+]

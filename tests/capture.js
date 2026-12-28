@@ -35,10 +35,34 @@ const { mkdirSync } = require("node:fs");
     await page.waitForLoadState("networkidle");
     await page.clock.runFor(480);
     if (scene === "rescue") await page.clock.fastForward(4200);
-    else if (scene === "sanctum") {
+    else if (scene === "strike") {
       await page.evaluate(() => {
         p.lv = 120;
-        startSanctum(0,0);
+        travel(1);
+        p.r.afk = false;
+        W.mobs = [];
+        W.nodes = [];
+        W.hero.x = 1100;
+        W.hero.y = 660;
+        W.stats = worldStats();
+        W.target = spawn(1170, 660, 1, false, true);
+        W.target.hp = 1;
+        W.target.stun = 10;
+        W.announceTime = 0;
+        W.lootUntil = 0;
+        worldArt("lords");
+        worldArt("items");
+      });
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => {
+        keys.striking = true;
+        for (let i = 0; i < 17; i++) worldStep(1 / 60);
+        keys.striking = false;
+      });
+    } else if (scene === "sanctum") {
+      await page.evaluate(() => {
+        p.lv = 120;
+        startSanctum(0, 0);
         updateWorldUI(true);
       });
       await page.waitForLoadState("networkidle");

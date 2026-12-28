@@ -570,7 +570,10 @@ async function begin(side) {
   scene = "field";
   b = field(side, seed++);
   b.stroke = parent.beginStroke;
-  b.contact = (u,v,t)=>parent.registerContact(u,v,t,false,false,!audioOn);
+  b.enqueue = parent.queueStrike;
+  b.resolve = parent.resolveStrikes;
+  b.buffer = parent.bufferAction;
+  b.contact = (u,v,t,crit,killed)=>parent.registerContact(u,v,t,crit,killed,!audioOn);
   b.pad = parent.mountPad($("hud"),b.keys,()=>{ if(b.auto) drive() });
   parent.bindActions($("hud"),".spell,.route,#aid,#rally,#decree");
   window.addEventListener("blur",b.pad.reset);
@@ -725,8 +728,8 @@ function conclude() {
 }
 function tick(now) {
   if (scene === "field" && !paused) {
-    accum += Math.max(0, Math.min(0.25, (now - last) / 1000)) * rate;
-    while (accum >= stepS && b.finish === null) {
+    if(!parent.stopRemaining(b)) accum += Math.max(0, Math.min(0.25, (now - last) / 1000)) * rate;
+    while (accum >= stepS && b.finish === null && !parent.stopRemaining(b)) {
       advance(b, stepS);
       accum -= stepS;
     }

@@ -159,6 +159,7 @@ function m21Hurt(b, u, amount) {
     if (u.barrier) return;
     if (b.king === u && b.units.some((k) => k.kind === 4 && k.hp > 0)) return;
     u.hp = Math.max(0, u.hp - amount * b.strength * (b.focus > 0 ? 1.35 : 1));
+    if(resolvingStrike?.src===b.h)registerContact(b.h,u,b.t,false,!u.hp);
     u.flash = 0.13;
     if (!u.hp) {
       b.effects.push({ ...u, kind: "death", t: 0.43, life: 0.43 });
@@ -171,18 +172,24 @@ function m21Use(b, k) {
     !b ||
     b.halt ||
     b.result ||
-    b.cd[k] > 0 ||
     !Number.isInteger(k) ||
     k < 0 ||
     k > 3
   )
     return;
-  if(b.pad) beginStroke(b.h,b.t,b.aim,[0,3,2,1][k]);
-  if (k === 3) return m21Technique(b);
-  const h = b.h;
+  if(bufferAction(b,b.cd[k],()=>m21Use(b,k)))return;
+  const h=b.h;
+  b.cd[k]=[
+    (b.f===2?4.5:5.8)-(b.seal===1?0:b.seal===6?1:0),
+    b.f===1?10:14,b.f===2?10:14,24
+  ][k];
+  queueStrike({state:b,src:h,foe:b.aim,slot:[0,3,2,1][k],manual:!!b.pad,
+    resolve:()=>m21Resolve(b,k)});
+}
+function m21Resolve(b,k){
+  const h=b.h;
+  if(k===3)return m21Technique(b);
   if (k === 0) {
-    b.cd[k] =
-      (b.f === 2 ? 4.5 : 5.8) - (b.seal === 1 ? 0 : b.seal === 6 ? 1 : 0);
     for (let u of b.units)
       if (u.hp > 0 && distance(h, u) <= 228) {
         m21Hurt(b, u, b.seal === 1 ? 112 : 82);
@@ -190,7 +197,6 @@ function m21Use(b, k) {
       }
     b.effects.push({ x: h.x, y: h.y, kind: "slash", life: 0.47, t: 0.47 });
   } else if (k === 1) {
-    b.cd[k] = b.f === 1 ? 10 : 14;
     b.guard = b.seal === 2 ? 4 : 3;
     for (let u of [h, b.wagon])
       u.hp = Math.min(
@@ -198,7 +204,6 @@ function m21Use(b, k) {
         u.hp + (b.support ? 26 : 18) + (b.seal === 5 ? 12 : 0),
       );
   } else {
-    b.cd[k] = b.f === 2 ? 10 : 14;
     b.focus = 5;
     for (let u of b.units
       .filter((u) => u.hp > 0)
@@ -293,6 +298,7 @@ function m21Step(b, dt) {
   b.speed = (b.speed || 0) - dt;
   b.grace -= dt;
   for (let i = 0; i < 4; i++) b.cd[i] = Math.max(0, b.cd[i] - dt);
+  resolveStrikes(dt,b);
   const h = b.h,
     q = b.goal,
     w = b.wagon,
@@ -340,9 +346,9 @@ function m21Step(b, dt) {
     if (b.lifesteal > 0) h.hp = Math.min(h.max, h.hp + 4);
     h.flip = (b.aim || targets[0]).x < h.x;
     let u = targets.includes(b.aim) ? b.aim : targets[0];
-    if(b.pad) beginStroke(h,b.t,u);
-    m21Hurt(b, u, 17);
-    if(b.pad) registerContact(h,u,b.t);
+    queueStrike({state:b,src:h,foe:u,manual:b.pad?.active(),resolve(){
+      if(u.hp>0&&!u.barrier&&distance(h,u)<305)m21Hurt(b,u,17);
+    }});
     b.shots.push({ x: h.x, y: h.y, target: u, t: 0.17, color: "#ffe99a" });
     b.allies.forEach((a, j) => {
       let v = targets[(j + (b.f === 2 ? 1 : 0)) % targets.length];
@@ -585,7 +591,6 @@ function m21Technique(b) {
       u.stun = 2.5;
     }
   }
-  b.cd[3] = 24;
   switch (b.i) {
     case 0:
       heal(56);

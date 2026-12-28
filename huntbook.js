@@ -364,21 +364,23 @@ function huntLoot(m) {
   note("額外獲得 " + gearTitle(bonus), colors[bonus.g]);
   t.message = (circuit ? "一巡告捷　" : "") + message;
   m.respawn = Infinity;
-  W.lootUntil = W.time + 3;
-  setWorld(
-    "rareLoot",
-    huntPic(i, true, "icon") +
-      '<div style="color:' +
-      b.color +
-      '">' +
-      b.cloak +
-      "<small>" +
-      furQuality[rare] +
-      "品 · " +
-      (rare > previous ? "已收錄" : "轉化靈絲") +
-      "</small></div>",
-  );
-  tone(755, 1585, 0.38, 0.056);
+  afterFall(()=>{
+    W.lootUntil = W.time + 3;
+    setWorld(
+      "rareLoot",
+      huntPic(i, true, "icon") +
+        '<div style="color:' +
+        b.color +
+        '">' +
+        b.cloak +
+        "<small>" +
+        furQuality[rare] +
+        "品 · " +
+        (rare > previous ? "已收錄" : "轉化靈絲") +
+        "</small></div>",
+    );
+    tone(755, 1585, 0.38, 0.056);
+  });
 }
 function huntAdvance(t, dt) {
   const r = p.r;

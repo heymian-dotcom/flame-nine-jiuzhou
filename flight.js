@@ -125,6 +125,7 @@ function breezeReady() {
 }
 function leapTo(point = null) {
   if (!breezeReady()) return;
+  cancelRecovery();
   const h = W.hero,
     r = p.r;
   let {dx,dy}=readDrive();

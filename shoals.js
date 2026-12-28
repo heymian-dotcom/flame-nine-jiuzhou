@@ -769,7 +769,10 @@ function shoalMove(dt) {
           0.185,
         );
       else fxW("slash", u.x, u.y - 39, { f: u.face }, 0.18);
-      cupDamage(u, foe, u.atk);
+      if(u===W.hero)queueStrike({src:u,foe,manual:!W.cup.auto,resolve(){
+        if(!foe.dead&&distance(u,foe)<=u.range)cupDamage(u,foe,u.atk);
+      }});
+      else cupDamage(u, foe, u.atk);
     }
     if (u.hero && a.auto) {
       cupCast(0);

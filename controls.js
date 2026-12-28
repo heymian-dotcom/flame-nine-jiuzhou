@@ -119,12 +119,12 @@ function mountPad(root, k, takeOver = null) {
     right = { id: e.pointerId };
     attack.setPointerCapture(e.pointerId);
     k.striking = true;
-    k.strikeUntil = performance.now() + 230;
+    k.strikeUntil = performance.now() + attackBuffer*1000;
     attack.classList.add("held");
   };
   // Keyboard and assistive technology activation.
   attack.onclick = (e) => {
-    if (!e.detail) k.strikeUntil = performance.now() + 245;
+    if (!e.detail) k.strikeUntil = performance.now() + attackBuffer*1000;
   };
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     dir.addEventListener(type, endLeft);
@@ -188,19 +188,21 @@ function releaseStick(e) {
 }
 function castByHand(i, aim) {
   if (menu || W.dead || W.clear || W.citadel || $("realm").hidden) return;
-  if (W.cool[i] > 0) {
-    if (W.cool[i] <= 0.24)
-      queuedCast = { i, aim, hero: W.hero, until: W.time + 0.32 };
+  const wait=Math.max(W.cool[i],recoveryLeft());
+  if (wait > 1e-6) {
+    if (wait <= attackBuffer)
+      queuedCast = { i, aim, hero: W.hero, until: W.time + attackBuffer };
     return;
   }
   queuedCast = null;
+  cancelRecovery();
   worldCast(i, false, aim);
 }
 function bufferedCast() {
   const q = queuedCast;
   if (!q) return;
-  if (W.dead || W.hero !== q.hero || W.time > q.until) queuedCast = null;
-  else if (W.cool[q.i] <= 0) castByHand(q.i, q.aim);
+  if (W.dead || W.hero !== q.hero || W.time > q.until+.05) queuedCast = null;
+  else if (W.cool[q.i] <= 0 && recoveryLeft()<=1e-6) castByHand(q.i, q.aim);
 }
 // WebKit can synthesize a MouseEvent (no pointerId). Match the
 // release position as a fallback, even if the button has been replaced.

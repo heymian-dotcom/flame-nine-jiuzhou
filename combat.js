@@ -138,14 +138,14 @@ function drawAim(c) {
   c.fill();
   c.restore();
 }
-function beginStroke(h, now, foe, slot = -1, dir = null, skin = p.r.bRegalia) {
+function beginStroke(h, now, foe, slot = -1, dir = null, skin = p.r.bRegalia, queued = false) {
   const old = blows.get(h);
-  if (slot < 0 && old && old.slot >= 0 && now - old.at < 0.17) return 1;
+  if (!queued && slot < 0 && old && old.slot >= 0 && now - old.at < 0.17) return 1;
   if (old && old.slot >= 0 && now - old.at < old.life) afterglows.set(h, old);
   const job = p.r.job,
     ranged = job !== 0 && job !== 3;
   const step =
-    slot >= 0 ? 0 : old && now - old.at < 0.88 ? (old.step % 3) + 1 : 1;
+    slot >= 0 ? 0 : old && now - old.at < 0.88 ? (old.step % (job===3?4:3)) + 1 : 1;
   const dx = foe ? foe.x - h.x : (dir?.x ?? h.face ?? (h.flip ? -1 : 1));
   const dy = foe ? foe.y - h.y : (dir?.y ?? 0);
   const face =
@@ -206,8 +206,10 @@ function registerContact(
   killed = false,
   quiet = false,
 ) {
-  const a = blows.get(h);
-  if (!a || now < a.at || now - a.at > 0.052 || !m) return;
+  const strike=resolvingStrike?.src===h ? resolvingStrike : null;
+  const a = strike?.pose || blows.get(h);
+  if (!a || now<a.at || (!strike && now-a.at>.052) || !m) return;
+  strikeImpact(strike,m,crit,killed,now);
   if (a.marks.length >= (p.r.ecoMode ? 3 : 10)) return;
   const angle = Math.atan2(m.y - h.y, m.x - h.x);
   bruises.set(m, {
@@ -215,7 +217,7 @@ function registerContact(
     angle,
     force: (crit ? 1.4 : 1) * a.power * (glassGuard(m) ? 0.48 : 1),
   });
-  a.marks.push({ x: m.x, y: m.y - (m.boss ? 73 : 34), angle, crit, killed });
+  a.marks.push({ at:now, frame:performance.now(), width:m.boss?146:60, x: m.x, y: m.y - (m.boss ? 73 : 34), angle, crit, killed });
   if (a.hit) return;
   a.hit = true;
   if (!quiet && !quietSession && p.sound) {
@@ -244,7 +246,12 @@ function registerContact(
 }
 function recoilPose(c, u, t) {
   const mark = bruises.get(u);
-  if (!mark || reduceMotion.matches) return;
+  if (!mark || reduceMotion.matches || p.r.ecoMode) return;
+  if (u.boss || u.apex) {
+    if(t>=mark.at && t-mark.at<.09 && !p.r.shakeOff)
+      c.translate(5*Math.sin((t-mark.at)*164),0);
+    return;
+  }
   const v = (t - mark.at) / 0.21;
   if (v < 0 || v > 1) return;
   const len = 23 * mark.force * Math.sin(Math.PI * Math.sqrt(v)) * (1 - v);
@@ -258,7 +265,7 @@ function contactShake(c, h, t) {
   const a = blows.get(h);
   if (!a || !a.hit || p.r.shakeOff || reduceMotion.matches || p.r.ecoMode)
     return;
-  const d = t - a.at;
+  const d = t - (a.impactAt ?? a.at);
   if (d < 0 || d > 0.135) return;
   // A single directional impulse with damped return, independent of input.
   const force =
@@ -268,7 +275,16 @@ function contactShake(c, h, t) {
   c.translate(Math.cos(a.angle) * force, Math.sin(a.angle + 0.5) * force);
 }
 function posePhase(a, t) {
-  const v = Math.min(1, Math.max(0, (t - a.at) / a.life));
+  const elapsed = t - a.at;
+  if (a.contact) {
+    if (elapsed + 1e-8 < a.contact) {
+      const f=elapsed/a.contact;
+      return f<.34 ? -.16*Math.sin(f/.34*1.57) : -.16+1.16*((f-.34)/.66)**2;
+    }
+    if(elapsed <= a.contact + a.active) return 1;
+    return Math.max(0,(a.life-elapsed)/Math.max(.001,a.life-a.contact-a.active))**2;
+  }
+  const v = Math.min(1, Math.max(0, elapsed / a.life));
   // Gather, accelerate, hold the contact pose, then recover.
   if (v < 0.12) return -0.16 * Math.sin((v / 0.12) * 1.57);
   if (v < 0.31) return -0.16 + 1.16 * Math.sin(((v - 0.12) / 0.19) * 1.57);
@@ -276,8 +292,8 @@ function posePhase(a, t) {
   return Math.pow((1 - v) / 0.58, 2);
 }
 function fighterPose(c, h, t, size, walking = false) {
-  const a = blows.get(h);
-  if (reduceMotion.matches) return;
+  const a = visibleStroke(h,t);
+  if (reduceMotion.matches || p.r.ecoMode) return;
   if (a && t - a.at < a.life && t >= a.at) {
     const v = posePhase(a, t),
       f = a.face,
@@ -446,12 +462,12 @@ function weaponMotion(c, a, v, t) {
     edge = a.edge,
     burst = a.slot === 2,
     skill = a.slot >= 0;
-  const k = Math.min(1, v / 0.36),
+  const k = a.contact ? Math.min(1,(t-a.at)/a.contact) : Math.min(1, v / 0.36),
     reach = burst ? 195 : skill ? 154 : 112;
   c.save();
   c.rotate(a.angle);
   if (a.step === 2) c.scale(1, -1);
-  const theta = -1.75 + (Math.min(1, v / 0.36) * 2.18 + 0.83 * v);
+  const theta = -1.75 + k * 2.01 + Math.max(0,v-(a.contact/a.life||.36))*1.2;
   if (!a.ranged) {
     const size = a.job === 3 ? 75 : 104;
     const arm = posePhase(a, t);
@@ -478,7 +494,7 @@ function weaponMotion(c, a, v, t) {
     wedge(c, grip + 7, 0, 0, size, 5, "#ffffe5");
   } else {
     const d = Math.min(a.length, 414),
-      flight = Math.min(1, v / 0.39);
+      flight = a.contact ? k : Math.min(1, v / 0.39);
     if (a.job === 1) {
       c.beginPath();
       c.arc(0, 0, 52, -1.23, 1.23);
@@ -530,19 +546,25 @@ function weaponMotion(c, a, v, t) {
   }
   c.restore();
 }
-function landingArt(c, a, mark, v) {
+function landingArt(c, a, mark, v, now) {
+  const age=now-mark.at;
+  if(age<0||age>.24||p.r.ecoMode||reduceMotion.matches)return;
+  v=age/.24;
   const { base, edge } = a,
-    scale = a.power * (mark.crit ? 1.27 : 1),
+    scale = Math.min(mark.width*1.4/102,a.power * (mark.crit ? 1.27 : 1)),
     k = Math.sqrt(v);
   c.save();
   c.translate(mark.x, mark.y);
   c.scale(scale, scale);
+  c.save();
+  c.globalAlpha*=Math.max(0,1-Math.max(age/.075,(performance.now()-mark.frame)/75));
   const flash = c.createRadialGradient(0, 0, 0, 0, 0, 51);
   flash.addColorStop(0, "#fffffa");
   flash.addColorStop(0.25, edge);
   flash.addColorStop(1, base + "00");
   c.fillStyle = flash;
   c.fillRect(-51, -51, 102, 102);
+  c.restore();
   const n = p.r.ecoMode ? 4 : 8 + (a.prefix % 4);
   for (let j = 0; j < n; j++) {
     const angle = mark.angle + j * 2.399 + a.step * 0.6;
@@ -740,11 +762,11 @@ function drawStroke(c, h, t, size = 1) {
       c.save();
       c.globalAlpha = (1 - v) * 0.72;
       skillSignature(c, last, v);
-      for (const mark of last.marks.slice(0, 3)) landingArt(c, last, mark, v);
+      for (const mark of last.marks.slice(0, 3)) landingArt(c, last, mark, v, t);
       c.restore();
     }
   }
-  const a = blows.get(h);
+  const a = visibleStroke(h,t);
   if (!a || t < a.at) return;
   const v = (t - a.at) / a.life;
   if (v >= 1) return;
@@ -779,6 +801,6 @@ function drawStroke(c, h, t, size = 1) {
   c.globalAlpha = opacity * (lite ? 0.64 : 1);
   if (!lite) skillSignature(c, a, v);
   for (const mark of a.marks.slice(0, lite ? 2 : 8))
-    landingArt(c, a, mark, Math.min(1, (v - 0.11) / 0.89));
+    landingArt(c, a, mark, v, t);
   c.restore();
 }

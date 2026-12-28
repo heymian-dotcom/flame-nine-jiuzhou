@@ -165,12 +165,12 @@ function drawSky() {
   }
   if (b) {
     c.save();
-    if (b.hit > 0) c.filter = "brightness(1.4)";
+
     if (b.dive > 0 && b.dive < 1.4) {
       c.translate(2 * b.x, 0);
       c.scale(-1, 1);
     }
-    airTile("skyBeast0", a.i, b.x, b.y, 278);
+    tile("skyBeast0", a.i, b.x, b.y+139,278,false,b.hit>0);
     c.restore();
     if (b.gems)
       for (let g of b.gems)
