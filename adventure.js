@@ -868,7 +868,7 @@ function approachTarget(t, dt) {
     !W.lab
   )
     walkW(h, t, a.speed, dt);
-  if (d <= a.range + 10 && h.cd <= 0) {
+  if (!queuedCast && d <= a.range + 10 && h.cd <= 0) {
     const active=!!striking();
     kitAttack(t,active);
     h.swing = 0.24;
@@ -1328,7 +1328,7 @@ function worldStep(dt) {
         approachTarget(e, dt);
     }
   }
-  if (striking() && !W.jump && h.cd<=0 && !W.gather) {
+  if (!queuedCast && striking() && !W.jump && h.cd<=0 && !W.gather) {
     const last=blows.get(h);
     freeSwing(h,W.time,keys);
     if(last!==blows.get(h)) tone(215,66,.08,.018,"triangle");

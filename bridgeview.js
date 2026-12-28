@@ -638,7 +638,8 @@ function info() {
     );
   }
   for (const [k, el] of [...document.querySelectorAll(".spell")].entries()) {
-    el.disabled = h.dead > 0 || b.cd[k] > 0;
+    el.disabled = h.dead > 0;
+    el.classList.toggle("cooling80", b.cd[k] > 0);
     el.lastElementChild.textContent =
       b.cd[k] > 0 ? Math.ceil(b.cd[k]) : "QER"[k];
   }
@@ -809,6 +810,8 @@ function seekHelp() {
 }
 function use(k) {
   if (b && !paused) {
+    if (parent.cooling80(b.cd[k])) return;
+    if (b.auto && b.cd[k] > 0 && b.buffer(b, b.cd[k], () => use(k))) return;
     tactic(b, k);
     info();
   }

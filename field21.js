@@ -226,6 +226,7 @@ function m21Hurt(b, u, amount) {
 function m21Use(b, k) {
   if (!b || b.halt || b.result || !Number.isInteger(k) || k < 0 || k > 3)
     return;
+  if (b === m21Battle && cooling80(b.cd[k])) return;
   if (bufferAction(b, b.cd[k], () => m21Use(b, k))) return;
   const h = b.h;
   b.cd[k] = [

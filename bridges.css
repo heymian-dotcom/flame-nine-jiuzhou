@@ -425,10 +425,10 @@ footer {
   padding: 3px 6px;
   font: bold 18px/1 Georgia;
 }
-.spell:disabled i {
+.spell:is(:disabled,.cooling80) i {
   filter: grayscale(0.75) brightness(0.56);
 }
-.spell:disabled small {
+.spell:is(:disabled,.cooling80) small {
   font: bold 34px/1 Georgia;
   left: 50%;
   top: 19px;
@@ -696,8 +696,8 @@ nav button {
   .spell { flex: 1; width: auto; gap: 2px }
   .spell i { width: 3.15em; height: 3.15em }
   .spell b { font-size: 1em }
-  .spell:not(:disabled) small { display: none }
-  .spell:disabled small { width: 100%; top: .5em; font-size: 1.52em; padding: 0 }
+  .spell:not(:disabled,.cooling80) small { display: none }
+  .spell:is(:disabled,.cooling80) small { width: 100%; top: .5em; font-size: 1.52em; padding: 0 }
   #fall { top: 46%; width: 80%; padding: 1.2em .5em }
   #fall b { font-size: 1.66em }
   #fall small { font-size: 1em }
@@ -809,7 +809,7 @@ nav button {
   .spell:last-child {top:calc(-1.35 * var(--u))}
   .spell i {width:calc(12.9 * var(--u));height:calc(12.9 * var(--u))}
   .spell b {margin-top:-.5em; text-shadow:0 0 3px #000,0 1px 2px #000}
-  .spell:disabled small{top:.48em}
+  .spell:is(:disabled,.cooling80) small{top:.48em}
   #app #hud .handControls {z-index:1}
   #hud #rally {max-width:60%}
 }
