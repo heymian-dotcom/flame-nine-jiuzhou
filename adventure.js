@@ -939,7 +939,10 @@ function worldCast(i, automatic = false, aim = null) {
     }
     const rune=steelIndex(), oldX=h.x, oldY=h.y;
     const move=queueStrike({src:h,slot:i,aim,foe:focus,manual:!automatic,
-      held:striking(),resolve:resolveSkill});
+      held:striking(),resolve(){
+        resolveSkill();
+        if(focus && W.hero===h && !W.clear && !menu)afterSkill(i,W);
+      }});
     const stroke=move.pose;
     h.face=stroke.face;
     h.swing=.25;
@@ -1002,7 +1005,7 @@ function worldCast(i, automatic = false, aim = null) {
     tone(310, 52, 0.22, 0.12, "triangle");
     if (!focus) return;
   }
-  afterSkill(i, W);
+  if(i===3)afterSkill(i,W);
   W.cool[i] = [3.5, 7, 14, 16][i] * a.cd;
 }
 function approachTarget(t, dt) {

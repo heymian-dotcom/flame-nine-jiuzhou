@@ -484,6 +484,7 @@ function cast(i, auto = false) {
       if(i===1)targets=targets.sort((a,b)=>distance(a,h)-distance(b,h)).slice(0,15);
       for(const u of targets)
         hit(u,h.atk*[2.7,3.5,5.6][i]*skillDamage(i,u,g.job),true);
+      if(game===g&&!g.ended)afterSkill(i,g);
     }});
     let targets = foes.filter((u) => distance(u, h) <= [184, 470, 380][i]);
     if (i === 0) {
@@ -509,7 +510,7 @@ function cast(i, auto = false) {
     impact(0.34, 0.5, 3100);
     g.shake = [4, 6, 11][i];
   }
-  afterSkill(i, g);
+  if(i===3)afterSkill(i,g);
   g.cd[i] = cool[i] * (g.stats.cd ?? 1 - g.stats.mods[2] / 100);
 }
 function rally() {

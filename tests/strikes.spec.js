@@ -351,3 +351,26 @@ test("bridge iframe and parent use the same clock contract at 24Hz", async ({
   });
   expect(result).toEqual([true, true, true]);
 });
+
+test("all 18 schools and secondary branches wait for the main skill", async ({
+  page,
+  fastForward,
+}) => {
+  await page.evaluate(spar);
+  const failures = await page.evaluate(() => {
+    const failures = [];
+    for (const s of schools) {
+      const m = reset80(s.job, true, true);
+      p.r.pathway[s.job] = s.slot + 1;
+      p.r.auxiliary[s.job] = ((s.i + 5) % 18) + 1;
+      const before = m.hp;
+      worldCast(s.slot);
+      if (m.hp !== before || !W.strikes.length) failures.push(s.i);
+      W.time += 0.27;
+      resolveStrikes(0.27);
+      if (m.hp === before) failures.push(s.spell);
+    }
+    return failures;
+  });
+  expect(failures).toEqual([]);
+});
