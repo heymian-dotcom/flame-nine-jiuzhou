@@ -86,9 +86,12 @@ function fieldEnemy80(m, scale = 1, tier = 0) {
   m.recommended = band.power;
   const hit = 1 + 0.85 * (band.crit - 0.18);
   const duel = hit * (0.76 + 0.24 / band.cd);
-  m.hp = m.max = Math.round(
-    band.atk * (m.boss ? 263 * duel : (m.elite ? 7.8 : 2.82) * hit) * scale,
-  );
+  m.spawnHP80 =
+    m.hp =
+    m.max =
+      Math.round(
+        band.atk * (m.boss ? 263 * duel : (m.elite ? 7.8 : 2.82) * hit) * scale,
+      );
   m.atk = Math.round(
     band.hp * (m.boss ? 0.035 : m.elite ? 0.114 : 0.093) * Math.sqrt(scale),
   );
@@ -116,7 +119,8 @@ function fieldPressure80(m, power) {
 }
 function fieldContact80(m, damage, hero) {
   if (W.type !== "wild" || m.boss || m.apex || !m.recommended) return damage;
-  if (crushing80(m)) return hero && !m.elite ? Math.max(m.hp, damage) : damage;
+  if (crushing80(m))
+    return hero && !m.elite ? Math.max(m.spawnHP80 || 0, damage) : damage;
   // Armour absorbs burst from basic attacks. Skills can still break
   // through and a companion always contributes on top of the hero's strike.
   if (

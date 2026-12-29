@@ -70,7 +70,14 @@ async function day(ctx, d, job, seed, profile) {
       days: p.r.day,
       claims: p.r.claimed.length,
       minutes: p.r.dailyMinutes,
+      bag: p.bag.length,
+      depot: p.r.depot.length,
+      smelted: p.r.smeltCount,
+      // Both new equipment to collect and a fresh field with its own boss
+      // are visible objectives even between two dispatches.
       targets:
+        gradeStarts80.filter((lv) => lv <= p.lv).length +
+        zones.slice(1).filter((z) => z[1] <= p.lv).length +
         p.r.gate80 +
         seasonStory80.filter(
           ([lv], i) =>
@@ -132,6 +139,50 @@ async function day(ctx, d, job, seed, profile) {
     await close();
   }
   async function train(sec) {
+    if (profile !== "idle" && (await page.evaluate(() => p.bag.length >= 30))) {
+      await tap("#paths80");
+      await tap("背包");
+      const sell = page.locator('#content [onclick="recycle()"]');
+      if (await sell.isEnabled()) await tap("回收舊裝");
+      // A player can also turn outdated collection pieces into steel.
+      // The standard recycler deliberately retains different high grades.
+      if (await page.evaluate(() => p.bag.length > 63)) {
+        await tap('#content [onclick="smithPanel()"]');
+        await tap("熔裝");
+        for (let slot = 0; slot < 6; slot++) {
+          if (slot)
+            await tap(
+              '#content .atlasTabs [onclick="smeltPanel(' + slot + ')"]',
+            );
+          for (let count = 0; count < 90; count++) {
+            const scrap = await page.evaluate((i) => {
+              const b = Array.from(
+                document.querySelectorAll('#content [onclick^="smeltOne("]'),
+              );
+              const n = b.findIndex((row) => {
+                const a =
+                  p.bag[Number(row.getAttribute("onclick").split(",")[1])];
+                return a && !a.keep && a.g < p.gear[i].g && a.l < p.gear[i].l;
+              });
+              return n < 0
+                ? null
+                : [b[n].getAttribute("onclick"), p.bag.length];
+            }, slot);
+            if (!scrap) break;
+            await tap('#content [onclick="' + scrap[0] + '"]');
+            await page.locator("dialog[open]").waitFor({ state: "visible" });
+            await tick(0.55);
+            await ui.tapText("確定");
+            await page.waitForFunction(
+              (n) => p.bag.length === n - 1,
+              scrap[1],
+              { polling: 40 },
+            );
+          }
+        }
+      }
+      await close();
+    }
     await tap("#hunt");
     await tap("4 時");
     await tap(/^(開始掛機|整理舊裝再開始)$/);

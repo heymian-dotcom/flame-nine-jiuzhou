@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: season-${{ github.ref }}
+  group: season-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   diaries:
@@ -92,6 +92,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node tests/phone/economy.js
+      - run: EDICT=1 SECONDS_TO_PLAY=90 WORKERS=1 node tests/phone/hours.js 450 spy
       - run: node tests/phone/pacing.js
       - run: RATES=1 node tests/phone/field.js 53
       - run: node tests/phone/field.js

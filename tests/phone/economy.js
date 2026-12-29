@@ -93,6 +93,7 @@ async function check(ctx, mode) {
     await page.waitForTimeout(530);
     const msg = await page.locator("#askText80").innerText();
     await ui.tapText("確定");
+    await page.waitForFunction(() => p.r.rebirth === 21, null, { polling: 40 });
     const row = await page.evaluate(() => [p.lv, p.r.rebirth, p.gear.length]);
     console.log(mode, msg, row);
     assert.deepEqual(row, [1, 21, 6]);

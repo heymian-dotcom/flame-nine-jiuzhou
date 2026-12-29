@@ -13,12 +13,18 @@ const opts = {
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   },
 };
-async function night({ page, ui, c, base, errors }) {
+async function night({ page, ui, c, base, errors }, atGate = false) {
+  if (atGate)
+    await page.evaluate(() => {
+      p.lv = 200;
+      p.xp = 0;
+      p.r.gate80 = 0;
+    });
   await panel(page, ui);
   await ui.tapText("開始掛機");
   await page.waitForFunction(() => !!W.training?.assistant);
   const tick = await simulation(page);
-  for (let i = 0; i < 15; i++) await tick(600);
+  for (let i = 0; i < (atGate ? 2 : 15); i++) await tick(600);
   await ui.tap("#hunt");
   await tick(0.6);
   await ui.tapText("我接手");
@@ -26,13 +32,17 @@ async function night({ page, ui, c, base, errors }) {
     at: Date.now(),
     day: p.r.day,
     lv: p.lv,
+    xp: p.xp,
     rate: p.r.idleRate80.slice(),
     online: p.r.aidReceipt[5],
     seconds: p.r.aidReceipt[1],
     pool: p.r.pool80,
     job: p.r.job,
   }));
-  assert.ok(info.online > 0 && info.seconds >= 9000, JSON.stringify(info));
+  assert.ok(
+    info.online > 0 && info.seconds >= (atGate ? 1200 : 9000),
+    JSON.stringify(info),
+  );
   await page.close({ runBeforeUnload: true });
   const other = await c.newPage();
   observe(other, errors);
@@ -45,6 +55,7 @@ async function night({ page, ui, c, base, errors }) {
   );
   const stats = await other.evaluate(() => ({
     lv: p.lv,
+    xp: p.xp,
     day: p.r.day,
     offline: p.r.idleNotice80[5],
     seconds: p.r.idleNotice80[0],
@@ -55,7 +66,7 @@ async function night({ page, ui, c, base, errors }) {
     JSON.stringify({ info, stats, ratio: stats.offline / info.online }),
   );
   await other.waitForTimeout(650);
-  if (process.env.SHOT)
+  if (process.env.SHOT && !atGate)
     await other.screenshot({
       path: "tests/screenshots/f5-" + process.env.SHOT + ".png",
       scale: "css",
@@ -69,7 +80,15 @@ async function night({ page, ui, c, base, errors }) {
     (info.rate[4] * (60000 / info.rate[1]) * stats.seconds * 0.15) / 60,
   );
   assert.equal(stats.offline, expected);
-  assert.equal(stats.pool - info.pool, stats.offline);
+  const n = stats.lv - info.lv;
+  const applied =
+    n * (280 + 95 * info.lv) + (95 * n * (n - 1)) / 2 + stats.xp - info.xp;
+  assert.equal(stats.pool - info.pool + applied, stats.offline);
+  if (atGate) assert.equal(info.lv, 200);
+  if (info.lv === 200) {
+    assert.equal(stats.lv, 200);
+    assert.equal(stats.pool - info.pool, stats.offline);
+  }
 }
 async function highest({ page, ui }) {
   await panel(page, ui);
@@ -102,6 +121,11 @@ async function highest({ page, ui }) {
   seed.gear = seed.gear.map((a) => ({ ...a, g: 19, l: 1780 }));
   for (const [name, fn, o] of [
     ["night", night, { ...opts, epoch: Date.UTC(2026, 11, 28, 1) }],
+    [
+      "gated",
+      (ctx) => night(ctx, true),
+      { ...opts, epoch: Date.UTC(2026, 11, 28, 3) },
+    ],
     ["highest", highest, { ...opts, seed }],
   ]) {
     if (process.argv[2] && name !== process.argv[2]) continue;
