@@ -26,6 +26,7 @@ async function night({ page, ui, c, base, errors }) {
     at: Date.now(),
     day: p.r.day,
     lv: p.lv,
+    rate: p.r.idleRate80.slice(),
     online: p.r.aidReceipt[5],
     seconds: p.r.aidReceipt[1],
     pool: p.r.pool80,
@@ -63,7 +64,12 @@ async function night({ page, ui, c, base, errors }) {
   assert.notEqual(info.day, stats.day);
   assert.equal(stats.seconds, 43200);
   assert.equal(await other.evaluate(() => p.r.idleNotice80[0]), 0);
-  // Report the ratio without assuming an owner decision between direct XP and a pool.
+  assert.ok(info.rate[1] >= 60000);
+  const expected = Math.floor(
+    (info.rate[4] * (60000 / info.rate[1]) * stats.seconds * 0.15) / 60,
+  );
+  assert.equal(stats.offline, expected);
+  assert.equal(stats.pool - info.pool, stats.offline);
 }
 async function highest({ page, ui }) {
   await panel(page, ui);
@@ -75,6 +81,7 @@ async function highest({ page, ui }) {
     lv: p.lv,
     z: p.r.zone,
     area: zones[p.r.zone][1],
+    effective: W.lv,
     zones: zones.length - 1,
     kills: W.training?.kills,
     picked: W.training?.picked,
@@ -85,6 +92,7 @@ async function highest({ page, ui }) {
   assert.equal(row.z, row.zones);
   assert.ok(row.picked >= 20);
   assert.equal(row.top, row.expected);
+  assert.equal(row.effective, 2320);
 }
 (async () => {
   const seed = structuredClone(require("../fixtures/natural1200.json"));
