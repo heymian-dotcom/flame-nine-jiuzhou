@@ -1,0 +1,98 @@
+name: Season QA
+on:
+  push:
+    branches: ["codex/8.0.1-f5-pacing"]
+permissions:
+  contents: read
+concurrency:
+  group: season-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  diaries:
+    if: contains(github.event.head_commit.message, '[season]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    container:
+      image: mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5]
+        scenario:
+          [
+            1461-normal,
+            3881-normal,
+            7403-normal,
+            8879-normal,
+            9901-normal,
+            1461-idle,
+            1461-active,
+          ]
+    env:
+      BUILT: "1"
+      JOB: ${{ matrix.job }}
+      SCENARIO: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Play three weeks in the same browser context
+        shell: bash
+        run: |
+          set -o pipefail
+          node tests/phone/season.js "$JOB" "${SCENARIO%-*}" "${SCENARIO#*-}" 21 | tee "$JOB-$SCENARIO.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diary-${{ matrix.job }}-${{ matrix.scenario }}
+          path: "*.jsonl"
+          if-no-files-found: error
+  checkpoints:
+    needs: diaries
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: diary-*
+          merge-multiple: true
+          path: summaries
+      - run: node tests/sim/season-check.js summaries
+  encounters:
+    if: contains(github.event.head_commit.message, '[season]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53
+      options: --ipc=host
+    env:
+      BUILT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node tests/phone/economy.js
+      - run: EDICT=1 SECONDS_TO_PLAY=90 WORKERS=1 node tests/phone/hours.js 450 spy
+      - run: node tests/phone/pacing.js
+      - run: RATES=1 node tests/phone/field.js 53
+      - run: node tests/phone/field.js

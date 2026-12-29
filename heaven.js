@@ -242,7 +242,7 @@ function courtEnd(v, win) {
     if (r.autoEquip) wearBest();
     if (first && p.lv < summitLevel)
       grantLevels(Math.min(summitLevel - p.lv, 5));
-    else experience(need() * (t + 1));
+    else experience(roomXP80(t, q.lv));
     body += row(
       piece
         ? courtArt(i, stamps(r.heavenLoot[i]) - 1) +

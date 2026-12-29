@@ -38,7 +38,8 @@ function idleSample80(dt, enemy = null, xp = 0, coins = 0) {
   const a = r.idleRate80;
   if (enemy) {
     a[enemy.elite ? 3 : 2]++;
-    a[4] += xp;
+    // Never extend a time-limited comeback bonus into the following night.
+    a[4] += paceDouble80() ? Math.round(xp / 2) : xp;
     a[5] += coins;
   } else {
     if (W.target?.boss) return;
@@ -49,7 +50,7 @@ function idleSample80(dt, enemy = null, xp = 0, coins = 0) {
 }
 function offlineRate80(z) {
   const a = p.r.idleRate80,
-    lv = zones[z][1];
+    lv = fieldLevel80(z);
   if (a[0] === z && a[1] >= 60000) {
     const scale = 60000 / a[1];
     return [a[2], a[3], a[4], a[5], a[6]].map((n) => n * scale);
@@ -58,11 +59,11 @@ function offlineRate80(z) {
     base = clamp(52 * ratio, 5, 105);
   const normal = base * 0.88,
     elite = base * 0.12;
-  const xp = fieldReward80({ lv }, 11 + 0.68 * lv);
+  const xp = combatRate80(lv) * Math.min(60, normal + 4 * elite);
   return [
     normal,
     elite,
-    xp * (normal + 4 * elite),
+    xp,
     (normal + 6 * elite) * (18 + 3 * lv),
     normal * 0.075 + elite * 0.5,
   ];
@@ -80,12 +81,12 @@ function offlineEarn80(stamp) {
   const seconds = clamp(Math.floor((Date.now() - stamp) / 1000), 0, 43200);
   if (seconds < 60) return;
   const z = idleArea80(),
-    lv = zones[z][1],
+    lv = fieldLevel80(z),
     before = p.lv;
   // Settle once, under the writer lock, before the next save advances
   // savedAt. Never manufacture a first clear, quest, boss or war credit.
-  const [regular, elite, xp, coins, drops] = offlineRate80(z).map((n) =>
-    Math.floor((n * seconds * 0.6) / 60),
+  const [regular, elite, xp, coins, drops] = offlineRate80(z).map((n, i) =>
+    Math.floor((n * seconds * (i === 2 ? 0.15 : 0.6)) / 60),
   );
   if (!regular && !elite) return;
   const t = { found: new Set(), picked: 0, recycled: 0, swaps: 0, coins };
@@ -140,7 +141,7 @@ function showOffline80() {
       zones[a[2]][0] +
       "</b><span>" +
       aidTime(a[0]) +
-      "　·　60% 效率</span></div>" +
+      "　·　經驗 15%　物資 60%</span></div>" +
       row("角色等級", "Lv." + a[1] + " → " + p.lv) +
       row("普通怪 · 精銳", num(a[3]) + " · " + num(a[4])) +
       row("經驗", "＋" + num(a[5])) +
@@ -431,7 +432,7 @@ function idlePanel80(page = 0) {
   } else {
     const rate = offlineRate80(z);
     body +=
-      '<div class="idleBanner"><b>離線自動打寶</b><span>最多 12 小時　·　在線效率六成</span></div>' +
+      '<div class="idleBanner"><b>離線自動打寶</b><span>最多 12 小時　·　經驗 15%　物資 60%</span></div>' +
       row(
         zones[z][0] + " · 每分鐘約",
         Math.floor((rate[0] + rate[1]) * 0.6) + " 隻",

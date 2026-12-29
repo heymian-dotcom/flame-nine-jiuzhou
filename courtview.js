@@ -205,7 +205,7 @@ function drawHallEnemy(m, size) {
 }
 function roomClearLoot(v) {
   const r = p.r,
-    xp = Math.floor(need() * (0.76 + v.tier * 0.38)),
+    xp = roomXP80(v.tier),
     cash = 19800 + v.tier * 11500,
     books = 3 + (v.omen === 1 ? 1 : 0);
   experience(xp);
@@ -264,7 +264,8 @@ function rewardPalace(v) {
   r.warCash += 3 + t;
   r.coreDust += 2;
   if (first) r.petSeal += 2;
-  grantLevels(2 + t + (first ? 3 : 0));
+  const hallXP = roomXP80(t);
+  experience(hallXP);
   r.palaceRun[k]++;
   r.palaceBest[k] = Math.min(time, r.palaceBest[k] || 1e9);
   r.palaceLoop++;
@@ -307,7 +308,7 @@ function rewardPalace(v) {
       "護符砂 +" + powder + "　靈砂 +2",
     ) +
     row(
-      "額外升 " + (2 + t + (first ? 3 : 0)) + " 級",
+      "經驗 +" + num(paceXP(hallXP)),
       first ? "首勝獸魂契 +2" : "累計 " + zodiacRank(i) + " 勝",
     ) +
     item(loot, "", "戰利品");

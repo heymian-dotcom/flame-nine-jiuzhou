@@ -114,6 +114,7 @@ function prepareGrand(g, plan) {
   const scale=base.atk*.44+base.hp*.024;
   const d = (g.grand = {
     ...plan,
+    level80: base.lv,
     total: 0,
     orders: [3, 6],
     shots: [],
@@ -545,11 +546,7 @@ function grandResult(win) {
   if (d.kind === 5) return theaterResult(win);
   if (g.ended) return;
   g.ended = true;
-  const exp = Math.round(
-    need() *
-      ((win ? [2.7, 2.6, 4.9, 2.85, 2.33][k] : 0.1) + g.kills * 0.003) *
-      bonus[d.tier],
-  );
+  const exp = combatXP80(d.level80, g.realTime80, d.tier, win);
   const coins = Math.round(
     (win
       ? k === 4

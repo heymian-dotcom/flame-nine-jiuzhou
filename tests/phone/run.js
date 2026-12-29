@@ -21,6 +21,7 @@ async function run(
     device = "phone",
     profile = profiles[1],
     mouse = false,
+    epoch,
     seed,
     route = "",
     init,
@@ -35,6 +36,7 @@ async function run(
   observe(page, errors);
   page.setDefaultTimeout(9000);
   try {
+    if (epoch != null) await page.clock.setFixedTime(epoch);
     if (seed)
       await page.addInitScript(
         (q) => localStorage.setItem("flame9-v1", JSON.stringify(q)),

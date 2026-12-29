@@ -114,6 +114,8 @@ function newMap(type, name, map, lv, x = 1152, y = 715) {
     gather: null,
     announceTime: 0,
     elapsed: 0,
+    combatSeconds80: 0, paid80: 0, lastLoot80: 0, huntCredit80: 0,
+    difficulty80: type === "dungeon" ? p.r.run?.hard || 0 : 0,
     dead: 0,
     personal80:false,coached80:false,asked80:false,
     clear: false,
@@ -184,7 +186,8 @@ function spawn(x, y, id, elite = false, boss = false, scale = 1) {
 }
 function travel(z, resume = false) {
   const r = p.r,
-    [title, lv, map, ids, lord] = zones[z];
+    [title, , map, ids, lord] = zones[z],
+    lv = fieldLevel80(z);
   if (!canReach(z)) return toast("需要 Lv." + lv + " 先可以前往");
   let x = resume ? r.x : 1152,
     y = resume ? r.y : 651;
@@ -380,7 +383,7 @@ function clearRoom() {
     actions = "";
   const back = btn("返村", "travel(0)");
   if (W.type === "dungeon" && r.run.room < 4) {
-    experience(need() * 0.09);
+    experience(roomXP80(W.difficulty80));
     p.cash += 1600;
     r.gem++;
     save();
@@ -408,7 +411,7 @@ function clearRoom() {
     r.souls[id % 3] += hard + 1;
     record("dungeon");
     r.run = null;
-    reward=drop(grade80());
+    reward = roomLoot80();
     reward.i = id;
     r.shards += 2 + hard;
     r.book += 5;
@@ -429,7 +432,7 @@ function clearRoom() {
     if (k === "tower") {
       r.tower++;
       r.gem += 2;
-      reward=drop(grade80());
+      reward = roomLoot80();
       desc = "已登上 " + r.tower + " 層 · 寶石 +2";
       actions =
         btn("強攻 ↑", "climb(0)", true) +
@@ -551,7 +554,7 @@ function completeNode(a) {
     r[k]++;
     r.contribution++;
     record(k);
-    experience(need() * 0.012);
+    experience(combatXP80(W.lv, 0.6));
     note(a.label + " +1 · 家族貢獻 +1", "#97ffb6");
   }
   if (k === "treasure") {
@@ -658,7 +661,7 @@ function dropFrom80(a) {
       (r.origin === 7 && wild ? 1.08 : 1) *
       (nationRank() >= 8 ? 1.12 : 1) *
       (a.boss ? 15 : a.elite ? 4 : 1) *
-      (1 + r.rebirth * 0.1) *
+      (1 + Math.min(4, r.rebirth) * 0.1) *
       (W.type === "march" ? 1 + 0.16 * r.expTactic[8] : 1),
   );
   if (wild) xp = restField(Math.round(xp * (1 + lanternGrade(2) * 0.02)));
@@ -710,7 +713,7 @@ function dropFrom80(a) {
       g = item.g;
     }
     if(wild||W.type==="dungeon"||W.type==="tower"){
-      const top=grade80(wild?Math.min(a.lv,p.lv):p.lv);
+      const top=grade80(Math.min(a.lv,p.lv));
       const rank=a.boss?top:Math.max(0,top-(Math.random()<(a.elite?.76:.4)?0:1));
       if(g!==rank){
         g=rank;
@@ -718,7 +721,8 @@ function dropFrom80(a) {
         item={...item,g,mod:g<3?null:(item.mod??roll.mod)};
       }
     }
-    item.l = wild?Math.min(p.lv,a.lv+Math.ceil(a.lv*.3)+4):p.lv;
+    item.l = wild ? Math.min(p.lv, a.lv + Math.ceil(a.lv * .3) + 4) :
+      Math.min(p.lv, W.type === 'tower' || W.type === 'dungeon' ? a.lv : p.lv);
     if(wild&&r.afk&&!a.boss&&!a.summon&&r.idleRate80[0]===r.zone)r.idleRate80[6]++;
     if(overflow80(item))return;
     const before = W.training?.found ? p.gear.slice() : null;
@@ -752,6 +756,7 @@ function deal(m, power, hero = true) {
   if (hero && (resolvingStrike?.held ?? striking()) && m.boss && (W.hall || W.voyage || W.out || W.lab || W.trial))
     power *= 1.35;
   if(W.voyage?.heaven&&hero&&resolvingStrike?.manual)W.voyage.personal=true;
+  power = fieldPressure80(m, power);
   if(crushing80(m))power*=m.boss?1.94:1.8;
   let a = W.stats,
     crit = hero && Math.random() < a.crit + (resolvingStrike?.job===3 && (W.hero.x-m.x)*m.face<0 ? .4 : 0),
@@ -762,6 +767,7 @@ function deal(m, power, hero = true) {
         (crit ? 1.85 : 1) *
         (W.buff === 1 ? 1.35 : 1),
     );
+  d = fieldContact80(m, d, hero);
   if (m.labUnit) {
     d = labHit(m, d);
     if (d <= 0) return;
@@ -825,6 +831,10 @@ function hurt(amount) {
       (W.buff === 2 ? 0.6 : 1) *
       (W.shield > 0 ? 0.28 : 1),
   );
+  if (W.type === "wild" && W.training)
+    damage = Math.min(damage, Math.ceil(a.hp * .06));
+  else if (W.type === "wild" && a.power < .7 * region80(W.lv).power)
+    damage = Math.ceil(damage * 2.6);
   damage=kitIncoming(damage);
   h.hp -= damage;
   h.lastHit = W.time;
@@ -875,6 +885,10 @@ function approachTarget(t, dt) {
     kitAttack(t,active);
     h.swing = 0.24;
     h.cd = (r.job===1 ? .39 : .51) * (active ? .62 : 1);
+    // Space out automatic sweeps and let single-target hunters retarget
+    // sooner. The held combo and boss timings use their usual cadence.
+    if (r.afk && !active && W.type === "wild" && !t.boss)
+      h.cd = [.6, .39, .5, .51, .45, .46][r.job];
     h.face = t.x > h.x ? 1 : -1;
     if (!keys.striking) keys.strikeUntil=0;
   }
@@ -995,15 +1009,18 @@ function thinkMob(m, dt) {
       m.raged = true;
       pop(m, "狂暴", "#ff7358", 24);
       if (!m.rival) {
-        for (let i = 0; i < 3; i++)
-          spawn(
+        for (let i = 0; i < 3; i++) {
+          const add = spawn(
             m.x + rand(-65, 65),
             m.y + rand(-55, 55),
             (i + m.id) % 6,
             false,
             false,
             0.9,
-          ).summon = true;
+          );
+          add.summon = true;
+          add.atk = Math.ceil(add.atk * .26);
+        }
       }
     }
     if((m.next-=dt)<=0){
@@ -1193,6 +1210,7 @@ function worldStep(dt) {
     h = W.hero,
     a = (W.stats = worldStats());
   W.elapsed += dt;
+  if (!W.dead) W.combatSeconds80 += dt;
   W.time += dt;
   kitStep(dt);
   resolveStrikes(dt);

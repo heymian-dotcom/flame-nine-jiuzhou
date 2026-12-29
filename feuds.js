@@ -736,7 +736,7 @@ function challengeEnd(win) {
     const coins =
       (v.practice ? 1500 : 9500 + v.tier * 3500) + (wanted ? 35000 : 0);
     p.cash += coins;
-    const exp = Math.floor(need() * (v.practice ? 0.16 : 0.61 + 0.3 * v.tier));
+    const exp = combatXP80(W.lv, W.elapsed, v.tier, !v.practice);
     experience(exp);
     info += row(
       "武勳 +" + points + "　經驗 +" + num(paceXP(exp)),

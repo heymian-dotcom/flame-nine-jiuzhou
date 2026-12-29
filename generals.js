@@ -19,7 +19,7 @@ function startGeneral(i, t = 0, trial = false, patrol = false) {
     "hall",
     h.name + " · " + (trial ? "試戰" : patrol ? "巡戰" : cityGrades[t]),
     h.art,
-    p.lv,
+    h.lv,
     945,
     707,
   );
@@ -86,7 +86,7 @@ function generalLoot(v) {
     h = cityBook[i];
   const first = !cityBossCount(i),
     time = Math.max(1, Math.round(v.timer * 10));
-  const ranks = 4 + (first ? 9 : 0) + t * 2,
+  const xp = roomXP80(t, h.lv),
     marks = 2 + t,
     ingots = 2 + t,
     coin = 165000 + t * 76000,
@@ -102,7 +102,7 @@ function generalLoot(v) {
   r.warCash += 4 + t;
   r.shards += 3 + t;
   p.kills += v.kill;
-  grantLevels(ranks);
+  experience(xp);
   record("boss");
   record("general");
   const won =
@@ -119,7 +119,7 @@ function generalLoot(v) {
       (first ? "首破　" : "") + h.name + "鑄圖 +" + marks,
       "精鋼 +" + ingots + " · 金墨 +" + ink,
     ) +
-    row("銅錢 +" + num(coin) + " · 軍餉 +" + (4 + t), "升 " + ranks + " 級") +
+    row("銅錢 +" + num(coin) + " · 軍餉 +" + (4 + t), "經驗 +" + num(paceXP(xp))) +
     item(a, "", won ? "名器 · " + regaliaNames[i] : "星海副賞") +
     (won
       ? "<p>" +

@@ -1,5 +1,5 @@
 const { test, expect, ready } = require("./helpers");
-test("returning after 8 hours pays 60% exactly once, respects the 12 hour cap and leaves old gear", async ({
+test("returning after 8 hours pays 15% XP and 60% supplies exactly once, respects the 12 hour cap and leaves old gear", async ({
   page,
   context,
 }) => {
@@ -22,7 +22,8 @@ test("returning after 8 hours pays 60% exactly once, respects the 12 hour cap an
   });
   // Don't tear down the WebKit document mid-fetch while it is decoding
   // the first frame. Closing during JSON load emits a spurious CORS error.
-  const loadedRig = () => rigSheet(p.r.job).ready.then(() => !!rigSheet(p.r.job).meta);
+  const loadedRig = () =>
+    rigSheet(p.r.job).ready.then(() => !!rigSheet(p.r.job).meta);
   expect(await page.evaluate(loadedRig)).toBe(true);
   await page.close();
   const other = await context.newPage();
@@ -37,7 +38,7 @@ test("returning after 8 hours pays 60% exactly once, respects the 12 hour cap an
     gates: p.r.gate80,
   }));
   expect(receipt.a[0]).toBe(8 * 3600);
-  expect(receipt.a.slice(3, 6)).toEqual([23040, 5760, 633600]);
+  expect(receipt.a.slice(3, 6)).toEqual([23040, 5760, 158400]);
   expect(receipt.a[10]).toBe(2880);
   expect(receipt.bag).toBe(89);
   expect(receipt.quiet).toBe(true);
@@ -50,7 +51,9 @@ test("returning after 8 hours pays 60% exactly once, respects the 12 hour cap an
   expect(await other.evaluate(() => [p.lv, p.xp, p.cash, p.r.pool80])).toEqual(
     progress,
   );
-  await other.evaluate(() => offlineAck80());
+  await other.waitForTimeout(520);
+  await other.getByRole("button", { name: "繼續冒險" }).tap();
+  await other.waitForFunction(() => !menu);
   expect(await other.evaluate(loadedRig)).toBe(true);
   await other.reload();
   await other.waitForFunction(() => saves80.allowed());

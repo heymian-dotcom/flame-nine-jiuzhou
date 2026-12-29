@@ -423,7 +423,7 @@ function m21Prize(b) {
   p.cash += cash;
   p.gold += goldDrop;
   r.book += books;
-  experience(need() * (newRelic ? 2 : boss ? 0.6 : 0.14));
+  experience(combatXP80(200 + 100 * i, b.t, l));
   lines.push(num(cash) + " 銅錢　" + goldDrop + " 元寶　" + books + " 秘笈");
   if (boss || l >= 5 || b.n === 1) {
     r.universalSteel += gold ? 12 : boss ? 3 : 1;

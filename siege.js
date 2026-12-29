@@ -225,6 +225,7 @@ function prepareSiege(g) {
     part,
     unit,
     regionHP:band.hp,
+    level80:band.lv,
     weather: r.siegeWins % 3,
     spawned: 1,
     nextPost: 0,
@@ -511,9 +512,7 @@ function siegeResult(win) {
       (win ? 24500 + 15500 * s.part : 3000) * bonus[s.tier] + g.kills * 40,
     ),
     ingots = win ? Math.round(60 * bonus[s.tier]) : 0;
-  const xp = Math.floor(
-    need() * ((win ? 1.5 + s.part * 0.3 : 0) + g.kills * 0.003) * bonus[s.tier],
-  );
+  const xp = combatXP80(s.level80, g.realTime80, s.tier, win);
   const badges = win ? (s.tier + 1) * (final ? 6 : 2) : 0;
   p.kills += g.kills;
   p.cash += coins;

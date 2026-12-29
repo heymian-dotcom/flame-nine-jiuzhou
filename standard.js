@@ -999,7 +999,7 @@ function settle7(source, b) {
     worldNews(2, d, h, 15);
   }
   experience(
-    pay(Math.round(need() * (win ? 5 + Math.min(3, score / 1500) : 1.2))),
+    pay(combatXP80(240, b.t, 0, win)),
   );
   if (delegated) r.bPay80 += 3;
   const reward =

@@ -65,7 +65,7 @@ function outFinish(ok) {
     (win ? 26 + elite * 9 + (v.branch === 3 ? 15 : 0) : 6 + k * 2) +
     (win && first ? 54 : 0);
   const seals = win ? (first ? 9 : 2) + elite * 2 + Number(!v.hit) : 1;
-  const levels = win ? 3.25 + 0.9 * elite + (first ? 4 : 0) : 1.1 + 0.38 * k;
+  const xp = roomXP80(k, q.lv);
   const extra = v.branch === 2 && win ? 32 : win ? 10 : 2;
   p.kills += v.kills + Number(win);
   r.mastery[r.job] += v.kills + Number(win);
@@ -74,12 +74,12 @@ function outFinish(ok) {
   r.warCash += extra;
   r.outStamp += seals;
   r.outFame += fame;
-  experience(need() * levels);
+  experience(xp);
   data +=
     row("拓土功 +" + fame + "　·　開疆印 +" + seals, "軍餉 +" + extra) +
     row(
       "銅錢 +" + num(coins) + "　元寶 +" + gold,
-      "經驗約 " + +(levels * (p.r.quickCampaign ? 2 : 1)).toFixed(2) + " 級",
+      "經驗 +" + num(paceXP(xp)),
     );
   if (!win) {
     r.outCamps[i]++;

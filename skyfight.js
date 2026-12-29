@@ -126,7 +126,7 @@ function skyFinish(won) {
     if (won) {
       const first = !r.airWins[j],
         up = Math.max(0, stars - r.airStars[j]);
-      const xp = 2 + tier + Number(stars === 3) + 2 * Number(first);
+      const xp = roomXP80(tier, 180 + i * 110);
       const dust =
         4 +
         2 * tier +
@@ -142,13 +142,13 @@ function skyFinish(won) {
       r.airPicks += a.harvest;
       r.airRecord[i] += score;
       r.warCash += 3 + tier + stars;
-      grantLevels(xp);
+      experience(xp);
       record("sky");
       if (tier > 0) r.fieldNotes += 2 * tier;
       s +=
         row(
           "星砂 " + dust + "　·　軍餉 " + (3 + tier + stars),
-          "升 " + xp + " 級",
+          "經驗 +" + num(paceXP(xp)),
         ) +
         (first
           ? "<p>" +

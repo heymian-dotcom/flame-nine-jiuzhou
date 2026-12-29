@@ -561,7 +561,7 @@ function abyssEnd(win, v) {
     r.seaSeconds += Math.ceil(W.elapsed);
     record("abyss");
     record("voyage");
-    experience(need() * (1.88 + 0.45 * v.t));
+    experience(roomXP80(v.t));
     body += row("虛天砂 +" + sand, "航行 " + r.seaSeconds + " 秒");
     if (result) {
       r.abyssRound++;

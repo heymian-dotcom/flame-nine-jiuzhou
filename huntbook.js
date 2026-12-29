@@ -344,9 +344,7 @@ function huntLoot(m) {
     if (old) aidSort(t, bonus, old);
     t.gear[bonus.g - 3]++;
   }
-  const xp = huntXP(
-    (44 + tier * 10) * (11 + 0.68 * p.lv) * (1 + r.rebirth * 0.1),
-  );
+  const xp = fieldReward80(m, (44 + tier * 10) * (11 + 0.68 * m.lv));
   experience(xp, true);
   t.xp += xp;
   t.kills++;

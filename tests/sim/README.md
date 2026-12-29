@@ -1,4 +1,29 @@
-# 8.0 成長驗收
+# 8.0.1 F5 成長覆核
+
+F5 用下面嘅新測試。舊版模擬保留喺下方，方便重現 8.0 首次驗收。每個角色用獨立嘅 Chromium 瀏覽器環境。測試期間唔會掂到玩家嘅存檔。
+
+* 先執行 `npm run build`。遊戲輸入用 CDP 模擬手指撳掣，戰鬥以每步最多 50 毫秒推進。每日關閉分頁，第二日用同一份瀏覽器儲存重新入場，計足離線結算。
+* 普通組六職各五個種子，每日 9,000 秒。勤力組同純掛機組每職各一個種子，分別每日 10,800 同 9,000 秒。普通組同勤力組會配點、強化、清理行囊、手動過天關同領每日獎勵。純掛機組只開掛機，唔過關。
+* 每日記錄天關、經驗、歷練池、可挑戰目標、天賦同裝備。升級所需經驗逐級計，唔會將用咗嚟升級嘅經驗再算入歷練池。
+* `entry-levels.js` 會檢查五個受開放等級限制嘅入口。未開放時會實際撳掣再檢查有冇留喺村。入場限制同一小時收益分開記錄。
+* `hours.js` 現時覆蓋 16 個入口。每場包含首次旅程賞、升級消耗、經驗餘額同歷練池。只有 3,600 秒嘅完整數據先可以用嚟驗收。其他玩法同未達開放等級嘅情況仲未完成驗收。
+
+由 repo 根目錄重跑個別測試
+
+```sh
+export BUILT=1
+node tests/phone/pacing.js
+node tests/phone/economy.js
+node tests/phone/field.js
+RATES=1 node tests/phone/field.js 53
+node tests/phone/entry-levels.js
+node tests/phone/hours.js 450
+node tests/phone/season.js 0 1461 normal 21 > 0-1461-normal.jsonl
+```
+
+完整 42 份日誌由 `.github/workflows/season-qa.yml` 分開跑，收齊後用 `node tests/sim/season-check.js summaries` 逐職核對五個指定日子。單份日誌成功唔代表六職全部通過。
+
+# 8.0 成長驗收（舊版）
 
 用獨立 Chromium context，唔讀玩家存檔。由新角去翠竹林，固定亂數，用遊戲現有節能、自動換裝，依次執行 worldStep，每步最多 50ms。每日其餘時間推進日期，唔代領任務，唔加離線收益。戰鬥中冇改敵我屬性、戰果或者經驗。
 
