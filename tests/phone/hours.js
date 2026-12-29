@@ -17,9 +17,9 @@ const routes = {
   omen: ["七曜試煉", "startOmen()"],
   dungeon: ["秘境副本", "dungeon(0)"],
   sanctum: ["封魔台", "startSanctum(0)"],
-  spy: ["王都行動", "startStreet(", 0],
-  brick: ["王都行動", "startStreet(", 1],
-  raid: ["王都行動", "startStreet(", 2],
+  spy: ["敵境行動", "startStreet(", 0],
+  brick: ["敵境行動", "startStreet(", 1],
+  raid: ["敵境行動", "startStreet(", 2],
 };
 const campaign = ["campaign", "defence", "throne", "clan", "freight", "siege"];
 function fixture(lv, mode) {
@@ -78,7 +78,7 @@ async function hour(ctx, lv, mode, horizon) {
   let elapsed = 0,
     runs = 0;
   try {
-    if (label) await open(ctx, label);
+    if (label) await open(ctx, label === "敵境行動" ? "王都行動" : label);
     const tick = await simulation(page);
     async function press(sel, index = 0) {
       await tick(0.62);
@@ -99,6 +99,7 @@ async function hour(ctx, lv, mode, horizon) {
           '#content button[onclick*="' + a + '"]',
           typeof actions[1] === "number" ? actions[1] : 0,
         );
+    const initialMarks = await page.evaluate(() => p.r.pathMarks.slice());
     const war = campaign.includes(mode);
     while (elapsed < horizon - 0.01) {
       const state = await page.evaluate(
@@ -145,12 +146,28 @@ async function hour(ctx, lv, mode, horizon) {
           .join(","),
       );
     }
-    const result = await page.evaluate((lv) => {
-      const n = p.lv - lv;
-      const total =
-        n * (280 + 95 * lv) + (95 * n * (n - 1)) / 2 + p.xp + p.r.pool80;
-      return { total, level: p.lv, gate: p.r.gate80, zone: p.r.zone };
-    }, lv);
+    const result = await page.evaluate(
+      ({ lv, initialMarks }) => {
+        const n = p.lv - lv;
+        const total =
+          n * (280 + 95 * lv) + (95 * n * (n - 1)) / 2 + p.xp + p.r.pool80;
+        const journeyLevels = p.r.pathMarks.reduce((sum, mask, i) => {
+          const fresh = (mask & ~initialMarks[i])
+            .toString(2)
+            .replace(/0/g, "").length;
+          return sum + fresh * (i ? 6 : 3);
+        }, 0);
+        // The upper bound check always uses total, including journey awards.
+        return {
+          total,
+          journeyLevels,
+          level: p.lv,
+          gate: p.r.gate80,
+          zone: p.r.zone,
+        };
+      },
+      { lv, initialMarks },
+    );
     const row = { mode, lv, elapsed: Math.round(elapsed), runs, ...result };
     console.log(JSON.stringify(row));
     assert.equal(row.elapsed, horizon);
