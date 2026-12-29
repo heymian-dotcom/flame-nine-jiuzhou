@@ -16,7 +16,7 @@ const routes = {
   guild: ["家族", "enterEvent('guild')"],
   omen: ["七曜試煉", "startOmen()"],
   dungeon: ["秘境副本", "dungeon(0)"],
-  sanctum: ["封魔台", "startSanctum(0)"],
+  sanctum: ["封魔台", "sanctumDetail(0)", "startSanctum(0)"],
   spy: ["敵境行動", "startStreet(", 0],
   brick: ["敵境行動", "startStreet(", 1],
   raid: ["敵境行動", "startStreet(", 2],
@@ -101,7 +101,16 @@ async function hour(ctx, lv, mode, horizon) {
         );
     const initialMarks = await page.evaluate(() => p.r.pathMarks.slice());
     const war = campaign.includes(mode);
+    const f = ui.f;
     while (elapsed < horizon - 0.01) {
+      let finger;
+      if (
+        mode === "dungeon" &&
+        (await page.evaluate(() => !menu && W.room === 4))
+      ) {
+        finger = await f.point("#realm .strikeKey", 1);
+        await f.start(finger);
+      }
       const state = await page.evaluate(
         ({ left, war }) => {
           let dt = 0;
@@ -131,11 +140,18 @@ async function hour(ctx, lv, mode, horizon) {
         },
         { left: horizon - elapsed, war },
       );
+      if (finger) await f.end(finger);
       assert.ok(state.dt > 0, JSON.stringify({ mode, elapsed, state }));
       elapsed += state.dt;
       if (!state.menu && !state.ended) break;
       runs++;
       if (elapsed >= horizon - 0.01) break;
+      if (mode === "omen" && state.menu === "pass")
+        await press('#content button[onclick*="openOmen()"]');
+      if (state.menu === "coach80") {
+        await press('#content button[onclick*="p.r.afk=false"]');
+        continue;
+      }
       const sel = war
         ? '[onclick^="launchGrand("],[onclick="startSiege()"]'
         : '[onclick^="nextRoom("],[onclick^="dungeon("],[onclick^="climb("],[onclick^="startStreet("],[onclick^="enterEvent("],[onclick^="startSanctum("],[onclick="startOmen()"]';

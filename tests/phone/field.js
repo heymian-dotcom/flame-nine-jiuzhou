@@ -255,7 +255,17 @@ async function main() {
     );
     return;
   }
+  assert.equal(
+    out.length,
+    (process.argv.length > 2 ? process.argv.length - 2 : cases.length) *
+      jobs.length *
+      3,
+  );
   for (const r of out) {
+    assert.ok(
+      Number.isFinite(r.ratio) && r.ratio > 0 && r.t > 0,
+      JSON.stringify(r),
+    );
     if (r.load === 2 && r.lv >= 300)
       assert.ok(r.ratio >= 0.85 && r.ratio <= 1.15, JSON.stringify(r));
     if (r.ratio < 0.7) assert.ok(r.dead && r.t <= 40, JSON.stringify(r));
@@ -273,6 +283,18 @@ async function main() {
           r.patterns >= 4,
         JSON.stringify(r),
       );
+    else {
+      // Between the three specified power bands, still require a full fight
+      // and completed normal and elite samples. Report timings individually.
+      assert.ok(
+        r.kill &&
+          !r.dead &&
+          r.patterns >= 4 &&
+          r.blows.length === 2 &&
+          r.blows.every((n) => n > 0),
+        JSON.stringify(r),
+      );
+    }
   }
 }
 main();
