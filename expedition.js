@@ -566,7 +566,7 @@ function completeMarch() {
   r.gem += 6;
   const itemDrop = drop((prev + 1) % 3 === 0 || r.expTier === 2 ? 5 : 4);
   addLoot(itemDrop);
-  grant(23000 * (1 + r.expTier), 120, 8, 1.15);
+  grant(23000 * (1 + r.expTier), 120, 8, roomXP80(r.expTier) / need());
   let desc =
     name + "魂玉 ×" + souls + "　星塵 ×" + (2 + r.expTier) + "　寶石 ×6";
   modal(

@@ -876,7 +876,7 @@ function finishShore() {
     ...r.tideLog.slice(0, 54),
   ];
   const common = win ? 4 : 2,
-    amount = Math.floor(need() * ((win ? 2.5 : 1.25) + a.tier * 0.45));
+    amount = combatXP80(330 + 90 * k, W.elapsed, a.tier, win);
   experience(amount);
   r.warCash += common;
   r.fieldNotes += 1 + a.tier;

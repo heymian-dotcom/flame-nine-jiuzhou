@@ -122,6 +122,7 @@ function newMaze(i, trial = false) {
     routeBoss: 0,
     routeStep: 0,
     routeMoves: 0,
+    routeMs80: 0,
     routeGoal: 0,
     routePos: 42,
     routePlan: +trial,
@@ -233,6 +234,7 @@ function mazeTime() {
     r = p.r;
   if (mazeLast && menu === "maze") {
     let f = Math.min(15, Math.max(0, (now - mazeLast) / 1000)) / 60;
+    r.routeMs80 += Math.round(60000 * f);
     r.minutes += f;
     r.dailyMinutes += f;
   }
@@ -473,7 +475,7 @@ function mazeResult(won) {
     t = "<p>完成試行，再入霧門就可以正式攞獎。試行唔會扣道具。</p>";
   } else {
     const first = !r.riftMaze[i],
-      xp = 2 + h.c + bonus + (first ? 3 : 0),
+      xp = combatXP80(h.lv, Math.min(r.routeMs80 / 1000, r.routeMoves * 3), h.c),
       parts = 1 + bonus + Number(first),
       echo = 2 + h.c + 2 * bonus + r.routeLoot;
     r.riftMaze[i]++;
@@ -481,12 +483,12 @@ function mazeResult(won) {
     r.riftEcho += echo;
     r.riftBest[i] = Math.min(r.riftBest[i] || 1e5, r.routeMoves);
     p.gold += 10 * r.routeLoot + 20 * bonus;
-    grantLevels(xp);
+    experience(xp);
     record("maze");
     t =
       row(
         "圖芯 " + parts + "　·　精氣 " + echo,
-        "升 " + xp + " 級　·　元寶 " + (10 * r.routeLoot + 20 * bonus),
+         "經驗 +" + num(paceXP(xp)) + "　·　元寶 " + (10 * r.routeLoot + 20 * bonus),
       ) + row("最佳 " + r.riftBest[i] + " 步", "通關 " + r.riftMaze[i] + " 次");
   }
   tone(370, won ? 1120 : 180, 0.37);

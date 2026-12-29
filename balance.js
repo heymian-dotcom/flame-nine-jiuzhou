@@ -10,6 +10,24 @@ function grade80(lv = p.lv) {
   while (j + 1 < gradeStarts80.length && lv >= gradeStarts80[j + 1]) j++;
   return j;
 }
+// The final area has five fixed level bands. Choose one on entry only.
+function fieldLevel80(z, lv = p.lv) {
+  const floor = zones[z][1];
+  return z === zones.length - 1
+    ? Math.max(floor, gradeStarts80[grade80(lv)])
+    : floor;
+}
+function newField80() {
+  const z = levelZone();
+  return (
+    z > p.r.zone ||
+    (z === p.r.zone && z === zones.length - 1 && fieldLevel80(z) > W.lv)
+  );
+}
+function roomLoot80() {
+  const l = Math.min(W.lv, p.lv);
+  return { ...drop(grade80(l)), l };
+}
 function battlePower80(a) {
   const offense =
     a.atk * (1 + 0.85 * (a.crit ?? 0.18)) * (0.6 + 0.4 / (a.cd || 1));
@@ -21,21 +39,41 @@ function region80(level, tier = 0) {
   const lv = clamp(Math.round(level || 1), 1, 2400),
     key = lv * 4 + tier;
   if (regionBands80.has(key)) return regionBands80.get(key);
+  // A fixed peer with six level-appropriate pieces, balanced free points,
+  // ordinary affixes and an attainable forge path. No hero stats in this cache.
   const grade = grade80(lv),
-    v = (15 + 4 * lv) * factors[grade],
-    d = [1, 1.45, 2.1][tier] || 1;
-  const growth = (grade >= 3 ? 1.35 : 1) * d;
+    forge = Math.min(30, Math.floor(lv / 10)),
+    v = (15 + 4 * lv) * factors[grade] * (1 + 0.12 * forge),
+    [attack, body, crit, haste] = statSpread(2, lv),
+    mastery = Math.min(0.6, lv * 24 * 0.00012),
+    affix =
+      grade < 3
+        ? 0
+        : grade < 4
+          ? 0.04
+          : grade < 5
+            ? 0.06
+            : grade < 6
+              ? 0.08
+              : 0.1,
+    growth =
+      (grade >= 3 ? 1.35 : 1) *
+      (grade >= 7 ? 1.28 : 1) *
+      ([1, 1.45, 2.1][tier] || 1);
   const band = {
     lv,
     grade,
     atk: Math.round(
       (100 + 13 * lv + 1.3 * v) *
         growth *
-        (1 + Math.min(0.74, lv / 220) + Math.min(0.68, lv / 890)),
+        (1 + affix * 1.25) *
+        (1 + 0.018 * talentUnits(attack) + mastery),
     ),
     hp: Math.round(
-      (1750 + 185 * lv + 12 * v) * growth * (1 + Math.min(0.34, lv / 1300)),
+      (1750 + 185 * lv + 12 * v) * growth * (1 + 0.025 * talentUnits(body)),
     ),
+    crit: Math.min(0.85, 0.18 + 0.008 * crit + 2 * affix),
+    cd: Math.max(0.42, 1 - 0.006 * haste - affix),
     def: Math.round(lv * 2 + v * 0.5),
     speed: Math.min(430, 242 + v * 0.62),
   };
@@ -46,15 +84,57 @@ function region80(level, tier = 0) {
 function fieldEnemy80(m, scale = 1, tier = 0) {
   const band = region80(m.lv, tier);
   m.recommended = band.power;
+  const hit = 1 + 0.85 * (band.crit - 0.18);
+  const duel = hit * (0.76 + 0.24 / band.cd);
   m.hp = m.max = Math.round(
-    band.atk * (m.boss ? 263 : m.elite ? 7.8 : 2.82) * scale,
+    band.atk * (m.boss ? 263 * duel : (m.elite ? 7.8 : 2.82) * hit) * scale,
   );
   m.atk = Math.round(
-    band.hp * (m.boss ? 0.046 : m.elite ? 0.114 : 0.093) * Math.sqrt(scale),
+    band.hp * (m.boss ? 0.035 : m.elite ? 0.114 : 0.093) * Math.sqrt(scale),
   );
 }
 function crushing80(m) {
   return !!m?.recommended && W.stats.power >= 2 * m.recommended;
+}
+// Mitigate the jump between gear bands while training. A weak hero still
+// cannot tank a boss and the same enemy always has the same combat stats.
+function fieldPressure80(m, power) {
+  if (W.type !== "wild" || !m.recommended) return power;
+  const a = W.stats;
+  if (!m.boss || m.apex || W.training?.patrol) {
+    const factor = Math.max(1, (0.36 * region80(m.lv).atk) / a.atk);
+    return (
+      power *
+      factor *
+      (m.boss ? 1 : [0.79, 1.16, 1.03, 1.1, 1.13, 1.16][p.r.job])
+    );
+  }
+  // The assassin's innate critical chance stops adding damage at the cap.
+  if (p.r.job === 3) return power * (1 + Math.max(0.06, a.crit - 0.61));
+  if (p.r.job === 4) return power * 1.055;
+  return power;
+}
+function fieldContact80(m, damage, hero) {
+  if (W.type !== "wild" || m.boss || m.apex || !m.recommended) return damage;
+  if (crushing80(m)) return hero && !m.elite ? Math.max(m.hp, damage) : damage;
+  // Armour absorbs burst from basic attacks. Skills can still break
+  // through and a companion always contributes on top of the hero's strike.
+  if (
+    W.stats.power <= m.recommended * 1.2 &&
+    (!hero || resolvingStrike?.slot == null || resolvingStrike.slot < 0)
+  ) {
+    const limit = m.elite
+      ? hero
+        ? p.r.job === 4
+          ? 0.125
+          : 0.176
+        : 0.078
+      : hero
+        ? 0.63
+        : 0.35;
+    return Math.min(damage, Math.ceil(m.max * limit));
+  }
+  return damage;
 }
 function warning80(m, amount, shape = 0, radius = 102, delay = 0.73) {
   if (!m.alive) return;
@@ -101,8 +181,9 @@ function balanceDefaults80() {
 // excess lesson series with the original graduation kindness reward.
 function settle80(q) {
   const r = q.r;
-  for (const a of [...q.gear,...q.bag,...(r.depot||[])]) {
-    if(a&&a.i>=0&&a.i<6)r.lootHigh80[a.i]=Math.max(a.g,r.lootHigh80[a.i]);
+  for (const a of [...q.gear, ...q.bag, ...(r.depot || [])]) {
+    if (a && a.i >= 0 && a.i < 6)
+      r.lootHigh80[a.i] = Math.max(a.g, r.lootHigh80[a.i]);
   }
   const sum = (n) => (n * (n + 1)) / 2,
     sq = (n) => (n * (n + 1) * (2 * n + 1)) / 6;
@@ -151,19 +232,28 @@ function settle80(q) {
 }
 function refundNotice80() {
   const ret = p.r.refund80;
-  if (menu || !ret.some(Boolean) || saves80.blocked || $("realm").hidden)
+  if (
+    menu ||
+    (!ret.some(Boolean) && !p.r.growthNotice80) ||
+    saves80.blocked ||
+    $("realm").hidden
+  )
     return;
   const names = ["星印", "寶石", "銅錢", "晶礦", "家族貢獻", "俠義"];
   modal(
     "refund80",
     "舊進度換算",
-    "<p>祈福上限 30 次（+60%）、每件鑲嵌 30 級、別院 20 級。超額部分已按原價全數退返。</p><p>出師加成最多計六位。徒弟紀錄全數保留，額外每位再補 12 點俠義。</p>" +
+    (p.r.growthNotice80
+      ? "<p>轉生次數同額外天賦點全部保留。攻血加成上限 60%，打怪經驗加成上限 40%。暢遊雙倍改為回歸後兩個鐘內使用，舊檔已開啟嘅雙倍仲可以用到今次限時完結。</p>"
+      : "") +
+      "<p>祈福上限 30 次（+60%）、每件鑲嵌 30 級、別院 20 級。超額部分已按原價全數退返。</p><p>出師加成最多計六位。徒弟紀錄全數保留，額外每位再補 12 點俠義。</p>" +
       ret.map((n, i) => (n ? row(names[i], "＋" + num(n)) : "")).join(""),
     btn("知道喇", "ackRefund80()", true),
     false,
   );
 }
 function ackRefund80() {
+  p.r.growthNotice80 = false;
   p.r.refund80.fill(0);
   save();
   closePanel();
@@ -192,41 +282,50 @@ function chainReward80(g, xp) {
   return Math.round(xp * g.fatigue);
 }
 
-// Reward the level of the opponent. An elite is worth four regular
-// encounters, while the long boss duel yields a larger share of the hunt.
-function fieldReward80(m, base) {
-  const rank = m.boss ? 1.8 : 1;
-  const band =
-    m.lv < 180
-      ? 2.18
-      : m.lv < 540
-        ? 1.65
-        : m.lv < 1090
-          ? 1.08
-          : m.lv < 1680
-            ? 0.82
-            : 0.73;
-  return paceXP(
-    Math.round(base * rank * band * (W.type === "guild" ? 0.5 : 1)),
+// XP per active second. The early ramp ends as the first gate opens.
+// Keep the opponent and the encounter clock immutable across level-ups.
+function combatRate80(level) {
+  const lv = clamp(level, 1, 2400);
+  return Math.min(12 + lv * 2.6, 298 + lv * 0.424);
+}
+function combatXP80(level, seconds, tier = 0, win = true) {
+  return Math.round(
+    combatRate80(level) *
+      clamp(seconds, 0, 300) *
+      (1 + 0.05 * clamp(tier, 0, 2)) *
+      (win ? 1 : 0.18),
   );
 }
-// Low level repeatable tasks pay for their route rather than granting
-// a fraction of the player's level, including when overgeared.
+// One clock per map. Mob rewards and the completion bonus share that clock.
+// Floating carry avoids giving each member of a simultaneous pack a minimum.
+function roomXP80(tier = 0, level = W.lv) {
+  const total = combatXP80(level, W.combatSeconds80, tier);
+  const pay = Math.max(0, total - W.paid80);
+  W.paid80 += pay;
+  return pay;
+}
 function clearRatio80() {
-  const rate =
-    {
-      guild: 0.036,
-      tower: 1.18,
-      arena: 3.6,
-      dungeon: 0.45,
-      omen: 0.12,
-      raid: 0.12,
-      fort: 0.12,
-    }[W.type] ?? 0.1;
-  const lv = clamp(W.lv, 1, p.lv);
-  const base = 280 + 95 * lv;
-  const value = rate * base;
-  return value / need();
+  return roomXP80(W.type === "dungeon" ? W.difficulty80 : 0) / need();
+}
+function fieldReward80(m, base) {
+  const seconds = Math.min(m.boss ? 75 : 8, W.combatSeconds80 - W.lastLoot80);
+  W.lastLoot80 = W.combatSeconds80;
+  const rate = combatRate80(m.lv);
+  const offered = base / (11 + 0.68 * m.lv);
+  if (W.type === "wild") {
+    // Multiple kills in a flurry split the same combat window. Unused
+    // time carries over short gaps between encounters, never across maps.
+    W.huntCredit80 = Math.min(m.boss ? 75 : 9, W.huntCredit80 + seconds);
+    const share = Math.min(W.huntCredit80, offered * (m.boss ? 3 : 1.65));
+    W.huntCredit80 -= share;
+    return paceXP(Math.round(rate * share));
+  }
+  const pay = Math.min(
+    Math.round(rate * offered * 0.7),
+    Math.max(0, Math.round(rate * W.combatSeconds80 * 0.65) - W.paid80),
+  );
+  W.paid80 += pay;
+  return paceXP(pay);
 }
 function stepWarnings80(h, dt) {
   W.warnings = W.warnings.filter((q) => {
@@ -352,7 +451,7 @@ const seasonStory80 = [
     () => outCampPage(),
   ],
   [
-    1910,
+    1800,
     "十二地宮",
     "密道通去沉金沙井。先搵印使，拆咗石陣再追宮主，守住出口留一條退路。",
     "地宮練習",
@@ -361,7 +460,7 @@ const seasonStory80 = [
     () => labPanel(),
   ],
   [
-    2270,
+    2100,
     "無盡幻宮",
     "同一面牆已經見過三次。試一層變陣，記住傳送門位置。收齊十二宮首勝就可以正式挑戰。",
     "試行變陣",

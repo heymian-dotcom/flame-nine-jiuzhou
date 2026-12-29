@@ -57,7 +57,7 @@ function labFinish(success) {
   r.labCache += chests;
   r.labTime += t;
   r.labHP = clamp(Math.round((1000 * W.hero.hp) / W.stats.hp), 350, 1000);
-  const level = final ? 6 + 1.35 * v.tier : 1.16 + 0.22 * (v.route + v.tier);
+  const xp = roomXP80(v.tier);
   const dust = final ? 12 + 7 * v.tier : 2 + v.route;
   const money = Math.round(
     (final ? 2990 : 420) * p.lv * (1 + 0.33 * v.tier + 0.18 * v.route),
@@ -70,12 +70,12 @@ function labFinish(success) {
   r.mastery[r.job] += kills;
   p.cash += money;
   p.gold += gold;
-  experience(need() * level);
+  experience(xp);
   record("labRoom");
   body +=
     row(
       "銅錢 +" + num(money) + "　元寶 +" + gold,
-      "經驗約 " + +(level * (p.r.quickCampaign ? 2 : 1)).toFixed(2) + " 級",
+      "經驗 +" + num(paceXP(xp)),
     ) + row("燈髓 +" + dust, "寶匣 +" + chests + "　·　共 " + num(r.labCache));
   if (!final) {
     r.labChoice = true;

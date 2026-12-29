@@ -402,7 +402,7 @@ function fieldStep(d, dt) {
     if (["leech", "venom"].includes(q.kind)) q.again = t + 0.62;
     if (q.kind === "hook") fieldWalk(h, q.to.x, q.to.y);
     if (q.kind === "leech") b.hp = Math.min(b.max, b.hp + b.max * 0.031);
-    hurt(r.hp * q.strength * (b.raged ? 1.14 : 1));
+    hurt(region80(b.lv).hp * q.strength * (b.raged ? .9 : .78));
     fxW("bolt", h.x, h.y, { c: "#ff805f" }, 0.28);
   }
 }

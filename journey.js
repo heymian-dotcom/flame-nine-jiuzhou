@@ -551,6 +551,9 @@ function readRealm(old, wins=[], level=1) {
   readShoal(r);
   readRift(r);
   readRest(r, old);
+  if (old.growthNotice80 == null && (r.rebirth > 4 || r.quickCampaign)) r.growthNotice80 = true;
+  if (r.quickCampaign && old.returnUntil80 == null) r.returnUntil80 = Date.now() + 7200000;
+  if (r.returnUntil80 <= Date.now()) r.quickCampaign = false;
   readOrders(r);
   readComfort(r);
   readAir(r);
@@ -995,7 +998,7 @@ async function improve(k, i = 0) {
     if (
       p.lv < 180 ||
       !await ask80(
-        "轉生後回到 1 級，保留裝備、任務，重置天賦，永久提升基礎攻血 15%，另加 25 天賦點。確定？",
+        "轉生後回到 1 級，保留裝備、任務，重置天賦，每次另加 25 天賦點。頭四次每次加 15% 攻血同 10% 打怪經驗，上限分別係 60% 同 40%。確定？",
       )
     )
       return;
@@ -1175,7 +1178,7 @@ function trainingTick(dt) {
   if(t.until&&t.t>=t.until){stopTraining(true);return idlePanel80()}
   if (t.patrol) return huntAdvance(t, dt);
   if (p.r.huntMode === 2 && canReach(p.r.huntHome)) return;
-  if (levelZone() > p.r.zone && W.type === "wild" && !W.dead) {
+  if (newField80() && W.type === "wild" && !W.dead) {
     const z = levelZone();
     W.training = null;
     travel(z);

@@ -796,7 +796,7 @@ function finishCup() {
   if (a.personal) record("battle", a.personal);
   addLoot(loot);
   if (r.autoEquip) wearBest();
-  grant(12000 + 600 * p.lv, points * 5, 4, [1, 0.7, 0.5][place]);
+  grant(12000 + 600 * p.lv, points * 5, 4, roomXP80(0, 240) * [1, 0.7, 0.5][place] / need());
   let body = order
     .map((t, j) =>
       row(

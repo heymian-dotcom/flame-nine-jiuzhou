@@ -669,7 +669,7 @@ function finishSanctum(win, reason) {
   r.stardust += mode + 1;
   r.shards += mode + 2;
   record("sanctum");
-  grant(12000 * (1 + mode), 40 * (1 + mode), 6 * (1 + mode), 1 + mode * 0.5);
+  grant(12000 * (1 + mode), 40 * (1 + mode), 6 * (1 + mode), roomXP80(mode) / need());
   const name = demonBook[i][2];
   const text =
     "<center>" +

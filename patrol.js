@@ -197,13 +197,14 @@ function finishPatrolStage(v) {
     ];
     p.gold += 380 + q.rank * 190;
     record("patrol");
-    grantLevels(24 + q.rank * 8);
+    const xp = combatXP80(840 + q.rank * 120, r.patrolSpent / 100, q.rank);
+    experience(xp);
     text +=
       "<h3>完成第 " +
       r.cityLoop +
       " 程</h3>" +
       row(
-        "額外升 " + (24 + q.rank * 8) + " 級　·　元寶 +" + (380 + q.rank * 190),
+        "額外經驗 +" + num(paceXP(xp)) + "　·　元寶 +" + (380 + q.rank * 190),
         "巡戰錢 +" + extra,
       );
     r.capitalStart = 0;
@@ -342,9 +343,7 @@ function patrolPanel() {
       atlasTabs(cityGrades, t, "patrolRank") +
       "<p>Lv.840 開放。每程十二站，路線同守將配搭會變。可以潛入城池、打單將，亦可以挑戰外地守將接力，每四站決戰一次。打輸唔會退站。</p>" +
       row(
-        "全程獎勵　·　另升 " +
-          (24 + t * 8) +
-          " 級<br><small>元寶 " +
+         "全程獎勵　·　按十二站作戰時間加經驗<br><small>元寶 " +
           (380 + t * 190) +
           "　巡戰錢 " +
           (40 + t * 24) +

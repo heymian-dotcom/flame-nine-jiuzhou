@@ -235,7 +235,7 @@ function attrs(gear = p.gear) {
       (1 + 0.02 * (p.r?.bless || 0)) *
       (set >= 6 ? 1.35 : set >= 3 ? 1.15 : 1) *
       (1 +
-        (p.r?.rebirth || 0) * 0.15 +
+        Math.min(4, p.r?.rebirth || 0) * 0.15 +
         (p.r?.guild || 0) * 0.02 +
         (p.r?.jewels || []).reduce((s, v) => s + v, 0) * 0.012);
   return {

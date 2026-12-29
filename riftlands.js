@@ -352,6 +352,7 @@ function riftDefaults() {
     routeWard: 0,
     routeStrike: 0,
     routeMoves: 0,
+    routeMs80: 0,
     routeBoss: 0,
     routeStep: 0,
     routePos: 0,

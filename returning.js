@@ -67,6 +67,7 @@ function restDawn(r) {
     r.restBudget[i] = Math.min(7, r.restBudget[i] + missed);
   }
   if (full > 0) {
+    r.returnUntil80 = Date.now() + 7200000;
     r.restWild = Math.min(7 * 240, r.restWild + full * 240);
     r.restReturn = skipped - 1;
   } else r.restReturn = 0;

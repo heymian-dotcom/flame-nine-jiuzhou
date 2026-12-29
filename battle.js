@@ -176,6 +176,7 @@ function start(siege = false, plan = null) {
       morale: 0,
       rage: 0,
       t: 0,
+      realTime80: 0,
       units: [],
       fx: [],
       cd: [0, 0, 0, 0],
@@ -590,6 +591,7 @@ function step(dt) {
   if (g.ended) return;
   if (h.hp <= 0 || g.cart?.hp <= 0) return finish(false);
   g.t += dt;
+  g.realTime80 += dt / g.speed;
   if (g.waybill?.defense > 0) g.waybill.defense -= dt;
   if (p.r) {
     p.r.minutes += dt / (60 * g.speed);
@@ -790,7 +792,8 @@ function finish(win) {
   );
   if (g.waybill) [xp, cash] = wayPay(g, win, xp, cash);
   gold = Math.round(gold * bonus[p.rank]);
-  xp=chainReward80(g,paceXP(xp));
+  const timePay = combatXP80(n * 5, g.realTime80, p.rank, win);
+  xp=chainReward80(g, paceXP(Math.min(xp, timePay)));
   tallyXP(xp);
   p.kills += g.kills;
   if (p.r) {

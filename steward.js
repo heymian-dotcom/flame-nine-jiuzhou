@@ -169,7 +169,7 @@ function aidTick(t) {
   if (r.aidStop === 1 && t.gear.some(Boolean)) return aidFinish(4);
   if (r.aidStop === 2 && p.lv >= t.mark) return aidFinish(5);
   if (aidNeedsSpace80()) return aidFinish(7);
-  if (!r.aidRoute && !W.dead && levelZone() > r.zone) {
+  if (!r.aidRoute && !W.dead && newField80()) {
     W.training = null;
     travel(levelZone());
     guide("kill");
@@ -303,13 +303,13 @@ function aidRecall() {
       gear: Array(grades.length - 3).fill(0),
     },
     m = Math.floor(t.t / 60),
-    lv = r.aidArea >= 13 ? r.aidAt : Math.min(r.aidAt, zones[r.aidArea][1]);
+    lv = Math.min(r.aidAt, fieldLevel80(r.aidArea, r.aidAt));
   r.aidStart = 0;
   r.afk = false;
   t.kills = m * 9;
   t.coins = t.kills * (18 + 3 * lv);
   p.cash += t.coins;
-  t.xp = huntXP(t.kills * (11 + 0.68 * lv));
+  t.xp = Math.round(m * 60 * combatRate80(lv) * .15);
   if (t.xp) experience(t.xp, true);
   for (let j = 0; j < Math.floor(m / 5); j++) {
     const a = drop(j % 5 === 0 ? 3 : pick([1, 2, 2, 3])),

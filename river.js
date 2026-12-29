@@ -463,7 +463,7 @@ function finishBoat() {
   today();
   let j = a.j,
     n = a.rank;
-  const xp = Math.round(need() * (0.47 + 0.38 * j + 0.154 * (6 - n))),
+  const xp = combatXP80(180 + 55 * j, a.t, j),
     coins = 13000 + 7800 * j + (6 - n) * 2800;
   const first = r.boatDate !== r.day,
     silk = (first ? 5 : 0) + (n <= 3 ? (4 - n) * (1 + j) : 0),

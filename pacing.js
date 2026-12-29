@@ -37,6 +37,8 @@ function pacingDefaults() {
   return {
     campaignScale: 5,
     quickCampaign: false,
+    returnUntil80: 0,
+    growthNotice80: false,
     formerLevel: 0,
     meritRounds: 0,
     heavenWins: Array(12).fill(0),
@@ -151,7 +153,14 @@ function priorSaveLink() {
     return "";
   }
 }
+function returnMinutes80() {
+  return clamp(Math.ceil((p.r.returnUntil80 - Date.now()) / 60000), 0, 120);
+}
+function paceDouble80() {
+  return p.r.quickCampaign && returnMinutes80() > 0;
+}
 function paceToggle() {
+  if (!returnMinutes80()) return toast("隔咗一整日冇玩，返嚟先有雙倍");
   p.r.quickCampaign = !p.r.quickCampaign;
   save();
   if (menu === "training") trainingPanel();
@@ -160,15 +169,16 @@ function paceToggle() {
   else courtRoutes();
 }
 function paceChoice() {
+  const left = returnMinutes80();
   return row(
-    "<b>升級速度　" +
-      (p.r.quickCampaign ? "暢遊 ×2" : "標準") +
-      "</b><br><small>打怪、國戰同任務經驗可隨時加倍。固定送嘅級數照舊。</small>",
-    btn(p.r.quickCampaign ? "轉標準" : "開雙倍", "paceToggle()"),
+    "<b>升級速度　" + (paceDouble80() ? "回歸 ×2" : "標準") +
+      "</b><br><small>" + (left ? "回歸雙倍仲有 " + left + " 分鐘，關頁照計時" :
+      "隔咗一整日冇玩，回歸兩個鐘內可以開雙倍經驗") + "</small>",
+    btn(paceDouble80() ? "轉標準" : "開雙倍", "paceToggle()", false, !left),
   );
 }
 function paceXP(amount) {
-  return Math.round(amount * (p.r.quickCampaign ? 2 : 1));
+  return Math.round(amount * (paceDouble80() ? 2 : 1));
 }
 function huntXP(amount) {
   return paceXP(amount * (p.lv < 200 ? 3.3 : 2.05));

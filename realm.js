@@ -1150,7 +1150,7 @@ function worldPanel(which) {
             )
             .join("") +
           row(
-            "Lv.180 轉生 · 攻血永久 +15%<br><small>重置等級，天賦重新分配，額外 25 點</small>",
+            "Lv.180 轉生 · 攻血每次 +15%（上限 60%）<br><small>重置等級，天賦重新分配，額外 25 點</small>",
             action("轉生", "rebirth", 0, p.lv < 180),
           ),
         btn("改名", "panel('hero')") +

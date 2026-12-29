@@ -23,7 +23,7 @@ const states = [
 }));
 const decrees = [
   ["國運", "皇鏢額外加五成基本經驗同銅錢，耐久加兩成。"],
-  ["國探", "刺探、搬磚各加一份軍餉同一級經驗。"],
+  ["國探", "刺探同搬磚嘅行動經驗多一成，另加一份軍餉。"],
   ["徵兵", "戰場加派十二人，軍士攻擊提升兩成。"],
   ["大祭", "主將同全軍攻血提升一成。"],
 ];
@@ -280,8 +280,7 @@ function nationalCredit(k, n) {
   if (k === "spy" || k === "brick") {
     if (edict(1)) {
       r.warCash += 1;
-      experience(need());
-      note("國探令 · 軍餉 +1　經驗 +1 級");
+      note("國探令 · 軍餉 +1　行動經驗 +10%");
     }
     if (k === "spy") r.warSupplies += 2 * n;
     else {

@@ -639,7 +639,7 @@ function kinLoot(v) {
   const first = r.kinWeekWin < 3,
     dust = 4 + t * 3 + s * 4,
     amount = 1 + (s === 4 ? 1 : 0) + (t === 2 ? 1 : 0),
-    xp = 2 + 2 * t + s,
+    xp = roomXP80(t),
     time = Math.max(1, Math.round(v.timer * 10)),
     silver = 2 + t + s;
   r.kinGift[i] += amount;
@@ -657,7 +657,7 @@ function kinLoot(v) {
     r.petSeal += 2;
   }
   p.kills += v.kill;
-  grantLevels(xp);
+  experience(xp);
   record("guild");
   record("boss");
   record("clanLord");
@@ -675,7 +675,7 @@ function kinLoot(v) {
       "御獸糧 +" + (2 + t + s),
     ) +
     row(
-      "升 " + xp + " 級　·　軍餉 +" + silver,
+      "經驗 +" + num(paceXP(xp)) + "　·　軍餉 +" + silver,
       "家族貢獻 +" + (12 + t * 6 + s * 5),
     ) +
     (first

@@ -516,12 +516,7 @@ function streetReward(b) {
       (f ? 6600 : 8700) + grade * 5400 + Math.round(67 * Math.min(600, p.lv)),
     gold = 8 + grade * 4,
     salary = 1 + (grade === 4 ? 2 : 0) + (first ? 2 : 0),
-    // Cap the repeatable run by actual route time. Turning in early and
-    // relaunching cannot manufacture hours of progress in minutes.
-    xp = Math.round(Math.min(
-      need() * (0.85 + 0.36 * grade + (f ? 0 : 0.5) + (first ? 0.6 : 0)),
-      Math.min(32,b.t) * (755 + 40 * grade) + (first ? 2400 : 0),
-    ));
+    xp = Math.round(roomXP80(grade) * (!f && k < 2 && edict(1) ? 1.1 : 1));
   r.capitalFavours[i]++;
   r.raidCount[i * 5 + k]++;
   r.cityWin++;
@@ -580,7 +575,7 @@ function streetReward(b) {
         country(i) + "邦交 −3",
       ),
     );
-    if (k < 2 && edict(1)) info.push(row("國探令", "額外一級同軍餉 +1"));
+    if (k < 2 && edict(1)) info.push(row("國探令", "行動經驗 +10%　軍餉 +1"));
   }
   if (first)
     info.push(row(cityBook[i].name + " · 今日首趟", "鑄圖 +1　·　計埋軍餉 +2"));

@@ -478,7 +478,7 @@ function finishTaming(win) {
     } else {
       equipRide80("stable",v.i-5);
     }
-    experience(Math.round(need() * 0.45));
+    experience(roomXP80(0, 20 + v.i * 28));
     record("tame");
     save();
     msg =

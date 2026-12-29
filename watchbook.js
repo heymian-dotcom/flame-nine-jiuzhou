@@ -440,7 +440,7 @@ function watchFinish(win) {
     if (win) {
       const ingot =
         6 + a.k * 3 + stars + Number(first) * 6 + Math.max(0, stars - best) * 2;
-      const lv = 4 + 2 * a.k + (first ? 4 : 0) + (stars === 3 ? 1 : 0);
+      const xp = combatXP80(h.lv, a.t, a.k);
       r.watchRivets += ingot;
       r.watchScore[id] = Math.max(sc, r.watchScore[id]);
       r.watchWins[id]++;
@@ -449,14 +449,14 @@ function watchFinish(win) {
       r.tigers += 2 + a.k;
       r.watchHistory[a.k]++;
       record("watch");
-      grantLevels(lv);
+      experience(xp);
       s += row(
         (first ? "首次過關　" : "") +
           "精鐵 " +
           ingot +
           "　·　軍餉 " +
           (4 + a.k),
-        "虎符 " + (2 + a.k) + "　·　升 " + lv + " 級",
+        "虎符 " + (2 + a.k) + "　·　經驗 +" + num(paceXP(xp)),
       );
     } else {
       const n = Math.min(3, Math.floor(a.won / 16));

@@ -256,7 +256,7 @@ function voyageEnd(win) {
     r.stardust += 2 + t;
     r.book += 5 + t;
     r.shards += 3 + t;
-    experience(need() * (1.06 + 0.54 * t + (first ? 1 : 0)));
+    experience(roomXP80(t));
     addLoot(itemDrop);
     body +=
       (first ? "<center>首勝 · 專屬裝備已入神兵譜</center>" : "") +

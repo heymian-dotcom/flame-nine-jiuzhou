@@ -465,7 +465,7 @@ function theaterResult(win) {
       r.warCash += 70 * bonus;
       r.fieldPoints += 22 * bonus;
       p.gold += 700 * bonus;
-      grantLevels(20 * bonus);
+
       main += row(
         "<b>" +
           campaignGoals[r.eastGoal][0] +
@@ -476,10 +476,9 @@ function theaterResult(win) {
           "、軍餉 " +
           70 * bonus +
           "</small>",
-        "升 " + 20 * bonus + " 級",
+        "戰役報捷",
       );
     }
-    grantLevels(4 + d.tier);
     main +=
       row(
         '<div class="goodRow">' +
@@ -502,7 +501,7 @@ function theaterResult(win) {
       ) +
       (pay[1] ? row("屯田收益", "軍糧 +" + pay[1]) : "");
   }
-  experience(Math.round(need() * (win ? g.kills * 0.0035 : 0.13)));
+  experience(combatXP80(d.level80, g.realTime80, d.tier, win));
   const stats = eastBrief();
   main += row(
     "相連城池 " + stats.list.length + " / 61",
