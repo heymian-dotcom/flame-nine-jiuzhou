@@ -6,20 +6,24 @@
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
     />
-    <title>烽火九州 · 三橋烽火</title>
+    <title>烽火九州 8.0 · 三橋烽火</title>
     <meta name="description" content="三橋國戰，十二家族同場爭旗。21 日逐鹿九州，每日一座新城。國戰、押鏢、打寶託管與十二天關。打開就玩，單人存檔。" />
-    <meta property="og:title" content="烽火九州 · 三橋烽火" />
+    <meta property="og:title" content="烽火九州 8.0 · 三橋烽火" />
     <meta property="og:description" content="穿神裝，騎白虎，率領家族爭奪王旗。每日挑戰一城，睇下邊個先收齊七套兵印！" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="style.css?v=7.2" />
+    <link rel="manifest" href="manifest.webmanifest?v=8.0" />
+    <link rel="apple-touch-icon" href="jiuzhou-192.png" />
+    <meta name="theme-color" content="#21120c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta property="og:url" content="https://heymian-dotcom.github.io/flame-nine-jiuzhou/" />
     <meta property="og:image" content="https://heymian-dotcom.github.io/flame-nine-jiuzhou/share.jpg" />
     <meta property="og:image:alt" content="烽火九州　三橋烽火" />
     <meta name="twitter:image" content="https://heymian-dotcom.github.io/flame-nine-jiuzhou/share.jpg" />
     <link rel="icon" href="marchSeals.webp" type="image/webp" />
-  </head>
-  <body>
+  <link rel="stylesheet" href="jiuzhou-5470fa65218404d1.css">
+</head>
+  <body inert>
     <section id="realm">
       <canvas id="land"></canvas>
       <div class="glaze"></div>
@@ -50,6 +54,12 @@
       <button class="handset" id="pocketTasks" onclick="pocketTasks()" aria-label="展開行程及任務">行程 <i></i></button>
       <div id="stick" hidden><i></i></div>
       <div id="events"></div>
+      <button id="paths80" aria-label="行程選單" onclick="paths80()">☰</button>
+      <button id="pause80" aria-label="暫停" onclick="pause80()">Ⅱ</button>
+      <button id="quest80" onclick="quest80()"></button>
+      <nav id="pages80" aria-label="五大行程"></nav>
+      <div id="lesson80" role="status" hidden></div>
+      <button id="build80" onclick="build80()">揀塔</button>
       <button id="radar" onclick="W.lab ? labHelp() : worldPanel('travel')">
         <canvas id="mini" width="180" height="180"></canvas
         ><span id="region"></span>
@@ -67,7 +77,7 @@
         </button>
         <div id="marchPair">
           <button id="marchOpen" onclick="m21Panel()"><span>廿一城</span><small></small></button>
-          <button id="aidOpen" onclick="aidPanel()"><span>託管</span><small></small></button>
+          <button id="aidOpen" onclick="fish80()"><span>摸魚</span><small></small></button>
         </div>
       </aside>
       <button id="booster" onclick="satchel()" hidden></button>
@@ -239,123 +249,27 @@
       </div>
       <div id="hint">點地面移動 · 點敵軍鎖定 · 靠近自動揮刀</div>
     </section>
+    <div id="cancel80" hidden>拖到呢度取消</div>
+    <button id="fish80" hidden onclick="fish80()">摸魚</button>
+    <output id="find80" hidden></output>
+    <div id="showGear80" hidden>
+      <div class="shaft80"></div>
+      <section aria-label="新裝備">
+        <button aria-label="收起展示" onclick="lootDone80()">×</button>
+        <b>首獲高階裝備</b>
+        <canvas id="weapon80" width="420" height="160" aria-label="武器外觀"></canvas>
+        <div id="slot80"></div>
+        <strong id="lootName80"></strong>
+        <div id="delta80"></div>
+        <button id="wear80" onclick="lootWear80()">即刻換上</button>
+      </section>
+    </div>
+    <dialog id="ask80" aria-labelledby="askText80"><h2>再確認一次</h2><p id="askText80"></p><form method="dialog"><button autofocus value="no">取消</button><button value="yes">確定</button></form></dialog>
+    <dialog id="plain80" aria-label="暫停"><div><strong>備忘</strong><p>已暫停</p><button autofocus onclick="fish80()">返回</button></div></dialog>
     <div id="overlay" hidden>
       <article><div id="content"></div></article>
     </div>
     <div id="toast"></div>
-    <script src="veteran.js?v=7.2"></script>
-    <script src="pacing.js?v=7.2"></script>
-    <script src="game.js?v=7.2"></script>
-    <script src="battle.js?v=7.2"></script>
-    <script src="vault.js?v=7.2"></script>
-    <script src="horizons.js?v=7.2"></script>
-    <script src="stars.js?v=7.2"></script>
-    <script src="bazaar.js?v=7.2"></script>
-    <script src="politics.js?v=7.2"></script>
-    <script src="clans.js?v=7.2"></script>
-    <script src="disciplines.js?v=7.2"></script>
-    <script src="company.js?v=7.2"></script>
-    <script src="pasture.js?v=7.2"></script>
-    <script src="feuds.js?v=7.2"></script>
-    <script src="river.js?v=7.2"></script>
-    <script src="zodiac.js?v=7.2"></script>
-    <script src="charms.js?v=7.2"></script>
-    <script src="halls.js?v=7.2"></script>
-    <script src="guardians.js?v=7.2"></script>
-    <script src="courtview.js?v=7.2"></script>
-    <script src="exams.js?v=7.2"></script>
-    <script src="roadbook.js?v=7.2"></script>
-    <script src="caravans.js?v=7.2"></script>
-    <script src="capital.js?v=7.2"></script>
-    <script src="regalia.js?v=7.2"></script>
-    <script src="generals.js?v=7.2"></script>
-    <script src="streets.js?v=7.2"></script>
-    <script src="patrol.js?v=7.2"></script>
-    <script src="manor.js?v=7.2"></script>
-    <script src="nest.js?v=7.2"></script>
-    <script src="kin.js?v=7.2"></script>
-    <script src="orchard.js?v=7.2"></script>
-    <script src="shoals.js?v=7.2"></script>
-    <script src="riftlands.js?v=7.2"></script>
-    <script src="reaches.js?v=7.2"></script>
-    <script src="riftrelic.js?v=7.2"></script>
-    <script src="riftmaze.js?v=7.2"></script>
-    <script src="returning.js?v=7.2"></script>
-    <script src="enlist.js?v=7.2"></script>
-    <script src="orders.js?v=7.2"></script>
-    <script src="comfort.js?v=7.2"></script>
-    <script src="dragons.js?v=7.2"></script>
-    <script src="exchange.js?v=7.2"></script>
-    <script src="smith.js?v=7.2"></script>
-    <script src="labyrinth.js?v=7.2"></script>
-    <script src="labmap.js?v=7.2"></script>
-    <script src="labfight.js?v=7.2"></script>
-    <script src="labdangers.js?v=7.2"></script>
-    <script src="labrewards.js?v=7.2"></script>
-    <script src="labdraw.js?v=7.2"></script>
-    <script src="labview.js?v=7.2"></script>
-    <script src="outlands.js?v=7.2"></script>
-    <script src="outfield.js?v=7.2"></script>
-    <script src="outmoves.js?v=7.2"></script>
-    <script src="outwin.js?v=7.2"></script>
-    <script src="outpanel.js?v=7.2"></script>
-    <script src="outdraw.js?v=7.2"></script>
-    <script src="huntbook.js?v=7.2"></script>
-    <script src="huntmoves.js?v=7.2"></script>
-    <script src="huntview.js?v=7.2"></script>
-    <script src="theater.js?v=7.2"></script>
-    <script src="theaterview.js?v=7.2"></script>
-    <script src="fieldmoves.js?v=7.2"></script>
-    <script src="musterfield.js?v=7.2"></script>
-    <script src="familylife.js?v=7.2"></script>
-    <script src="familyview.js?v=7.2"></script>
-    <script src="nightbook.js?v=7.2"></script>
-    <script src="sagaway.js?v=7.2"></script>
-    <script src="sagaview.js?v=7.2"></script>
-    <script src="watchbook.js?v=7.2"></script>
-    <script src="watch.js?v=7.2"></script>
-    <script src="watchfight.js?v=7.2"></script>
-    <script src="watchview.js?v=7.2"></script>
-    <script src="courier.js?v=7.2"></script>
-    <script src="oath.js?v=7.2"></script>
-    <script src="depot.js?v=7.2"></script>
-    <script src="mirror.js?v=7.2"></script>
-    <script src="reflection.js?v=7.2"></script>
-    <script src="flight.js?v=7.2"></script>
-    <script src="skyfight.js?v=7.2"></script>
-    <script src="skyview.js?v=7.2"></script>
-    <script src="heaven.js?v=7.2"></script>
-    <script src="heavenview.js?v=7.2"></script>
-    <script src="campaign21.js?v=7.2"></script>
-    <script src="field21.js?v=7.2"></script>
-    <script src="command21.js?v=7.2"></script>
-    <script src="paint21.js?v=7.2"></script>
-    <script src="steward.js?v=7.2"></script>
-    <script src="standard.js?v=7.2"></script>
-    <script src="splendor.js?v=7.2"></script>
-    <script src="journey.js?v=7.2"></script>
-    <script src="frontier.js?v=7.2"></script>
-    <script src="calendar.js?v=7.2"></script>
-    <script src="villagers.js?v=7.2"></script>
-    <script src="ascension.js?v=7.2"></script>
-    <script src="expedition.js?v=7.2"></script>
-    <script src="adventure.js?v=7.2"></script>
-    <script src="market.js?v=7.2"></script>
-    <script src="skills.js?v=7.2"></script>
-    <script src="series.js?v=7.2"></script>
-    <script src="music.js?v=7.2"></script>
-    <script src="sanctum.js?v=7.2"></script>
-    <script src="siege.js?v=7.2"></script>
-    <script src="letters.js?v=7.2"></script>
-    <script src="estate.js?v=7.2"></script>
-    <script src="arsenal.js?v=7.2"></script>
-    <script src="league.js?v=7.2"></script>
-    <script src="voyage.js?v=7.2"></script>
-    <script src="relics.js?v=7.2"></script>
-    <script src="campaign.js?v=7.2"></script>
-    <script src="controls.js?v=7.2"></script>
-    <script src="combat.js?v=7.2"></script>
-    <script src="pocket.js?v=7.2"></script>
-    <script src="realm.js?v=7.2"></script>
-  </body>
+  <script src="jiuzhou-c2b8978b14e92fe4.js"></script>
+</body>
 </html>
